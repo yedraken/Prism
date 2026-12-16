@@ -80,6 +80,7 @@ async function plantedTest() {
   return { planted, aiRan };
 }
 function setStab(s) {
+  if(s==="study")renderTempoSettings();
   if (s === "models") renderScores();
   if (s === "diag") renderDiag();
   document.querySelectorAll('#setDlg [role=tab]').forEach(b => b.setAttribute("aria-selected", b.dataset.s === s));

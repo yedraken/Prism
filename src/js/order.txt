@@ -105,4 +105,23 @@ actions/socratic.js
 actions/practice.js
 
 # Events and start-up. Always last.
+features/guided/content.js
+features/guided/course.js
+features/guided/engine.js
+features/guided/entry.js
+features/guided/plots.js
+features/guided/figures.js
+features/guided/reader.js
+features/guided/legacyPrompt.js
+features/guided/compare.js
+features/guided/tempo.js
+features/guided/examples.js
+features/guided/disciplineGuide.js
+features/guided/quality.js
+features/guided/resources.js
+features/guided/pred.js
+features/guided/teach.js
+features/guided/ui.js
+features/guided/benchmark.js
+features/guided/exam.js
 start.js

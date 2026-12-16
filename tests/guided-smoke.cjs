@@ -104,7 +104,7 @@ async function smoke(){
  ok($("studyFigure")&&$("lessonLinks").querySelector('a[href*="youtube.com"]')&&$("guidedView").textContent.includes("Source passages"),"reader");
  $("lectureQuery").value="How?";await actions["lecture-query"]($("guidedView").querySelector('[data-act="lecture-query"]'));ok(currentUnit()[1].dialogue?.length,"lecturer");
  for(const kind of Object.keys(figureTypes)){
-  const f=parseFigure({kind,items:Array.from({length:["tree","venn"].includes(kind)?3:4},()=>({label:"A & <B>"}))},b,true);
+  const f=parseFigure({kind,items:Array.from({length:["tree","venn"].includes(kind)?3:4},(_,i)=>({label:kind==="scatter"?String(i):"A & <B>",value:i*5}))},b,true);
   const doc=new DOMParser().parseFromString(figureSvg(f),"image/svg+xml");
   ok(doc.documentElement.localName==="svg"&&!doc.querySelector("parsererror"),"SVG "+kind);
  }
@@ -117,7 +117,16 @@ async function smoke(){
  const flagged=structuredClone(b);await reviewLecture(flagged,[],x,c.pace);let blocked=false;
  try{await preparePractice(c,{...x,body:flagged},{});}catch{blocked=true;}ok(blocked,"blocked draft");
  ai=async()=>({tasks:[]});await step("try");ok(!currentUnit()[1].phase&&currentUnit()[1].body.why===b.why,"failed assessment preserves lecture");
- ai=mock;trialPrompts.length=0;
+ const econ={...b,why:"A price ceiling constrains supply and demand."};ai=mock;
+ await reviewLecture(econ,[],x,c.pace);ok(econ.diagram?.kind==="ceiling"&&figureSvg(econ.diagram).includes("Shortage"),"price ceiling");
+ ok(preferredEcon({why:"The price where demand meets supply"})==="market","market diagram");
+ const checkAI=async()=>({items:[0,1,2].map(i=>({question:"Test "+i,skill:"Skill "+i,options:["Yes","No","Other"],correct:0,explanation:"Explanation"}))});
+ ai=checkAI;await step("new");$("courseTopic").value="Bayes";ai=mock;await step("plan");ai=checkAI;
+ await step("diagnose");await step("entry-answer",0);await step("entry-answer",0);await step("entry-answer",0);
+ const [tested,unit]=currentUnit();ok(!unit.body&&paceFor(tested,unit).depth==="extended","preflight before lecture");
+ unit.entry.answers=[3,1,0];ok(paceFor(tested,unit).level==="beginner","starting support");
+ ai=mock;await step("write");ok(currentUnit()[1].body.level==="advanced","tailored lecture");
+ trialPrompts.length=0;
  const saved=JSON.stringify(courses());
  showTab("today");$("trialBox").open=true;
  $("trialBox").querySelector('[data-set="mix"]').click();
@@ -140,7 +149,7 @@ async function smoke(){
  archives=archiveRows({entries:[{shape:"lecture",reply:JSON.stringify({...draft,title:"Utilitarianism"})}]});
  $("compareVisuals").checked=true;
  await actions["compare-run"]($("comparePanel").querySelector("button"));
- ok(comparison?.rows.length===4&&comparison.rows.some(r=>r.figure)&&!$("compareResults").textContent.includes("3.5.1"),"blind rating");
+ ok(comparison?.rows.length===4&&comparison.rows.some(r=>r.figure)&&!$("compareResults").textContent.includes("3.6"),"blind rating");
  comparison.rows.forEach(r=>r.ratings.fill(4));actions["compare-reveal"]();ok($("compareResults").textContent.includes("80/100"),"weighted score");
  ok(JSON.stringify(courses())===saved,"comparison changed library");
  showTab("guided");

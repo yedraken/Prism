@@ -357,7 +357,7 @@ dialog::backdrop { background: rgba(14, 14, 24, .45); backdrop-filter: blur(5px)
   .top { margin-left: 0; }
   main { margin-left: 0; padding-block: 12px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
-  .tabs { top: auto; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; height: auto; flex-direction: row; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; padding: 6px 4px; border-radius: 26px; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--lift); }
+  .tabs { top: auto; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; height: auto; flex-direction: row; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; padding: 6px 4px; border-radius: 26px; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--lift); }
   .tab { font-size: .62rem; min-width: 0; border-radius: 18px; padding: 7px 0; letter-spacing: -.01em; }
   .tab b { right: 8px; }
   .brand span { display: none; }
@@ -536,3 +536,42 @@ dialog::backdrop { background: rgba(14, 14, 24, .45); backdrop-filter: blur(5px)
 .bug-links { gap: 6px; }
 .bug-link { display: block; text-align: left; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .bug-link:disabled { cursor: default; }
+.learning{padding:clamp(18px,4vw,36px);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--lift);gap:18px}
+.learning h2{font-size:clamp(1.45rem,4vw,2.1rem);line-height:1.16;letter-spacing:-.035em}
+.eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--hue-ink)}
+.lessonCopy{white-space:pre-wrap;line-height:1.72;overflow-wrap:anywhere}
+#guidedView,#courseLibrary{gap:20px;overflow-wrap:anywhere}
+#courseLibrary:not(:empty){margin-bottom:22px}
+#guidedView .btn,#todayView .btn{white-space:normal}
+#guidedView summary,#todayView summary{cursor:pointer;padding:10px 0;color:var(--hue-ink)}
+#guidedView details[open] summary{margin-bottom:10px}
+progress{accent-color:var(--hue);width:100%;height:8px}
+#guidedView textarea{min-height:92px}
+.lessonOpening{font-size:1.08rem;color:var(--hue-ink);border-left:3px solid var(--hue);padding-left:16px}
+.learning .lessonCopy{max-width:66ch;line-height:1.7}
+.learning .expression{font-size:1.15rem;background:var(--hue-wash);border-radius:10px;padding:12px 16px;font-family:Cambria,Georgia,serif}
+#advisingGrid{min-width:0}
+#advisingGrid td{text-align:center}
+#advisingGrid input{accent-color:var(--hue);width:24px;height:24px}
+#advisingGrid output{display:grid;gap:8px}
+#lessonLinks a{display:block;color:var(--hue-ink);text-decoration:underline;text-underline-offset:3px;line-height:1.5;overflow-wrap:anywhere}
+#lessonLinks{padding:20px;gap:16px}#lessonLinks .stack{gap:8px}
+.trialOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px}
+.trialOptions label{display:flex;align-items:center;gap:10px;background:var(--field);padding:10px;border-radius:12px;cursor:pointer}
+.trialOptions small{display:block;margin-top:4px}
+#trialBox input[type=checkbox]{accent-color:var(--hue);width:18px;height:18px;flex-shrink:0}
+#trialBox[open]{display:grid;gap:14px;overflow-wrap:anywhere}
+.journal{line-height:1.7;overflow-wrap:anywhere;min-width:0}
+.journal h2{font:600 clamp(1.8rem,4vw,2.6rem)/1.12 Georgia,serif;letter-spacing:-.02em;margin:.45em 0}
+.journal .lede{font:1.23rem/1.58 Georgia,serif;margin:1.3em 0}
+.journal section{margin:2em 0}
+.journal section h3{line-height:1.35;font-size:1.25rem}
+.journal section h3 span{opacity:.55;font-size:.8em;margin-right:.5em}
+.journal blockquote{border-left:3px solid currentColor;margin:.75rem 0;padding-left:1rem}
+.journal details{margin:.85em 0}
+.studyFigure{margin:1.4em 0;padding:.8rem;border:1px solid #8995ab60;border-radius:16px;min-width:0}
+.studyFigure svg{width:100%;height:auto;display:block;user-select:none}
+.studyFigure svg [data-fig-node]{touch-action:none;cursor:grab}
+#compareResults{overflow-wrap:anywhere}
+#compareResults select{width:auto}
+

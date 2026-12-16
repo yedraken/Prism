@@ -20,11 +20,11 @@
     </div>
     <nav class="tabs" aria-label="Main">
       <button class="tab" data-act="tab" data-tab="today"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg><span>Today</span></button>
-      <button class="tab" data-act="tab" data-tab="workbench"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM12 5v14"/></svg><span>Study</span></button>
-      <button class="tab" data-act="tab" data-tab="queue"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>Review</span> <b id="nQueue">0</b></button>
-      <button class="tab" data-act="tab" data-tab="practice"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg><span>Practice</span></button>
+      <button class="tab" data-act="tab" data-tab="guided"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM12 5v14"/></svg><span>Learn</span></button>
+
       <button class="tab" data-act="tab" data-tab="vault"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>Library</span> <b id="nVault">0</b></button>
-      <button class="tab" data-act="tab" data-tab="calibration"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Progress</span></button>
+      <button class="tab" data-act="tab" data-tab="queue"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>Review</span> <b id="nQueue">0</b></button>
+
     </nav>
     <div class="tools">
       <span class="calls" title="AI use today, estimated. Details in Settings under Sources."><span id="nCalls">0</span> calls · <span id="nTokens">0</span> tokens</span>
@@ -44,6 +44,7 @@
 <main>
   <!-- WORKBENCH -->
   <section data-view="today" hidden style="max-width:820px;margin:0 auto"><div id="todayView" class="stack" style="gap:24px"></div></section>
+<section data-view="guided" hidden style="max-width:760px;margin:auto"><div class="stack" id="guidedView"></div></section>
   <section data-view="workbench" hidden>
     <div class="seg" id="panes" role="group" aria-label="Workbench section">
       <button data-act="pane" data-p="sources" aria-pressed="true">Sources</button>
@@ -186,6 +187,7 @@
 
   <!-- VAULT -->
   <section data-view="vault" hidden>
+<div id="courseLibrary" class="stack"></div>
     <div class="seg libseg"><button data-act="tab" data-tab="vault" aria-pressed="true">Notes and packs</button><button data-act="tab" data-tab="graph" aria-pressed="false">Knowledge graph <b id="nNodes2" hidden></b></button></div>
     <div class="view-head">
       <div><h2>Library</h2>
@@ -256,6 +258,7 @@
     <div class="spread"><h2 id="setTitle">Settings</h2><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="dtabs" role="tablist">
       <button role="tab" data-act="stab" data-s="ai" aria-selected="true">AI provider</button>
+<button role="tab" data-act="stab" data-s="study" aria-selected="false">Study</button>
       <button role="tab" data-act="stab" data-s="prompts" aria-selected="false">Discipline prompts</button>
       <button role="tab" data-act="stab" data-s="models" aria-selected="false">Model scorecard</button>
       <button role="tab" data-act="stab" data-s="sources" aria-selected="false">Sources</button>
@@ -263,7 +266,19 @@
       <button role="tab" data-act="stab" data-s="data" aria-selected="false">Backup &amp; reset</button>
       <button role="tab" data-act="stab" data-s="diag" aria-selected="false">Diagnostics</button>
     </div>
-
+<div class="stack" data-s="study" hidden>
+ <h3>Guided learning</h3>
+ <label class="field">Prior knowledge<select id="studyLevel"><option value="auto">Auto · based on subject scores</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate · undergraduate</option><option value="advanced">Advanced</option></select></label>
+ <label class="field">Lesson pace<select id="studyBreadth"><option value="1">Focused</option><option value="2">Standard</option><option value="3">Accelerated</option></select></label>
+ <label class="field">Lecture depth<select id="studyDepth"><option value="brief">Concise</option><option value="standard">University lecture</option><option value="extended">Extended discussion</option></select></label>
+ <label class="field">Diagrams<select id="studyVisual"><option value="auto">When useful</option><option value="off">Manual only</option></select></label>
+ <label class="row"><input type="checkbox" id="studyAdaptive"> Adjust the next lecture using first-attempt results</label>
+ <label class="field">Questions before advancing<select id="studyChecks"><option value="1">1 · Independent problem</option><option value="2">2 · Guided and independent</option><option value="3">3 · Guided, error analysis and independent</option></select></label>
+ <label class="field">Question difficulty<select id="studyDemand"><option value="apply">Application</option><option value="analyse">Analysis</option><option value="synthesise">Synthesis</option></select></label>
+ <p id="tempoNote" class="item" role="status"></p>
+ <p class="small muted">Saved automatically. New AI courses, individual lessons and live tests use these choices. Existing plans retain their settings. Choose Generate a new course on this topic to keep the old version and create a new one. Prior knowledge also sets the level in Sources &amp; lectures. Offline examples are fixed.</p>
+ <button class="btn primary" data-act="close">Done</button>
+</div>
     <div class="stack" data-s="ai">
       <div class="provs" id="provs"></div>
       <p class="small muted" id="provHint"></p>

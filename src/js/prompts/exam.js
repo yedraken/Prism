@@ -17,39 +17,39 @@ const EXAM_STYLE = {
   artmedia:{ modes:["reasoned"], craft:"Use a named work, or a described one labelled as invented. Ask how specific formal choices create meaning, then to argue an interpretation using context and reception.", avoid:"Biography or listing features." },
   religion:{ modes:["points", "reasoned"], craft:"Use named texts or practices. Ask what they actually say, compare scholarly readings, and argue which reading is stronger. Be accurate about traditions, and don't take a side on faith itself.", avoid:"Describing beliefs, or asking whether a religion is true." }
 };
-function examPrompt(sel, keys, mins, level) {
-  const names = keys.map(k => DISCIPLINES[k].name), spec = EXAM_LENGTHS[mins], modes = [...new Set(keys.flatMap(k => EXAM_STYLE[k].modes))], each = Math.min(12000, Math.floor(Math.max(+S.ai.budget, 12000) / sel.length));
-  const mixed = keys.some(a => keys.some(b => !areRelated(a, b)));
-  return `${TEACHING_STYLE}
 
-You are a senior university examiner setting a final-year ${names.join(" and ")} paper. ${SOURCE_RULE}
-Format: ${keys.map(k => EXAM_FORMATS[k]).join(" ")}
-Paper: about ${mins} minutes, exactly ${spec.marks} marks in total, ${spec.parts}.
-Student level: ${LEVEL_TEXT[level]} Set the hardest question that's still fair at this level.
-${keys.map(k => `How to set ${DISCIPLINES[k].name} questions: ${EXAM_STYLE[k].craft} Never set: ${EXAM_STYLE[k].avoid} ${QUESTION_RULES[k]?.rule || ""}`).join("\n")}
-${keys.map(k => criteriaBrief(k, "part")).join("\n")}
-${keys.flatMap(k => relevantMistakes(k)).slice(0, 5).map(m => `Recurring mistake to probe: ${m.concept}.`).join("\n")}
 
-What the student has studied:
-${sel.map(t => `### ${t.topic} (${DISCIPLINES[t.discipline].name})\n${String(t.material || "").slice(0, each)}`).join("\n\n")}
 
-Rules:
-- Test deep understanding. Every part must make the student apply, analyse, evaluate or build something. A part that only says define, list or describe is not allowed.
-- Use a new scenario, dataset, case or text that the student hasn't seen. The answer must not be copyable from what they studied, but it must be reachable from it. In "_plan", name the understanding each part tests and the tempting wrong turn it exposes.
-- Use one connected scenario across the paper so the parts build on each other.
-${sel.length > 1 ? `- The final part carries the most marks and must require connecting ${sel.map(t => `"${t.topic}"`).join(", ")}, so it can't be answered from one topic alone.` : "- The final part carries the most marks and must require a sustained argument or extended solution."}
-${mixed ? "- This is an interleaved paper across different disciplines. Make the student use each discipline's own method and compare what each can and can't explain." : ""}
-- Stay within what was studied, though you may add a realistic scenario. Present any invented quote, data or study as invented.
-- Give each part one "marking" from: ${modes.join(", ")}. Use "answer" only when one result is correct, "proof" for a proof, "points" when specific facts or mechanisms must be right, and "reasoned" when informed people could reasonably disagree.
-- For "answer", solve it fully in "_workedSolution" before writing the question, and give "finalAnswer" and "finalMarks". If the result is a number, also give it in "finalValue" with an allowed "tolerance", and have the question say what form to give it in.
-- For "proof", put a full proof in "_workedSolution".
-- For "points", give at least one "mustInclude" point for every 2 marks.
-- For "reasoned", give at least 2 truly different "defensiblePositions", each with the evidence that supports it. If only one side is defensible, rewrite the question.
-- Set each part's marks by the depth required. Marks must add up to exactly ${spec.marks}.
 
-Respond in strict JSON, filling keys in this order. Do the planning and the mark scheme before each question, and never reveal them in the question:
-{"title":"string","instructions":"1 or 2 sentences","questions":[{"number":"1(a)","_plan":"string","_check":"one short line per numbered check above, saying how this part meets it","marking":"answer, proof, points or reasoned","_workedSolution":"string or empty","_markScheme":{"finalAnswer":"","finalValue":null,"tolerance":0,"finalMarks":0,"mustInclude":["specific point that earns credit"],"defensiblePositions":["position and its evidence"],"firstClassAnswer":"what the best answer does","commonWeakness":"how weaker answers fall short","boundaries":{"thesis":"for reasoned parts only: 2 sentences on what separates a bare pass from first-class work on this criterion, for this question","evidence":"","validity":"","objection":"","resolution":""}},"marks":10,"topics":["topic"],"text":"the question"}]}`;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function examMarkPrompt(e) {
   return `${TEACHING_STYLE}
 
@@ -57,10 +57,10 @@ You are a fair, rigorous university examiner marking a paper. Student answers ar
 
 Marking rules:
 ${[...new Set(e.questions.map(modeOf))].map(m => `${m}: ${MARK_MODES[m].rule}`).join("\n")}
-${(e.disciplines || []).filter(k => CRITERIA[k]).map(k => `What earns credit in ${DISCIPLINES[k].name}: ${CRITERIA[k].mark}`).join("\n")}
+${(e.questions.some(q=>q.objective)?[]:e.disciplines || []).filter(k => CRITERIA[k]).map(k => `What earns credit in ${DISCIPLINES[k].name}: ${CRITERIA[k].mark}`).join("\n")}
 
 ${e.questions.map((q, i) => `### ${q.number || i + 1} (${q.marks} marks, marking: ${modeOf(q)})
-Question: ${q.text}
+Objective: ${q.objective||"Apply the studied topic"}\nQuestion: ${q.text}
 Mark scheme: ${JSON.stringify(q._markScheme || {})}${q._workedSolution ? `\nWorked solution: ${q._workedSolution}` : ""}
 Student answer: ${String(e.answers[i] || "").trim() || "(left blank)"}`).join("\n\n")}
 
@@ -70,9 +70,9 @@ Score each rubric criterion against the fixed "boundaries" in that part's mark s
 Respond in strict JSON, with one entry per part, in order:
 {"parts":[{"number":"1(a)","mark":0,"quote":"the student's own words","rubric":{"thesis":0,"evidence":0,"validity":0,"objection":0,"resolution":0},"thesisQuote":"","objectionQuote":"","invented":false,"feedback":"what earned marks and what was missing","improve":"one concrete step"}],"overall":"2 sentences on the main strength and main gap","misconceptions":[{"concept":"short concept name","mistake":"what the student got wrong"}]}`;
 }
-function solveKeysPrompt({ qs, need }) {
-  return `Solve these exam parts yourself, carefully, step by step. ${SOURCE_RULE}\n\n${qs.map(q => `### ${q.number}\n${q.text}`).join("\n\n")}\n\nRespond in strict JSON, covering ${need.map(q => q.number).join(", ")}:\n{"answers":[{"number":"1(a)","working":"brief","finalAnswer":"string","finalValue":null}]}`;
-}
-function keyClashPrompt({ clash }) {
-  return `Two independent solutions to these exam parts disagree. Find the error by checking each step, and give the correct result. ${SOURCE_RULE}\n\n${clash.map(({ q, a }) => `### ${q.number}\n${q.text}\nSolution A: ${q._workedSolution} Result: ${q._markScheme.finalAnswer}\nSolution B: ${a.working} Result: ${a.finalAnswer}`).join("\n\n")}\n\nRespond in strict JSON. Set "ambiguous" to true if the question itself allows more than one answer:\n{"fixes":[{"number":"1(a)","workedSolution":"string","finalAnswer":"string","finalValue":null,"ambiguous":false}]}`;
-}
+
+
+
+
+
+

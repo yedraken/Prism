@@ -159,7 +159,7 @@ async function seriesExam(el, id) {
   const pool = await examPool(), sel = s.lectures.map(x => pool.find(t => t.key === `${s.discipline}|${norm(x.title)}`)).filter(Boolean);
   if (sel.length < 2) return toast("Build at least two of the series' lectures first.");
   const all = seriesAll(), me = all.find(x => x.id === id); me.examAt = Date.now(); me.edited = Date.now(); me.rev = (me.rev || 0) + 1; saveSeries(all);
-  showTab("exam"); return setPaper(el, sel, 30, null, S.ai.level === "auto" ? "advanced" : S.ai.level);
+  showTab("exam"); return setPaper(el, sel, 30, null, courseLevel(sel[0].discipline));
 }
 /* Asked for: one call that splits the typed topic into a series, when the search didn't, or related searches are off. */
 async function seriesPlanCall(topic, key) {

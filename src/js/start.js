@@ -59,6 +59,7 @@ document.addEventListener("change", async e => {
   if (t.id === "dailyCap") { setDailyCap(t.value, true); }
   if (t.id === "price") { S.ai.price = Math.max(0, parseFloat(t.value) || 0); persistAI(); renderUsage(); }
   if (t.id === "level") { S.ai.level = t.value; persistAI(); renderLevel(); renderBudget(); }
+  if(["studyLevel","studyBreadth","studyChecks","studyDemand","studyDepth","studyVisual","studyAdaptive"].includes(t.id)){S.ai.level=$("level").value=$("studyLevel").value;S.ai.guidedStudy={breadth:+$("studyBreadth").value,questions:+$("studyChecks").value,demand:$("studyDemand").value,depth:$("studyDepth").value,visual:$("studyVisual").value,adaptive:$("studyAdaptive").checked};persistAI();renderLevel();renderBudget();updateTempoNote();}
   if (t.id === "pDisc") loadPrompt();
   const f = t.files?.[0];
   if (!f) return;
@@ -206,7 +207,7 @@ function start() {
   renderOnline(); renderReturn(); upgradeOldCards(); setTimeout(() => literatureWatch().catch(() => {}), 4000);
   if (S.ai.p.github?.key && !S.ai.syncOff) setTimeout(() => syncNow().catch(() => {}), 1500);
   renderAIQuick(); renderCards(); renderGallery(); renderCartridge(); renderLecture(); counts();
-  showTab(["today","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today");
+  showTab(["today","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today");
 }
 /* Starts once stored study data is in memory. Tests and the Android app can wait for window.prismReady. */
 storeReady.then(() => { session = load("prism_session", {}); Object.assign(S, sessionState(session)); start(); window.prismReady = true; dispatchEvent(new Event("prismready")); });

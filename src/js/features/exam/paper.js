@@ -1,6 +1,6 @@
 /* Free checks on a paper before anyone sees it. */
-function checkPaper(qs, keys, total, material) {
-  const out = [], allowed = keys.flatMap(k => EXAM_STYLE[k].modes), m = norm(material), sum = qs.reduce((a, q) => a + q.marks, 0);
+function checkPaper(qs, keys, total, material, modes) {
+  const out = [], allowed = modes || keys.flatMap(k => EXAM_STYLE[k].modes), m = norm(material), sum = qs.reduce((a, q) => a + q.marks, 0);
   if (!qs.length) return ["Return the questions."];
   if (sum !== total) out.push(`Marks add up to ${sum}, and must add up to exactly ${total}.`);
   qs.forEach(q => {

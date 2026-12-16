@@ -1,4 +1,4 @@
-# Prism 3.5.1 preview
+# Prism 3.6 preview
 
 Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, check the suggested subject, then choose **Plan a course** or **One lesson**. Changing the subject manually overrides the suggestion. Both routes use the configured AI provider. In Library, choose **Generate a new course on this topic** to keep your earlier course and try a new plan. Six fixed offline examples remain available. The original manual workspace is under **Sources & lectures**.
 
@@ -15,13 +15,17 @@ Choose prior knowledge separately from pace, depth and assessment. Auto uses sub
 | One / two / three questions | Independent, guided then independent, or guided followed by error analysis and independent application. |
 | Application / Analysis / Synthesis | Change what the questions require independently of the reading level. |
 
+## Starting point
+
+Before each unwritten lesson, optionally ask for three multiple choice questions (one AI call). Answers are scored locally. One question appears at a time, with an unsure option. Review the proposed starting level and gaps or choose the usual settings. The result applies only to this lecture and overrides the previous lesson’s pacing signal. It never affects marks.
+
 ## Reading a lecture
 
 The plan normally costs one AI call. Each lecture takes one writing call and a separate consistency review. The writer receives the November teaching voice, subject, focus, previous lesson titles and research, without a practice template. The opening uses a short everyday example or observation at every level. The first section develops the reasoning and introduces technical language in context. Research uses available subject references, Wikipedia, open abstracts and journals. Search terms go to external services. Up to seven filtered extracts go to the model. Connectivity and reader permissions affect coverage. Without sources the app labels background-only lectures.
 
 Expand **Source passages** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask the lecturer** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
-The diagram editor supports processes, causal chains, arguments, timelines, comparisons, decision trees, supply and demand, overlapping sets and matrices. Select a section and edit labels and notes. Tap a node for its note, drag to reposition it, hide labels or reveal steps. The market graph uses illustrative straight lines and two shift controls. Export the displayed diagram as SVG or PNG. The renderer accepts structured data and builds its own SVG.
+The diagram editor supports processes, causal chains, arguments, timelines, comparisons, decision trees, supply and demand, price floors and ceilings, a production possibility frontier, bar, line and scatter charts, overlapping sets and matrices. Select a section and edit labels and notes. Tap a node for its note, drag to reposition it, hide labels or reveal steps. The market graph uses illustrative straight lines and two shift controls. For charts, enter one label | value pair on each line, or x | y for a scatter plot. Economics models are illustrative. Export the displayed diagram as SVG or PNG. The renderer accepts structured data and builds its own SVG.
 
 ## Assessment
 
@@ -65,3 +69,8 @@ Score each dimension 0 for missing or wrong, 1 for partial and 2 for clear and c
 8. Feedback locates the first consequential mistake and offers a useful next move.
 
 Report scores by subject, including failed generations. Flag any incorrect solution, ambiguous closed question, fabricated source or unjust rejection separately. A high average cannot compensate for those failures. Run the live benchmark before deciding to release this preview.
+
+
+## Building
+
+Run `node build.js` to assemble both HTML files from src. The preview branch uploads a PRISM-apk artifact under Actions. Only main or master can publish the latest release. The runner uses preinstalled Android command line tools and installs missing API 35 components.

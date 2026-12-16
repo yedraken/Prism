@@ -84,8 +84,9 @@ async function literatureWatch() {
   save("prism_updates", found.slice(0, 30)); if (S.tab === "today") renderToday();
 }
 const updatesHtml = () => { const u = load("prism_updates", []).filter(x => !x.done); return u.length ? `<div class="stack"><h3>Updates to your topics</h3><div class="list">${u.slice(0, 4).map(x => `<div class="item plan"><div class="grow"><strong>${x.kind === "retracted" ? `A source in ${esc(x.topic)} was retracted` : `A new review on ${esc(x.topic)}`}</strong><p class="small muted">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${x.kind === "retracted" ? ". Rebuild the lecture without it." : ". Worth adding to your sources."}</p></div><span class="row"><button class="btn" data-act="tp-open" data-t="${esc(x.topic)}" data-k="${esc(x.key)}">Open</button><button class="link" data-act="upd-done" data-id="${esc(x.id)}">Dismiss</button></span></div>`).join("")}</div></div>` : ""; };
-function renderToday() {
-  const box = $("todayView"), ready = isReady(provCfg(S.ai.active)), studied = load("prism_studied", []);
+function renderToday(){guidedHome();renderMoreToday();}
+function renderMoreToday() {
+  const box = $("moreToday"), ready = isReady(provCfg(S.ai.active)), studied = load("prism_studied", []);
   const chips = Object.entries(DISCIPLINES).map(([k, d]) => `<button class="dp" type="button" data-act="disc" data-k="${k}" style="--c:${d.color}" aria-pressed="${k === S.discipline}">${esc(d.name)}</button>`).join("");
   const start = (h, keyBox) => `<form class="stack" id="qsForm"><h2>${h}</h2><input id="qsTopic" type="text" aria-label="Topic" placeholder="A topic, such as the Krebs cycle or Stoicism"><div class="dgrid">${chips}</div>${keyBox}<button class="btn primary big" id="qsGo" type="submit">Teach me this</button></form>`;
   if (!ready && !studied.length) {

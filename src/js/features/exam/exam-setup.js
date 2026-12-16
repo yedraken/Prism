@@ -35,7 +35,7 @@ function saveStudied(l) {
   const old = load("prism_studied", []).find(x => x.key === `${l.discipline}|${norm(l.topic)}`);
   // A rebuilt lecture keeps its Socratic drill record, which is matched to the lecture it was built on. Sync merges each part separately.
   all.unshift({ key:`${l.discipline}|${norm(l.topic)}`, topic:l.topic, discipline:l.discipline, prereqs:[...new Set([...(l.prerequisites || []).map(p => p.concept), ...(l.series?.prev || [])].filter(Boolean))], /* Earlier lectures in a series count as prerequisites, so passing a later one credits them. */ creditAt:old?.creditAt, socratic:old?.socratic, mode:topicMode(l), modeSet:l.modeSet || undefined, transferAt:old?.transferAt, date:Date.now() });
-  kv.set("material:" + all[0].key, { text:[(l.coreIdeas || []).map(k => k.idea).join(" "), lectureText(l)].join("\n").slice(0, 3000), at:Date.now() });
+  kv.set("material:" + all[0].key, { text:[(l.coreIdeas || []).map(k => k.idea).join(" "), lectureText(l)].join("\n"), at:Date.now() });
   save("prism_studied", all.slice(0, 80));
 }
 /* Lectures you've built, offline packs and graded graph topics. */
@@ -43,7 +43,7 @@ async function examPool() {
   const out = new Map(), add = (key, topic, discipline, material) => { if (DISCIPLINES[discipline] && !out.has(key)) out.set(key, { key, topic, discipline, material }); };
   await tidyBodies(); const mats = Object.fromEntries(await kv.all("material:"));
   load("prism_studied", []).forEach(x => add(x.key, x.topic, x.discipline, mats["material:" + x.key]?.text || ""));
-  (await packs()).forEach(p => { if (p.lecture) add(`${p.discipline}|${norm(p.topic)}`, p.topic, p.discipline, lectureText(p.lecture).slice(0, 3000)); });
+  (await packs()).forEach(p => { if (p.lecture) add(`${p.discipline}|${norm(p.topic)}`, p.topic, p.discipline, lectureText(p.lecture)); });
   const byName = Object.fromEntries(Object.entries(DISCIPLINES).map(([k, d]) => [d.name, k]));
   kg().nodes.filter(n => !isStub(n)).forEach(n => { const k = byName[n.data.discipline] || Object.keys(byName).find(x => n.data.discipline?.includes(x)); if (k) add(`${byName[k] || k}|${norm(n.data.label)}`, n.data.label, byName[k] || k, n.data.summary); });
   return [...out.values()];

@@ -1,10 +1,11 @@
 function showTab(t) {
   S.tab = t;
   document.querySelectorAll("[data-view]").forEach(v => v.hidden = v.dataset.view !== t);
-  const navTab = t === "graph" ? "vault" : t === "exam" ? "practice" : t; // Exams open from Practice, at milestones.
+  const navTab = t === "graph" ? "vault" : ["exam","workbench","practice"].includes(t) ? "guided" : t==="calibration"?"today":t; // Exams open from Practice, at milestones.
   document.querySelectorAll(".tab").forEach(b => b.dataset.tab === navTab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (t === "graph") { renderGraph(); renderClaims(); }
-  if (t === "vault") { renderVault(); renderPacks(); }
+  if(t==="guided") guidedRender();
+  if(t==="vault"){ $("courseLibrary").innerHTML=courseLibrary(); renderVault(); renderPacks(); }
   if (t === "queue") renderQueue();
   if (t === "calibration") renderCal();
   if (t === "exam" || (t === "workbench" && S.view === "exam")) renderExam();

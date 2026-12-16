@@ -3,11 +3,11 @@ Object.assign(actions, {
   "ex-len": el => { if (S.tab === "workbench") S.exLecLen = +el.dataset.m; else S.exLen = +el.dataset.m; renderExam(); },
   "ex-create": el => {
     const sel = S.pool.filter(t => S.exSel.includes(t.key)); if (!sel.length) return;
-    return setPaper(el, sel, S.exLen, null, S.ai.level === "auto" ? "advanced" : S.ai.level);
+    return setPaper(el, sel, S.exLen, null, courseLevel(sel[0].discipline));
   },
   "ex-lecture": el => {
-    const l = S.lecture, material = [(l.coreIdeas || []).map(k => k.idea).join(" "), lectureText(l), l.aiOnly ? "" : checkSources(l)].filter(Boolean).join("\n\n");
-    return setPaper(el, [{ key:`${l.discipline}|${norm(l.topic)}`, topic:l.topic, discipline:l.discipline || S.discipline, material }], S.exLecLen || 15, l.id, l.level || "advanced");
+    const l = S.lecture, material = [(l.coreIdeas || []).map(k => k.idea).join(" "), lectureText(l)].filter(Boolean).join("\n\n");
+    return setPaper(el, [{ key:`${l.discipline}|${norm(l.topic)}`, topic:l.topic, discipline:l.discipline || S.discipline, material, mode:l.topicMode==="formal_procedural"?"formal":null }], S.exLecLen || 15, l.id, l.level || courseLevel(l.discipline||S.discipline));
   },
   "ex-start": () => { S.exam.startedAt = Date.now(); saveExam(); renderExam(); },
   "ex-abandon": async () => { if (await ask("Abandon this exam? Your answers will be deleted.", "Abandon exam")) { S.exam = null; saveExam(); renderExam(); } },
