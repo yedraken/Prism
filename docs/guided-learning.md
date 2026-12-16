@@ -1,4 +1,4 @@
-# Prism 3.5 preview
+# Prism 3.5.1 preview
 
 Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, check the suggested subject, then choose **Plan a course** or **One lesson**. Changing the subject manually overrides the suggestion. Both routes use the configured AI provider. In Library, choose **Generate a new course on this topic** to keep your earlier course and try a new plan. Six fixed offline examples remain available. The original manual workspace is under **Sources & lectures**.
 
@@ -17,7 +17,7 @@ Choose prior knowledge separately from pace, depth and assessment. Auto uses sub
 
 ## Reading a lecture
 
-The plan normally costs one AI call. Each lecture takes one writing call and a separate consistency review. The writer receives the November teaching voice, subject, focus, previous lesson titles and research, without a practice template. Research uses available subject references, Wikipedia, open abstracts and journals. Search terms go to external services. Up to seven filtered extracts go to the model. Connectivity and reader permissions affect coverage. Without sources the app labels background-only lectures.
+The plan normally costs one AI call. Each lecture takes one writing call and a separate consistency review. The writer receives the November teaching voice, subject, focus, previous lesson titles and research, without a practice template. The opening uses a short everyday example or observation at every level. The first section develops the reasoning and introduces technical language in context. Research uses available subject references, Wikipedia, open abstracts and journals. Search terms go to external services. Up to seven filtered extracts go to the model. Connectivity and reader permissions affect coverage. Without sources the app labels background-only lectures.
 
 Expand **Source passages** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask the lecturer** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
