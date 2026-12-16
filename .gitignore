@@ -1,4 +1,4 @@
-build/
+/build/
 app/build/
 .gradle/
 local.properties
