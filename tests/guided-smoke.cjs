@@ -92,6 +92,16 @@ async function smoke(){
  youtubePage=async()=>{throw Error("offline")};
  await actions["refresh-reading"]($("lessonLinks").querySelector("button"));
  ok($("lessonLinks").querySelector("button")&&!$("lessonLinks").querySelector("button").disabled&&$("lessonLinks").textContent.includes("Bayes research"),"failed video search leaves reading working");
+ const pair=(a,b)=>({...body,tasks:[{question:a,answer:"X",reason:"why"},{question:b,answer:"Y",reason:"why"}]});
+ ok(focusedLesson(pair("Read ∀x P(x)","Read ∃x P(x)")),"distinct logic symbols");
+ ok(!focusedLesson(pair("Guided task: Identify the predicate.","Independent task: Identify the predicate?")),"relabeled duplicate");
+ ok(draftIssues({...body,example:teachingExamples.formal.worked},"formal").length,"exemplar copied verbatim");
+ ok(draftIssues(pair("(a) Calculate x. (b) Explain why.","Find y."),"formal").length,"two-part question");
+ const saved=JSON.stringify(courses());
+ ai=async p=>p.startsWith("Plan a")?planned():p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:p.startsWith("Independently")?{safe:true,lesson:body,solutions:["a","b"]}:{pass:!p.includes("haven't worked"),feedback:"feedback"};
+ showTab("today");await runTeachingTrial();
+ ok(trialReport.complete&&Object.values(trialReport.checks).every(Boolean)&&$("trialBox").querySelector('[data-act="trial-save"]'),"diagnostic report");
+ ok(JSON.stringify(courses())===saved,"diagnostic changed library");
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');
