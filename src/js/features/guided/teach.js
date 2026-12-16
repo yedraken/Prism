@@ -1,14 +1,3 @@
-function advisingGrid(){
- return `<fieldset id="advisingGrid" class="item stack"><legend>Change who advises whom</legend>
- <table><thead><tr><th>Adviser</th><th>Mira</th><th>Jo</th></tr></thead><tbody>${["Ravi","Bea"].map((name,i)=>`<tr><th>${name}</th>${["Mira","Jo"].map((student,j)=>`<td><input type="checkbox" aria-label="${name} advises ${student}" ${i===j?"checked":""}></td>`).join("")}</tr>`).join("")}</tbody></table><output aria-live="polite"></output></fieldset>`;
-}
-function updateAdvisers(){
- const box=$("advisingGrid");if(!box)return;
- const [a,b,c,d]=Array.from(box.querySelectorAll("input"),el=>el.checked);
- const each=(a||c)&&(b||d),shared=(a&&b)||(c&&d),one=a!==c&&b!==d;
- box.querySelector("output").innerHTML=[["Each student has an adviser",each],["One adviser covers both",shared],["Each has exactly one",one]].map(([s,v])=>`<div class="spread">${s}<b class="${v?"good":"muted"}">${v?"True":"False"}</b></div>`).join("");
-}
-$("guidedView").addEventListener("change",e=>{if(e.target.closest("#advisingGrid"))updateAdvisers();});
 function lessonText(t){
  return String(t).split(/\n+|(?<=\.)\s+(?=Step \d)/).filter(Boolean).map(s=>`<p class="lessonCopy${/^[∀∃¬(]|^[A-Z]\([a-z]/.test(s)&&s.length<125?" expression":""}">${esc(s.trim())}</p>`).join("");
 }
@@ -19,7 +8,6 @@ function renderTeaching(c,u){
  return `<div class="lessonOpening">${lessonText(intro)}</div>${why}
  <h3>Worked example</h3>${lessonText(b.example)}
  <h3>What changes?</h3>${lessonText(b.contrast)}
- ${c.id==="predicate-foundations"&&[5,6,7].includes(c.at)?advisingGrid():""}
  `;
 }
 function focusedGoal(r){

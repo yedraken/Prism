@@ -119,7 +119,7 @@ features/guided/examples.js
 features/guided/disciplineGuide.js
 features/guided/quality.js
 features/guided/resources.js
-features/guided/pred.js
+features/guided/removal.js
 features/guided/teach.js
 features/guided/ui.js
 features/guided/benchmark.js

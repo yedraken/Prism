@@ -56,9 +56,9 @@ function lessonIssues(b,u,p,concepts){
  if(covered.size!==concepts.length)flags.push("Some concepts have no assessment. Change the problems to exercise every concept and update covers.");
  return [...new Set(flags)];
 }
-function practiceCount(c,u){return c.local?2:u.body.tasks.length||c.pace?.questions||2;}
+function practiceCount(c,u){return u.body.tasks.length||c.pace?.questions||2;}
 function coveragePanel(c,u){
- if(c.local||!u.concepts?.length)return "";
+ if(!u.concepts?.length)return "";
  const tasks=u.body?.tasks||[];
  return `<div class="item stack"><strong>Lesson coverage</strong>${u.concepts.map((name,i)=>{
    const mapped=tasks.map((t,j)=>t.covers?.includes(i+1)?j+1:0).filter(Boolean);

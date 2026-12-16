@@ -6,29 +6,23 @@ async function smoke(){
  const step=async (name,i="")=>{const b=document.querySelector('[data-step="'+name+'"][data-index="'+i+'"]');ok(b,"Missing "+name+" "+i);b.click();for(let k=0;k<70;k++)await Promise.resolve();};
  ok(document.querySelectorAll(".tabs .tab").length===4,"navigation");
  showTab("today");
- for(let i=0;i<6;i++){
-  showTab("guided");if(i)await step("new");await step("sample",i);
-  const c=courses()[0];ok(c.local&&c.lessons.length===(i&&i!==5?1:8),"course size");
-  for(const u of c.lessons){
-   if(i===5&&u===c.lessons[5]){
-    const grid=$("advisingGrid"),out=()=>grid.querySelector("output").textContent;
-    ok(out().includes("bothFalse")&&out().includes("oneTrue"),"initial model");
-    grid.querySelectorAll("input")[1].click();
-    ok(out().includes("bothTrue")&&out().includes("oneFalse"),"changed model");
-   }
-   await step("try");
-   if(!i){$("courseAnswer").value="wrong";await step("check");ok(!courses()[0].lessons[courses()[0].at].passed,"bad answer accepted");}
-   for(const t of u.body.tasks.slice(0,2)){
-    $("courseAnswer").value=t.answer;await step("check");await step("next");
-   }
-  }
-  await step("test");
-  const items=courses()[0].paper.items;
-  document.querySelectorAll("[data-final]").forEach((el,j)=>{el.value=items[j].answer;el.dispatchEvent(new Event("input",{bubbles:true}));});
-  await step("submit");ok(courses()[0].paper.score===items.length,"final assessment");
-  showTab("vault");ok($("courseLibrary").textContent.includes(c.title),"library");
- }
- ok(queue().length>=8,"missed question review");
+ const retired={id:"reference-0",local:true,title:"Old sample",lessons:[]};
+ const keep={id:"my-course",title:"Keep this",discipline:"maths",level:"intermediate",at:1,lessons:["One","Two","Three"].map((name,i)=>({name,goal:name,done:i===0}))};
+ save(courseKey,[retired,keep]);showTab("guided");
+ ok(!document.querySelector('[data-step="sample"]')&&!$("guidedView").textContent.includes("Old sample")&&courses().length===1,"retired samples hidden");
+ const removeTest=async(selector,yes)=>{
+  const btn=document.querySelector(selector);ok(btn,"Missing delete control "+selector);btn.click();
+  ok($("askDlg").open&&document.activeElement===$("askNo"),"confirmation defaults to cancel");
+  $(yes?"askYes":"askNo").click();for(let i=0;i<6;i++)await Promise.resolve();
+ };
+ await removeTest('#guidedView [data-unit="1"]',false);ok(courses()[0].lessons.length===3,"cancel deletion");
+ await removeTest('#guidedView [data-unit="0"]',true);ok(currentUnit()[1].name==="Two"&&currentUnit()[0].at===0,"retain current position");
+ await removeTest('#guidedView [data-unit="0"]',true);ok(currentUnit()[1].name==="Three","advance when current removed");
+ showTab("vault");await removeTest('#courseLibrary [data-cleanup]',true);
+ ok(savedCourses().length===1&&courses()[0].id===keep.id,"sample cleanup");
+ await removeTest('#courseLibrary [data-course="my-course"]',true);
+ ok(!courses().length&&tombs(load("prism_deleted",[])).has(keep.id),"last lecture removed and synced");
+ courseScreen="resume";
  const slots=[1,2].map(i=>({ids:[1],objective:"goal"+i,difficulty:"medium",marking:"answer",marks:6+i}));
  const part=i=>({number:String(i),text:"Compute the total when "+i+" units are added to 10 units.",marks:i+6,marking:"answer",_workedSolution:"Add ten.",_markScheme:{finalAnswer:String(10+i),finalMarks:2,commonWeakness:"Subtraction",firstClassAnswer:"Correct sum"}});
  const sel=[{topic:"Propositional logic",discipline:"philosophy",material:"Addition"}];
@@ -47,9 +41,7 @@ async function smoke(){
  try{await verifiedPaper(sel,15,"beginner",()=>{});}catch(e){failed=e.message.includes("No paper");}
  ok(failed,"invalid paper must fail");
  ok(!focusedLesson({problem:"Too long ".repeat(100)}),"reject oversized opening");
- ok(localMatch("A(m, r)","A(m,r)")&&!localMatch("A(r, m)","A(m,r)"),"argument order");
- const u=sampleCourse(1).lessons[0],body={...u.body,sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:u.body.tasks.slice(0,2).map((x,i)=>({...x,covers:[i+1]}))};u.concepts=["Likelihood","Base rate"];
- ok((await backupBundle()).prism_guided_v3.length===6,"backup");
+ const u={concepts:["Likelihood","Base rate"]},body={problem:"Start",sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:[]};
  ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
  ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
  const requests=[];
@@ -64,6 +56,7 @@ async function smoke(){
    ok(current.title===topic&&!current.local&&current.lessons.length===3,"generator bypassed for "+topic);
    ok(Object.values(academicExamples).every(ref=>requests.at(-1).includes(ref[0])),"missing example plans");
  }
+ ok((await backupBundle()).prism_guided_v3.length===3,"backup");
  const old=courses()[0];await step("replan");
  ok(courses()[0].id!==old.id&&courses().some(item=>item.id===old.id),"regeneration keeps prior work");
  let attempt=0;
@@ -171,6 +164,11 @@ async function smoke(){
   const next=courses()[0];ok(paceFor(next,next.lessons[1]).adjusted==="Faster progression","accelerate");
   next.lessons[0].attempts+=2;ok(paceFor(next,next.lessons[1]).adjusted==="Extra support","support");
  }
+ const one={...courses()[0],id:"one-lecture",at:0,lessons:[courses()[0].lessons[0]]};rememberCourse(one);showTab("guided");
+ const singleControl='#guidedView [data-course="one-lecture"][data-unit="0"]';
+ await removeTest(singleControl,false);ok(currentUnit()[1].body.title==="Probability","cancel keeps generated lecture");
+ await removeTest(singleControl,true);ok(!courses().some(c=>c.id==="one-lecture"),"remove one-off lecture");
+ const oldCount=courses().length;showTab("vault");await removeTest('#courseLibrary [data-act="remove-guided"]',true);ok(courses().length===oldCount-1,"remove entire course");
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

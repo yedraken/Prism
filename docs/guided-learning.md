@@ -1,6 +1,10 @@
-# Prism 3.6 preview
+# Prism 3.6.1
 
-Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, check the suggested subject, then choose **Plan a course** or **One lesson**. Changing the subject manually overrides the suggestion. Both routes use the configured AI provider. In Library, choose **Generate a new course on this topic** to keep your earlier course and try a new plan. Six fixed offline examples remain available. The original manual workspace is under **Sources & lectures**.
+Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, check the suggested subject, then choose **Plan a course** or **One lesson**. Changing the subject manually overrides the suggestion. Both routes use the configured AI provider. In Library, choose **Generate a new course on this topic** to keep your earlier course and try a new plan. The old example lectures are retired. Clear their saved progress separately in Library if needed. The original manual workspace is under **Sources & lectures**.
+
+## Removing a lecture
+
+Choose **Delete lecture** under a lecture or in the course outline. Unwritten entries use **Remove lesson**. Use **Delete course** in Library to remove a whole course. The confirmation opens with Cancel selected. Removing the final lesson removes its course. Review cards, notes, saved offline packs and exam history remain separate.
 
 ## Settings → Study
 
@@ -47,7 +51,7 @@ Run `node tests/guided-smoke.cjs` from the repo root. Set the BROWSER environmen
 
 ## Quality benchmark for live generation
 
-Use fresh sessions, record provider, model, elapsed time and call count. Generate three lessons per row with the same level and subject on each candidate version. Hide version labels before scoring. The offline references show the expected reasoning. Keep these assessment cases out of the generation prompt.
+Use fresh sessions, record provider, model, elapsed time and call count. Generate three lessons per row with the same level and subject on each candidate version. Hide version labels before scoring. Keep these assessment cases out of the generation prompt.
 
 | Subject and goal | Unseen task | Minimum acceptable solution |
 | --- | --- | --- |
