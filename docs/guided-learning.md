@@ -1,4 +1,4 @@
-# Prism 3.1 preview
+# Prism 3.2 preview
 
 Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, choose the subject, then choose **Plan a course** or **One lesson**. Both actions always use the selected provider, including for logic. To revisit a topic from an older version, open it in **Library** and choose **Generate a new course on this topic**. This creates a separate course without changing your saved attempts. The six existing offline samples are available under **Offline examples**.
 
@@ -24,6 +24,12 @@ Every lesson includes direct search links even if those lookups fail. A legacy r
 ## Model use and saved work
 
 The selected AI provider receives the course request, objectives, relevant examples, available abstracts and submitted answers for the respective tasks. One plan normally uses one call, a lesson three, feedback one and a paper four to seven before marking. A plan or lesson can take one extra repair call. Provider retries may also add calls. Independent solving uses a separate request that omits the answer key. It may still use the same model as the writer. AI logging, daily limits, optional sync and backups still apply.
+
+## Test the AI tutor
+
+Under Today, choose Test the AI tutor. Select one or more of 13 topics across 12 subject areas. The mixed sample selects history, life sciences, literature and mathematics. Budget around four calls per topic for a plan and first lesson, plus repairs. Optional marking brings the estimate to seven per topic. It generates a proposed correct response and a plausible error without the key, then checks both independently. The same model may handle every stage, so review the responses yourself.
+
+Each result includes an outline, a lesson, draft and final quality flags, search result titles, timing and a subject-specific review question. Use Stop after this topic to finish the current run early. Download the report before refreshing or starting another run. No course, marks or review cards are saved by the test. Normal provider usage and logging apply.
 
 ## Browser regression test
 
