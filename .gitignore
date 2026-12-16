@@ -6,7 +6,5 @@ local.properties
 *.iml
 tests/out/
 node_modules/
-# The signing key and its passwords never go in the repository.
-*.jks
-*.keystore
+# Local signing passwords, if you set your own.
 keystore.properties

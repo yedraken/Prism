@@ -39,15 +39,11 @@ jobs:
           curl -fsSLO https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js || true
           curl -fsSLO https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js || true
           curl -fsSLO https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js || true
-      - name: Restore the signing key from the repository's Secrets
+      - name: Use a private signing key, if one is set in the repository's Secrets
         env:
           KEY_B64: ${{ secrets.PRISM_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEY_B64" ]; then
-            echo "::error::The signing key isn't set up. Add the four PRISM_ secrets: see README, Signing key."
-            exit 1
-          fi
-          echo "$KEY_B64" | base64 -d > app/prism-personal.jks
+          if [ -n "$KEY_B64" ]; then echo "$KEY_B64" | base64 -d > app/prism-personal.jks; echo "Using the key from Secrets."; else echo "Using the key in the repository."; fi
       - name: Build the APK
         env:
           PRISM_STORE_PASSWORD: ${{ secrets.PRISM_STORE_PASSWORD }}
@@ -56,7 +52,6 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          rm -f app/prism-personal.jks
           cp app/build/outputs/apk/release/app-release.apk PRISM.apk
       - name: Keep the APK with this run
         uses: actions/upload-artifact@v4

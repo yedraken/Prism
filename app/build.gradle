@@ -15,9 +15,9 @@ android {
     }
 
     // A fixed key, so each new APK installs over the last one and keeps your data.
-    // The key is not in the repository. GitHub Actions restores it from the repository's Secrets (see README, Signing key).
-    // To build on your own computer, put the key at app/prism-personal.jks and the passwords in keystore.properties
-    // (both are ignored by git), or set the same environment variables the GitHub build uses.
+    // For now the key and its simple passwords are in the repository, so every push just builds.
+    // To keep it private later, set the PRISM_ settings (GitHub Secrets, environment variables or keystore.properties):
+    // they override the defaults below. See README, Signing key.
     def keyProps = new Properties()
     def keyPropsFile = rootProject.file("keystore.properties")
     if (keyPropsFile.exists()) keyPropsFile.withInputStream { keyProps.load(it) }
@@ -27,9 +27,9 @@ android {
         release {
             if (keyFile.exists()) {
                 storeFile keyFile
-                storePassword keySetting("PRISM_STORE_PASSWORD")
+                storePassword keySetting("PRISM_STORE_PASSWORD") ?: "prism-personal"
                 keyAlias keySetting("PRISM_KEY_ALIAS") ?: "prism"
-                keyPassword keySetting("PRISM_KEY_PASSWORD")
+                keyPassword keySetting("PRISM_KEY_PASSWORD") ?: "prism-personal"
             }
         }
     }

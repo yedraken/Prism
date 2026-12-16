@@ -31,16 +31,11 @@ Raise `versionCode` in `app/build.gradle` and `APP_VERSION` in `src/js/services/
 
 ## Signing key
 
-Every APK must be signed with the same key, or Android refuses to install it over the last one, and uninstalling wipes the app's saved data. The key is not in the repository. The GitHub build restores it from four repository secrets (Settings > Secrets and variables > Actions):
+Every APK must be signed with the same key, or Android refuses to install it over the last one, and uninstalling wipes the app's saved data.
 
-| Secret | Value |
-|---|---|
-| `PRISM_KEYSTORE_BASE64` | The key file, base64-encoded: `base64 -w0 prism-personal.jks` (on a Mac, `base64 -i prism-personal.jks`) |
-| `PRISM_STORE_PASSWORD` | The keystore password |
-| `PRISM_KEY_ALIAS` | The key alias (`prism`) |
-| `PRISM_KEY_PASSWORD` | The key password |
+For now `app/prism-personal.jks` is in the repository with simple passwords (`prism-personal`, alias `prism`), so every push builds an APK that installs over the last one. Because the repository is public, anyone could sign an app as an update to PRISM with it. That's fine while it's an open personal project.
 
-To build on your own computer, put the key at `app/prism-personal.jks` and the three passwords in a `keystore.properties` file in the project folder (`PRISM_STORE_PASSWORD=...` and so on). Git ignores both.
+To make it private later, make a new key and add it as four repository secrets (Settings > Secrets and variables > Actions): `PRISM_KEYSTORE_BASE64` (the key file, from `base64 -w0 your.jks`), `PRISM_STORE_PASSWORD`, `PRISM_KEY_ALIAS` and `PRISM_KEY_PASSWORD`. Then delete the key from the repository. They override the defaults. A new key means uninstalling PRISM once, so back up first in the app's settings. On your own computer, the same settings can go in a `keystore.properties` file, which git ignores.
 
 The build downloads the graph and PDF libraries into the app, so they work offline. Diagram scanning from screenshots still needs a connection the first time.
 
