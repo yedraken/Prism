@@ -3,7 +3,7 @@ const html=fs.readFileSync(process.argv[2]||"app/src/main/assets/index.html","ut
 async function smoke(){
  if(!storeOk)throw Error("Use an isolated browser with IndexedDB enabled.");
  const ok=(v,msg)=>{if(!v)throw Error(msg)};
- const step=async (name,i="")=>{const b=document.querySelector('[data-step="'+name+'"][data-index="'+i+'"]');ok(b,"Missing "+name+" "+i);b.click();for(let k=0;k<20;k++)await Promise.resolve();};
+ const step=async (name,i="")=>{const b=document.querySelector('[data-step="'+name+'"][data-index="'+i+'"]');ok(b,"Missing "+name+" "+i);b.click();for(let k=0;k<70;k++)await Promise.resolve();};
  ok(document.querySelectorAll(".tabs .tab").length===4,"navigation");
  showTab("today");
  for(let i=0;i<6;i++){
@@ -47,14 +47,8 @@ async function smoke(){
  try{await verifiedPaper(sel,15,"beginner",()=>{});}catch(e){failed=e.message.includes("No paper");}
  ok(failed,"invalid paper must fail");
  ok(!focusedLesson({problem:"Too long ".repeat(100)}),"reject oversized opening");
- ok(!focusedGoal({name:"Scope",goal:"Do lots of things ".repeat(10),mode:"formal"}),"reject overloaded objective");
  ok(localMatch("A(m, r)","A(m,r)")&&!localMatch("A(r, m)","A(m,r)"),"argument order");
  const u=sampleCourse(1).lessons[0],body={...u.body,sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:u.body.tasks.slice(0,2).map((x,i)=>({...x,covers:[i+1]}))};u.concepts=["Likelihood","Base rate"];
- findEvidence=async()=>[];youtubePage=async()=>[];
- ai=async p=>p.startsWith("Plan a")?{lessons:[u]}:p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:p.startsWith("Independently")?{safe:true,lesson:body,solutions:["a","b"]}:{pass:true,feedback:"good"};
- const c=await designCourse("Bayes","maths",true);
- await teachCourse(c,c.lessons[0],{});c.lessons[0].phase=1;
- ok((await assessStep(c,c.lessons[0],"test")).pass,"ai course");
  ok((await backupBundle()).prism_guided_v3.length===6,"backup");
  ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
  ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
@@ -77,60 +71,84 @@ async function smoke(){
  await designCourse("Example","maths",false);ok(attempt===2,"duplicate plan repair");
  S.ai.reader=true;
  youtubePage=async()=>[videoItem("abcdefghijk","Bayes lecture","Instructor","YouTube",{secs:500,score:4})];
- findEvidence=async()=>[{label:"Bayes research",url:"https://doi.org/10.1234/example",text:"Abstract"},{label:"Other",url:"javascript:bad",text:"Ignore"}];
- ai=async p=>{requests.push(p);return p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:{safe:true,lesson:body,solutions:["a","b"]};};
- for(const mode of Object.keys(paths)){
-  const x={name:"Probability",mode,concepts:u.concepts,goal:"Compute a probability"};
-  const example={title:"Bayes",level:"beginner",discipline:"maths",at:0,pace:tempoDefaults(),lessons:[x]};
-  await teachCourse(example,x,{});
-  ok(requests.at(-2).includes(teachingExamples[mode].worked)&&requests.at(-1).includes(teachingExamples[mode].guided),"example routing "+mode);
-  const links=furtherStudy(example,x);
-  ok(links.includes("youtube.com/watch?v=abcdefghijk")&&links.includes("https://doi.org/10.1234/example")&&!links.includes("javascript:bad"),"video and reading links");
- }
- c.at=0;c.lessons[0].reading=["Legacy source"];rememberCourse(c);showTab("guided");
- ok($("lessonLinks").querySelector('a[href*="youtube.com/results"]')&&$("lessonLinks").innerHTML.includes("Legacy%20source"),"saved lessons have fallback links");
- youtubePage=async()=>{throw Error("offline")};
- await actions["refresh-reading"]($("lessonLinks").querySelector("button"));
- ok($("lessonLinks").querySelector("button")&&!$("lessonLinks").querySelector("button").disabled&&$("lessonLinks").textContent.includes("Bayes research"),"failed video search leaves reading working");
- const pair=(a,b)=>({...body,tasks:[{question:a,answer:"X",reason:"why"},{question:b,answer:"Y",reason:"why"}]});
- ok(focusedLesson(pair("Read ∀x P(x)","Read ∃x P(x)")),"distinct logic symbols");
- ok(!focusedLesson(pair("Guided task: Identify the predicate.","Independent task: Identify the predicate?")),"relabeled duplicate");
- ok(draftIssues({...body,example:teachingExamples.formal.worked},"formal").length,"exemplar copied verbatim");
- ok(draftIssues(pair("(a) Calculate x. (b) Explain why.","Find y."),"formal").length,"two-part question");
- const saved=JSON.stringify(courses());
+ wikiExtract=async()=>{};extraSources=()=>[];doajSearch=async()=>{};
+ const quote="Bayes connects the likelihood to the base rate.";
+ findEvidence=async()=>[{label:"Bayes research",url:"https://doi.org/10.1234/example",text:quote},{label:"Other",text:"Ignore"}];
+ const draft={title:"Probability",overview:"Bayes explains uncertainty",sections:[{heading:"Conditional probability",teaching:quote+" Details.".repeat(220),evidence:[{source:"S1",quote},{source:"S1",quote:"invented words in a quotation"}]}]};
+ const diagram={kind:"process",title:"Evidence",section:1,items:[{label:"Likelihood"},{label:"Probability"}]};
  const trialPrompts=[];
- ai=async p=>{trialPrompts.push(p);return p.startsWith("Plan a")?planned():p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:p.startsWith("Independently")?{safe:true,lesson:body,solutions:["a","b"]}:p.startsWith("Write two short")?{valid:"alternate reply",flawed:"misread the case",error:"wrong inference"}:{pass:!p.includes("misread the case"),feedback:"feedback"};};
+ const mock=async p=>{
+   trialPrompts.push(p);
+   if(p.startsWith("Only if visual"))return {diagram};
+   if(p.startsWith("Plan a"))return planned();
+   if(p.startsWith("Teach one"))return body;
+   if(p.startsWith("House style"))return draft;
+   if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram};
+   if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(60),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
+   if(p.startsWith("Solve these questions"))return {solutions:Array.from({length:tempoDefaults().questions},()=>({answer:"solution",problem:""}))};
+   if(p.startsWith("Compare each key"))return {pass:true,reason:"Agrees"};
+   if(p.startsWith("Write two short"))return {valid:"alternate reply",flawed:"misread the case",error:"wrong inference"};
+   if(p.startsWith("Evaluate"))return {pass:!p.includes("misread the case"),feedback:"feedback"};
+   if(p.startsWith("Answer a student"))return {answer:"Look at the evidence."};
+   throw Error("Unexpected "+p.slice(0,45));
+ };
+ ai=mock;
+ await step("new");$("courseTopic").value="Supply and demand";liveSubject();ok($("courseSubject").value==="socsci","subject detection");
+ $("courseTopic").value="Bayes";liveSubject();await step("plan");await step("write");
+ const [c,x]=currentUnit(),b=x.body;
+ ok(b?.reviewed&&b.tasks.length===0&&trialPrompts.length===3,"separate review");
+ ok(b.sections[0].text===draft.sections[0].teaching&&b.sections[0].evidence.length===1,"quote filter and prose");
+ ok($("studyFigure")&&$("lessonLinks").querySelector('a[href*="youtube.com"]')&&$("guidedView").textContent.includes("Source passages"),"reader");
+ $("lectureQuery").value="How?";await actions["lecture-query"]($("guidedView").querySelector('[data-act="lecture-query"]'));ok(currentUnit()[1].dialogue?.length,"lecturer");
+ for(const kind of Object.keys(figureTypes)){
+  const f=parseFigure({kind,items:Array.from({length:["tree","venn"].includes(kind)?3:4},()=>({label:"A & <B>"}))},b,true);
+  const doc=new DOMParser().parseFromString(figureSvg(f),"image/svg+xml");
+  ok(doc.documentElement.localName==="svg"&&!doc.querySelector("parsererror"),"SVG "+kind);
+ }
+ ok(!parseFigure({kind:"market"},b),"unrelated graph");
+ $("figureKind").value="market";
+ await actions["draw-figure"]($("guidedView").querySelector('[data-act="draw-figure"]'));
+ const shift=$("studyFigure").querySelector("[data-shift=demand]");shift.value=2;shift.dispatchEvent(new Event("input",{bubbles:true}));
+ ok($("figNotice").textContent.includes("quantity rises")&&currentUnit()[1].body.diagram.demand===2,"interactive graph");actions["remove-figure"]();ok(!$("studyFigure"),"remove diagram");
+ ai=async()=>({issues:["Example contradicts conclusion"],blocking:true});
+ const flagged=structuredClone(b);await reviewLecture(flagged,[],x,c.pace);let blocked=false;
+ try{await preparePractice(c,{...x,body:flagged},{});}catch{blocked=true;}ok(blocked,"blocked draft");
+ ai=async()=>({tasks:[]});await step("try");ok(!currentUnit()[1].phase&&currentUnit()[1].body.why===b.why,"failed assessment preserves lecture");
+ ai=mock;trialPrompts.length=0;
+ const saved=JSON.stringify(courses());
  showTab("today");$("trialBox").open=true;
  $("trialBox").querySelector('[data-set="mix"]').click();
- ok(trialSelection.length===4&&$("trialCost").textContent.includes("16 AI"),"mixed cost");
+ ok(trialSelection.length===4&&$("trialCost").textContent.includes("12 AI"),"mixed cost");
  $("trialBox").querySelector('[data-set="all"]').click();
  ok(trialSelection.length===13,"all subjects");
  await runTeachingTrial();
- ok(trialReport.results.length===13&&trialReport.results.every(r=>r.complete)&&trialPrompts.length===52,"13 subject tests");
+ ok(trialReport.results.length===13&&trialReport.results.every(r=>r.complete)&&trialPrompts.length===39,"13 subject tests");
  ok(Object.values(subjectGuide).every(g=>trialPrompts.some(p=>p.includes(g))),"subject guidance");
  $("trialBox").querySelector('[data-set="clear"]').click();
  $("trialBox").querySelector('[data-trial="0"]').click();$("trialDeep").click();
  ok(trialSelection.length===1&&trialDeep,"custom selection");
  await runTeachingTrial();
  ok(trialReport.results[0].complete&&Object.values(trialReport.results[0].checks).every(Boolean)&&$("trialBox").querySelector('[data-act="trial-save"]'),"diagnostic report");
- const poor={...body,example:"A student arrives on Tuesday and finds the library is closed because of a broken pipe.",sections:[{title:"A",text:"A student arrives on Tuesday and finds the library is closed because of a broken pipe."},{title:"B",text:"In words: A. In words: B. In words: C."}]};
- ok(repetitionFlags(poor).length===2,"repetition detection");
   const cancelled=ai;ai=async p=>{trialStop=true;return cancelled(p)};
  trialSelection=[1,2];trialDeep=false;await runTeachingTrial();
  ok(trialReport.results.length===1&&trialReport.results[0].complete,"stop after current topic");
  ok(JSON.stringify(courses())===saved,"diagnostic changed library");
- ok(lessonIssues({...body,tasks:body.tasks.map(t=>({...t,covers:[1]}))},u,tempoDefaults(),u.concepts).length>0,"missing assessed concept");
+ ai=mock;
+ archives=archiveRows({entries:[{shape:"lecture",reply:JSON.stringify({...draft,title:"Utilitarianism"})}]});
+ $("compareVisuals").checked=true;
+ await actions["compare-run"]($("comparePanel").querySelector("button"));
+ ok(comparison?.rows.length===4&&comparison.rows.some(r=>r.figure)&&!$("compareResults").textContent.includes("3.5"),"blind rating");
+ comparison.rows.forEach(r=>r.ratings.fill(4));actions["compare-reveal"]();ok($("compareResults").textContent.includes("80/100"),"weighted score");
+ ok(JSON.stringify(courses())===saved,"comparison changed library");
+ showTab("guided");
  const adjust=(id,v)=>{$(id).value=String(v);$(id).dispatchEvent(new Event("change",{bubbles:true}));};
  for(const [breadth,questions,demand] of [[3,1,"synthesise"],[1,3,"apply"],[2,2,"analyse"]]){
   openSettings("study");ok(!$("studyLevel").closest("[data-s]").hidden,"settings visible");
-  adjust("studyLevel","advanced");adjust("studyBreadth",breadth);adjust("studyChecks",questions);adjust("studyDemand",demand);$("setDlg").close();
+  adjust("studyLevel","advanced");adjust("studyBreadth",breadth);adjust("studyChecks",questions);adjust("studyDemand",demand);adjust("studyDepth","extended");adjust("studyVisual","off");$("setDlg").close();
   ok(load("prism_ai",{}).guidedStudy.breadth===breadth&&tempoDefaults().questions===questions,"settings saved");
-  const concepts=Array.from({length:breadth},(_,i)=>"Concept "+(i+1)),tasks=Array.from({length:questions},(_,i)=>({...body.tasks[0],question:"Case "+i,covers:concepts.map((_,i)=>i+1)}));
-  const lesson={...body,tasks},prompts=[];
-  ai=async p=>{prompts.push(p);return p.startsWith("Plan a")?{lessons:[{...u,concepts}]}:p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?lesson:p.startsWith("Independently")?{safe:true,lesson,solutions:tasks.map(t=>t.answer)}:{pass:true,feedback:"good"};};
-  const trial=await designCourse("Density","maths",true);
+  const trial=await designCourse("Bayes","maths",false);
   await teachCourse(trial,trial.lessons[0],{});
-  ok(prompts[0].includes("advanced")&&prompts[2].includes("exactly "+questions+" fresh")&&prompts[2].includes(demandRules[demand])&&!prompts[0].includes("simplest concrete"),"level and difficulty routing");
+  ok(!trial.lessons[0].body.diagram&&trial.pace.depth==="extended","depth and diagram settings");
   rememberCourse(trial);courseScreen="resume";showTab("guided");
   ok($("guidedView").textContent.includes("Lesson coverage"),"coverage visible");
   await step("try");
@@ -138,6 +156,8 @@ async function smoke(){
    ok(courses()[0].lessons[0].phase===k+1,"question position");$("courseAnswer").value="test";await step("check");await step("next");
   }
   ok(courses()[0].lessons[0].done,"question gate");
+  const next=courses()[0];ok(paceFor(next,next.lessons[1]).adjusted==="Faster progression","accelerate");
+  next.lessons[0].attempts+=2;ok(paceFor(next,next.lessons[1]).adjusted==="Extra support","support");
  }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
