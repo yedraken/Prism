@@ -2,7 +2,7 @@ name: Build PRISM APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/prism-3-guided-learning]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - name: Check Android SDK and install missing packages
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          missing=()
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then missing+=("platforms;android-35"); fi
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then missing+=("build-tools;35.0.0"); fi
+          if (( ${#missing[@]} )); then "$sdk" "${missing[@]}"; fi
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -59,8 +65,13 @@ jobs:
           name: PRISM-apk
           path: PRISM.apk
       - name: Publish it as the latest release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest PRISM.apk --title "PRISM (latest build)" --notes "Built from ${{ github.sha }}"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest PRISM.apk --clobber
+            gh release edit latest --notes "Built from ${{ github.sha }}" --latest
+          else
+            gh release create latest PRISM.apk --target "${{ github.sha }}" --title "PRISM (latest build)" --notes "Built from ${{ github.sha }}"
+          fi
