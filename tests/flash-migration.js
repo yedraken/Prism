@@ -1,0 +1,5 @@
+const APP=require('./_app');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const c=await b.newContext();const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
+await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);await p.evaluate(()=>{const a=load('prism_ai');a.strong={provider:'deepseek',model:'deepseek-v4-pro'};delete a.flashMoved;a.p={deepseek:{key:'k',model:'deepseek-flash'}};a.active='deepseek';localStorage.prism_ai=JSON.stringify(a)});
+await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);console.log('moved',await p.evaluate(()=>[S.ai.strong.model,strongCfg().model]));
+await p.evaluate(()=>{S.ai.strong.model='deepseek-v4-pro';persistAI()});await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);console.log('pro stays if rechosen',await p.evaluate(()=>S.ai.strong.model));await b.close();console.log(e)})()

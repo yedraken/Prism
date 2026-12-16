@@ -1,0 +1,12 @@
+build/
+app/build/
+.gradle/
+local.properties
+.idea/
+*.iml
+tests/out/
+node_modules/
+# The signing key and its passwords never go in the repository.
+*.jks
+*.keystore
+keystore.properties

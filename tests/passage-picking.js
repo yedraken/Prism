@@ -1,0 +1,27 @@
+const APP=require('./_app');
+const {chromium}=require('playwright');let bodies=[];
+const filler=n=>Array.from({length:n},(_,i)=>`Filler paragraph ${i} discusses the weather in general terms, the price of grain in distant towns, and several unrelated matters at some length so that it takes up plenty of room here.`).join('\n\n');
+const long=`Utilitarianism is the view that the right act maximises overall happiness.\n\n${filler(30)}\n\nThe demandingness objection says utilitarianism asks too much of ordinary people, because every act must maximise welfare.\n\n${filler(30)}\n\nMill's harm principle and rule utilitarianism answer the objection by judging general rules rather than single acts.\n\n${filler(30)}`;
+(async()=>{const b=await chromium.launch();const c=await b.newContext();
+await c.route('**/*',async r=>{const u=r.request().url(),H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(u.startsWith('file:'))return r.continue();if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:H});
+ if(u.includes('deepseek')){const q=JSON.parse(r.request().postData()),t=q.messages[0].content;bodies.push(t);let j;
+  if(t.includes('These numbered passages'))j={S1:[33],S2:[999,'x']};
+  else if(t.includes('strict fact-checker'))j={total:1,problems:[]};else if(t.includes('Write study cards'))j={reviewCards:[],flashcards:[]};
+  else j={title:'U',overview:'o',breadth:[],sections:[{heading:'A',teaching:'t',sources:['S1'],confidence:'high'},{heading:'B',teaching:'t',sources:['S2'],confidence:'high'},{heading:'C',teaching:'t',sources:['S1'],confidence:'high'}],conflicts:[{issue:'i',section:1,positions:[{sources:['S1'],claim:'c',quote:'The demandingness objection says utilitarianism asks too much of ordinary people'},{sources:['S2'],claim:'d',quote:'Filler paragraph 85 discusses the weather in general terms'}]}],coreIdeas:[{idea:'i'}]};
+  return r.fulfill({json:{choices:[{message:{content:JSON.stringify(j)}}]},headers:H})}
+ return r.abort()});
+const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
+await p.evaluate(l=>{showTab('workbench');S.ai.p.deepseek={key:'k',model:'deepseek-flash'};S.ai.active='deepseek';persistAI();$('topic').value='Utilitarianism';S.cards=[{id:'a',checked:true,badge:'STANFORD ENCYCLOPEDIA OF PHILOSOPHY',title:'One',text:l},{id:'b',checked:true,badge:'WIKIPEDIA',title:'Two',text:l},{id:'c',checked:true,badge:'WIKIPEDIA',title:'Short',text:'Utilitarianism in brief, a short note.'}];renderCards()},long);
+const r=await p.evaluate(()=>{const it=fitItems(packetItems(),6000);return it.map(i=>[i.id,i.text.length,i.full.length,i.text.includes('demandingness'),i.text.includes('rule utilitarianism'),i.text.startsWith('Utilitarianism'),(i.text.match(/\[…\]/g)||[]).length])});console.log('1 keyword',r);
+console.log('  total',await p.evaluate(()=>fitItems(packetItems(),6000).reduce((a,i)=>a+i.text.length,0)),'budget line:',await p.innerText('#budgetLine'));
+console.log('2 spare used',await p.evaluate(()=>{const t='Utilitarianism basics. '.repeat(5);return fitItems([{id:'S1',text:t}],5000)[0].text===t}));
+console.log('3 terms',await p.evaluate(l=>{S.searchTerms={topic:norm('Utilitarianism'),terms:['Harm principle']};return bestPassages(l,1200,'Utilitarianism',['Harm principle']).includes('harm principle')},long));
+console.log('4 long para',await p.evaluate(()=>{const t=('Utilitarianism sentence goes here for a while. '.repeat(60));return sourceChunks(t).every(x=>x.length<=900)}));
+await p.evaluate(()=>{S.ai.budget=6000;persistAI()});
+await p.evaluate(()=>buildLecture('Utilitarianism',$('lecBtn')));await p.waitForTimeout(300);
+console.log('5 calls',bodies.map(t=>t.slice(0,30).replace(/\n/g,' ')));console.log('  disputes kept',await p.evaluate(()=>(S.lecture.conflicts||[]).length),'sourceLen',await p.evaluate(()=>S.lecture.source.length));
+bodies.length=0;await p.evaluate(()=>{S.ai.aiPassages=true;clearCache();persistAI()});
+await p.evaluate(()=>buildLecture('Utilitarianism',$('lecBtn'),true));await p.waitForTimeout(300);
+console.log('6 ai step',bodies.map(t=>t.slice(0,30).replace(/\n/g,' ')),bodies[0].length,bodies[1].includes('Filler paragraph 30 '));
+console.log('  picks',await p.evaluate(l=>{const n=passageList(l,'Utilitarianism');const f=n.map(x=>x[1]);const c=sourceChunks(l);return [n.length,c.length,Math.max(...f),n.some(([t])=>t.includes('harm principle')),bestPassages(l,1200,'Utilitarianism',[],[70]).includes(c[70].slice(0,30))]},long));
+await b.close();console.log('errs',e)})().catch(x=>{console.log('FAIL',x.message.slice(0,400));process.exit(1)});

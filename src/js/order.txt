@@ -1,0 +1,108 @@
+# Load order. Every script shares one global scope, so a file may only use, while it loads, what files above it define.
+# Functions can call anything at run time. node build.js refuses a script that is missing here or listed twice.
+
+# Fixed data: disciplines, providers, tuning thresholds, the sample workout.
+data/disciplines.js
+data/tuning.js
+data/sample.js
+
+# Pure logic: no page, storage or network, so it runs in Node too (tests/unit.js). Kept that way by the build.
+core/text.js
+core/topic-modes.js
+core/tables.js
+core/diagrams.js
+core/stats.js
+core/fsrs.js
+core/truth-tables.js
+core/sources.js
+core/fact-checks.js
+core/lecture-checks.js
+core/exam-marking.js
+core/socratic-checks.js
+core/practice.js
+
+# Prompts: the wording of every AI request, in one place. Builders are called at run time.
+prompts/house-style.js
+prompts/workout.js
+prompts/lecture.js
+prompts/accuracy.js
+prompts/disputes.js
+prompts/sources.js
+prompts/review.js
+prompts/teaching.js
+prompts/exam.js
+prompts/socratic.js
+prompts/red-team-and-plan.js
+prompts/series.js
+prompts/prereqs.js
+
+# Services: storage, the AI providers, speech, sync, and app state.
+services/helpers.js
+services/ai/settings.js
+services/ai/transport.js
+services/ai/spending.js
+services/ai/prompt-cache.js
+services/ai/call.js
+services/speech.js
+services/sync.js
+
+# Screens shared by every feature.
+ui/settings.js
+ui/navigation.js
+
+# The action table that buttons call. Features add to it below.
+actions/core.js
+
+# Features, one folder each.
+features/workout/widgets.js
+features/lecture/topic-modes.js
+features/sources/workbench.js
+features/sources/search.js
+features/sources/visuals.js
+features/sources/media-player.js
+features/lecture/lecture.js
+features/accuracy/claim-check.js
+features/accuracy/disputes.js
+features/build/build-panel.js
+features/build/cards.js
+features/build/build-lecture.js
+features/lecture/levels-and-gaps.js
+features/lecture/render.js
+features/library/library.js
+features/review/review.js
+features/exam/exam-setup.js
+features/exam/paper.js
+features/exam/marking.js
+features/exam/render.js
+features/today/progress-and-today.js
+features/library/reports-transcripts-anki.js
+features/today/calibration.js
+features/socratic/state.js
+features/socratic/question-tree.js
+features/socratic/turns.js
+features/socratic/audit.js
+features/socratic/render.js
+features/socratic/start-and-voice.js
+features/modes/red-team-seminar-plan.js
+features/lecture/prereqs.js
+features/diagrams/diagrams.js
+features/series/series.js
+features/own-media/own-media.js
+features/practice/quick-fire.js
+features/practice/tutor.js
+features/practice/bug-hunt.js
+features/practice/hub.js
+
+# Actions for each feature.
+actions/lecture.js
+actions/workout.js
+actions/review.js
+actions/exam.js
+actions/media.js
+actions/library.js
+actions/settings.js
+actions/socratic.js
+actions/practice.js
+
+# Events and start-up. Always last.
+start.js

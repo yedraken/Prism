@@ -1,0 +1,10 @@
+const APP=require('./_app');
+const {chromium,devices}=require('playwright');let b0=[];(async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7']});
+await c.route('**/*',r=>{const u=r.request().url(),H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(u.startsWith('file:'))return r.continue();if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:H});if(u.includes('deepseek')){const q=JSON.parse(r.request().postData());b0.push([q.model,q.thinking?.type,q.reasoning_effort]);return r.fulfill({json:{choices:[{message:{content:'{"ok":1}'}}]},headers:H})}return r.abort()});
+const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
+await p.evaluate(()=>{S.ai.p.deepseek={key:'k',model:'deepseek-flash'};S.ai.strong={provider:'deepseek',model:'deepseek-v4-pro'};S.ai.active='deepseek';persistAI();openSettings('ai')});await p.waitForTimeout(100);
+console.log('defaults',await p.$$eval('[data-think]',x=>x.map(s=>s.dataset.think+'='+s.value)));
+await p.selectOption('[data-think=workout]','high');await p.selectOption('[data-think=check]','max');await p.selectOption('[data-think=strong]','off');await p.selectOption('[data-think=lecture]','off');
+console.log('saved',await p.evaluate(()=>load('prism_ai').think));
+await p.evaluate(async()=>{await ai('a',{job:'workout'});await ai('a',{job:'check'});await ai('a',{strong:true});await ai('b');await ai('c',{job:'repair',strong:true})});console.log(b0);
+await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);await p.evaluate(()=>openSettings('ai'));console.log('after reload',await p.$$eval('[data-think]',x=>x.map(s=>s.value)));console.log('320',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await b.close();console.log('errs',e)})().catch(e=>console.log('FAIL',e.message.slice(0,300)))

@@ -1,0 +1,57 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "app.prism.study"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.prism.study"
+        minSdk 26
+        targetSdk 35
+        versionCode 16
+        versionName "2.3.0"
+    }
+
+    // A fixed key, so each new APK installs over the last one and keeps your data.
+    // The key is not in the repository. GitHub Actions restores it from the repository's Secrets (see README, Signing key).
+    // To build on your own computer, put the key at app/prism-personal.jks and the passwords in keystore.properties
+    // (both are ignored by git), or set the same environment variables the GitHub build uses.
+    def keyProps = new Properties()
+    def keyPropsFile = rootProject.file("keystore.properties")
+    if (keyPropsFile.exists()) keyPropsFile.withInputStream { keyProps.load(it) }
+    def keySetting = { String name -> System.getenv(name) ?: keyProps.getProperty(name) }
+    def keyFile = file(keySetting("PRISM_KEYSTORE") ?: "prism-personal.jks")
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile keyFile
+                storePassword keySetting("PRISM_STORE_PASSWORD")
+                keyAlias keySetting("PRISM_KEY_ALIAS") ?: "prism"
+                keyPassword keySetting("PRISM_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}

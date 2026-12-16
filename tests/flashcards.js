@@ -1,0 +1,35 @@
+const APP=require('./_app');
+const {chromium,devices}=require('playwright');
+const A='MESSENGER gravity measurements show the core of Mercury fills about 85 percent of the planet radius according to the mission team.';
+const B='Older textbooks state that the core of Mercury fills about 75 percent of the planet radius based on Mariner flyby estimates.';
+const lec={title:'Mercury and its core',overview:'O',breadth:[{angle:'a',why:'b'}],sections:[{heading:'Core',teaching:'The core is big.',sources:['S1'],check:{question:'Why is it big?',answer:'Early collisions.'}},{heading:'Two',teaching:'t',sources:['S2']},{heading:'Three',teaching:'t',sources:['S1']}],
+conflicts:[{issue:'Core size',section:1,positions:[{sources:['S1'],claim:'85% of the radius',quote:'core of Mercury fills about 85 percent of the planet radius'},{sources:['S2'],claim:'75% of the radius',quote:'core of Mercury fills about 75 percent of the planet radius'}]}],
+flashcards:[{front:'What percentage of the radius of Mercury does its core fill, per MESSENGER?',back:'About 85%',source:'S1',quote:'core of Mercury fills about 85 percent of the planet radius',section:1},{front:'Which mission gave the older 75% core estimate for Mercury?',back:'Mariner',source:'S2',quote:'INVENTED quote that does not exist anywhere in those texts',section:1},{front:'Why do the sources disagree on this?',back:'Bad vague card'},{front:'What does this concept mean?',back:'Bad vague card'}],
+reviewCards:[{front:'How do gravity measurements let scientists infer the core size of Mercury?',back:'Moment of inertia reveals mass distribution',source:'S1',quote:'',section:1}]};
+(async()=>{const b=await chromium.launch();const log=[];
+const c=await b.newContext({...devices['Pixel 7'],colorScheme:'dark'});const p=await (async x=>{const pg=await x.newPage(),g=pg.goto.bind(pg);pg.goto=async(...a)=>{const r=await g(...a);await pg.waitForFunction(()=>window.prismReady===true);await pg.evaluate(()=>{try{if(S.tab==='today')showTab('workbench')}catch{}});return r};return pg})(c);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+await c.route('**/*',async r=>{const u=r.request().url();if(u.startsWith('file:'))return r.continue();if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:cors});
+ if(u.includes('deepseek')){const j=JSON.parse(r.request().postData());const body=j.messages[0].content;let o,k;if(/lecturer preparing/.test(body)){k='lecture';o=lec}else if(/examining why/.test(body)){k='why';o={disputes:[{id:'D1',cause:'data',why:'Orbital data replaced flyby estimates.',stakes:2,whatWouldSettle:'x',searchQuery:'q'}]}}else if(/one-fact flashcards/.test(body)){k='facts';o={flashcards:lec.flashcards}}else{k='other';o={}}log.push(k);if(j.stream)return r.fulfill({status:200,headers:{...cors,'content-type':'text/event-stream'},body:'data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(o)}}]})+'\n\ndata: [DONE]\n\n'});return r.fulfill({json:{choices:[{message:{content:JSON.stringify(o)}}]},headers:cors})}return r.abort()});
+await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
+await p.evaluate(({A,B})=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.splitCards=false;S.ai.depth=2;persistAI();renderAIQuick();setDiscipline('physsci');document.getElementById('topic').value='Mercury';S.cards=[{id:'a',checked:true,badge:'OPENALEX',title:'MESSENGER gravity paper',text:A},{id:'b',checked:true,badge:'WIKIPEDIA · OVERVIEW',title:'Mercury (planet)',text:B}];renderCards();
+ save('prism_spaced_queue',[{id:'old',kind:'dispute',topic:'Mercury',disciplineName:'Physical Sci',scenario:'Why do sources disagree on this: Core mass?',expertKey:'k',dueAt:0}]);save('prism_claims',[{id:'C1',issue:'Core mass',topic:'Mercury',discipline:'Physical Sci',sides:['heavy','light'],status:'open',updates:[]}])},{A,B});
+await p.waitForTimeout(150);await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);await p.evaluate(({A,B})=>{setDiscipline('physsci');document.getElementById('topic').value='Mercury';S.cards=[{id:'a',checked:true,badge:'OPENALEX',title:'MESSENGER gravity paper',text:A},{id:'b',checked:true,badge:'WIKIPEDIA · OVERVIEW',title:'Mercury (planet)',text:B}];renderCards()},{A,B});
+console.log('1 old card upgraded',await p.evaluate(()=>queue()[0].scenario));
+await p.locator('#lecBtn').evaluate(e=>e.scrollIntoView({block:'center'}));await p.click('#lecBtn');await p.waitForSelector('[data-act=cards-open]');await p.waitForTimeout(100);console.log('calls',log);
+await p.locator('[data-act=cards-open]').evaluate(e=>e.click());await p.waitForSelector('#cardDlg[open]');
+console.log('2 picker',await p.$$eval('#cardPick [data-pick]',x=>x.length),'groups',await p.$$eval('#cardPick h3',x=>x.map(e=>e.textContent)));
+const list=await p.evaluate(()=>S.cardList.map(c=>[c.kind,c.scenario.slice(0,92),c.sourceLabel,!!c.quote]));list.forEach(l=>console.log('  ',JSON.stringify(l)));
+console.log('  vague kept',list.some(l=>/this|disagree on/i.test(l[1])));
+await p.waitForTimeout(80);await p.screenshot({path:'f0.png'});
+await p.locator('#cardPick [data-pick]').nth(1).uncheck();await p.click('[data-act=cards-add]');await p.waitForFunction(()=>!document.getElementById('cardDlg').open);await p.waitForTimeout(100);
+console.log('3 queue',await p.evaluate(()=>queue().map(c=>c.kind)),'pack saved',await p.evaluate(async()=>(await packs()).map(x=>x.topic)));
+const n=log.length;await p.click('.tab[data-tab=queue]');await p.waitForSelector('.flash');console.log('4 tabs',await p.$$eval('#revTabs button',x=>x.map(e=>e.textContent)));
+console.log('  front',await p.textContent('.flash-q'));await p.click('[data-act=flash-show]');await p.waitForSelector('.flash-a');await p.screenshot({path:'f1.png'});
+console.log('  back',await p.textContent('.flash-a'),'|',(await p.textContent('.card-from')).slice(0,120));
+await p.locator('[data-act=flash-grade][data-g="1"]').click();await p.waitForTimeout(50);console.log('5 again comes back, left',await p.textContent('#queueList .small.muted'));
+await p.click('[data-act=flash-show]');await p.locator('[data-act=flash-grade][data-g="3"]').click();await p.waitForTimeout(50);console.log('  end',await p.textContent('#queueList'));
+await p.click('[data-m=long]');await p.waitForTimeout(50);console.log('6 long',await p.$$eval('#queueList .item b',x=>x.map(e=>e.textContent.slice(0,90))));
+await p.locator('[data-act=reveal]').first().click();await p.waitForTimeout(40);await p.screenshot({path:'f2.png'});
+await p.locator('#queueList [data-act=rev-open]:visible').first().click();await p.waitForFunction(()=>S.tab==='workbench');await p.waitForTimeout(250);console.log('7 opened',await p.evaluate(()=>[S.lecture.topic,S.view,S.pane]),'review calls',log.length-n);
+console.log('errs',errs,'overflow',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await b.close()})().catch(e=>{console.error(String(e).slice(0,500));process.exit(1)});

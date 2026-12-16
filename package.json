@@ -1,0 +1,7 @@
+{
+  "name": "prism",
+  "private": true,
+  "version": "2.3.0",
+  "scripts": { "build": "node build.js", "test": "node tests/run.js", "unit": "node tests/unit.js", "replay": "node tests/replay.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

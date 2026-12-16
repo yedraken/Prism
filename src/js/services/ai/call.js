@@ -1,0 +1,154 @@
+/* Per-model record, kept only in this browser. */
+function modelStat(model, fn) {
+  if (!model) return;
+  const all = load("prism_scores", {}), m = all[model] ||= { calls:0, tokens:0, lecture:[0, 0], workout:[0, 0], bad:0, stepped:0, dropped:0, votes:0 };
+  fn(m); save("prism_scores", all);
+}
+const note = (kind, ok) => { if (S.served) modelStat(S.served, m => { m[kind][1]++; if (ok) m[kind][0]++; }); };
+/* What each kind of reply must contain. Checked in one place, so a malformed reply is caught before any feature uses it.
+   "list" must be a non-empty list, "text" non-empty words, "number" a number. A "?" means it may be missing. Dotted names check every item. */
+const SHAPES = [
+  ["lecture", /"coreIdeas":\[/, { sections:"list", "sections.heading":"text", "sections.teaching":"text" }],
+  ["cards", /^Write study cards/, { flashcards:"list?", reviewCards:"list?" }],
+  ["claims", /strict fact-checker/, { problems:"list?" }],
+  ["card check", /^Check these study cards/, { cards:"list?" }],
+  ["workout check", /answer key of each workout step/, { steps:"list?" }],
+  ["workout", /"stepTitle"/, { challenges:"list", "challenges.question":"text" }],
+  ["paper", /senior university examiner setting/, { questions:"list", "questions.text":"text", "questions.marks":"number" }],
+  ["solutions", /^Solve these exam parts/, { answers:"list" }],
+  ["marking", /rigorous university examiner marking/, { parts:"list", "parts.mark":"number" }],
+  ["related titles", /file its material under other titles/, { inside:"list?", around:"list?" }],
+  ["source screen", /^Screen these sources/, { sources:"list" }],
+  ["socratic cartridge", /^Write a Socratic cartridge/, { skills:"list", "skills.probe":"text", "skills.model_answer":"text" }],
+  ["socratic audit", /^Audit a Socratic drill/, { items:"list?" }],
+  ["gap fill", /sources miss important material/, { sections:"list?" }],
+  ["wrong-answer check", /may be wrong\. /, { verdict:"text" }],
+  ["student quiz", /^Play a student/, { questions:"list" }]
+];
+const shapeOf = prompt => { const t = taskOf(prompt); return SHAPES.find(([, when]) => when.test(t)); };
+function shapeProblems(shape, v) {
+  if (!shape) return []; const out = [], bad = (x, kind) => kind === "list" ? !Array.isArray(x) || !x.length : kind === "text" ? typeof x !== "string" || !x.trim() : !Number.isFinite(+x) || x === "" || x === null;
+  Object.entries(shape[2]).forEach(([path, kind]) => {
+    const [a, b] = path.split("."), opt = kind.endsWith("?"), k = kind.replace("?", "");
+    if (!b) { if (v?.[a] == null ? !opt : bad(v[a], k) && !(opt && Array.isArray(v[a]))) out.push(`"${a}" should be a ${k}`); return; }
+    const n = (Array.isArray(v?.[a]) ? v[a] : []).filter(x => bad(x?.[b], k)).length; if (n) out.push(`${n} of "${a}" ${n === 1 ? "has" : "have"} no usable "${b}"`);
+  });
+  return out;
+}
+/* Optional record of what was asked and what came back, so prompts can be improved from real replies. Stays on this device. */
+function aiLog(entry) {
+  if (!S.ai.logAI) return;
+  const key = "log:" + String(entry.at).padStart(15, "0") + Math.random().toString(36).slice(2, 5);
+  kv.set(key, entry).then(async () => { const all = await kv.all("log:"); for (const [k] of all.slice(0, Math.max(0, all.length - 60))) await kv.del(k); });
+}
+const aborted = () => Object.assign(new DOMException("Cancelled.", "AbortError"), { quiet:true });
+/* opt.strong uses the stronger model if one is set. opt.cfg names an exact model, as the comparison does. */
+async function ai(prompt, opt = {}) {
+  const main = provCfg(S.ai.active);
+  if (!opt.cfg && !isReady(main)) { openSettings("ai"); throw Object.assign(new Error("Connect an AI provider first."), { quiet:true }); }
+  const c = opt.cfg || (opt.strong && strongCfg()) || main;
+  const key = hashText(`${c.id}|${c.model}|${c.id === "deepseek" || c.id === "gemini" ? effortFor(opt) : ""}|${prompt}`), hit = opt.fresh ? null : await cacheGet(key);
+  const u = usage(); S.lastModel = { id:c.id, model:c.model };
+  if (hit) { S.served = null; u.saved++; save("prism_usage", u); renderUsage(); opt.onStage?.("saved", c); return parseJson(hit); }
+  if (navigator.onLine === false && !c.def.noKey && !c.def.editBase) throw new Error("You're offline, so the AI can't answer. Your saved packs, Vault and Review still work.");
+  const cap = (+S.ai.dailyCap || 0) + (u.cap || 0);
+  if (+S.ai.dailyCap && u.calls >= cap) {
+    if (opt.background) throw Object.assign(new Error("Skipped because you've reached your daily limit."), { quiet:true, capped:true }); // Never interrupts what you're reading.
+    if (!await ask(`You've made ${u.calls} AI calls today, which is your daily limit. Allow 10 more?`, "Allow 10 more")) throw Object.assign(new Error("Stopped at your daily limit."), { quiet:false });
+    u.cap = (u.cap || 0) + 10;
+  }
+  opt.onStage?.("connect", c);
+  const t0 = performance.now(), meta = opt.meta = {}, shape = shapeOf(prompt), job = opt.job || (opt.strong ? "strong" : "main"), effort = c.id === "deepseek" ? effortFor(opt) : c.id === "gemini" ? geminiLevel(c, opt) : ""; let first = 0, text;
+  const record = extra => aiLog({ at:Date.now(), job, shape:shape?.[0] || "", provider:c.id, model:c.model, effort, retry:!!opt._retried, ms:Math.round(performance.now() - t0), first:first ? Math.round(first - t0) : null, prompt, reply:text || "", thinking:(meta.reasoning || "").slice(0, 20000), ...extra });
+  try {
+    text = opt.onText ? await streamCall(c, prompt, t => { if (!first) first = performance.now(); opt.onText(t); }, opt) : await rawCall(c, prompt, opt);
+    if (opt.signal?.aborted) throw aborted();
+  } catch (e) { if (e.name !== "AbortError") { record({ ok:false, error:String(e.message || e) }); noteError(`AI call (${job})`, e); } throw e; }
+  opt.onStage?.("reply", c);
+  const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0);
+  logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok:estTokens(text) });
+  const used = inTok + estTokens(text);
+  u.calls++; u.tokens += used; u.inTok = (u.inTok || 0) + inTok; u.cachedTok = (u.cachedTok || 0) + cachedTok; save("prism_usage", u); renderUsage();
+  S.served = c.model; modelStat(c.model, m => { m.calls++; m.tokens += used; });
+  const again = () => ai(prompt, { ...opt, strong:true, fresh:true, _retried:true, onText:undefined, job:opt.job === "quick" ? "check" : strongCfg()?.model === c.model || !strongCfg() ? "strong" : opt.job });
+  let value;
+  try { value = parseJson(text); }
+  catch (e0) {
+    // Say plainly when the reply stopped at the output limit, rather than calling it badly formed.
+    const e = meta.cut ? new AIError(`${c.def.name}'s reply was cut off at its output limit before the JSON was finished. Try again, or use a lower thinking level or a shorter source budget.`) : e0;
+    modelStat(c.model, m => { m.bad++; }); record({ ok:false, error:e.message });
+    const up = strongCfg();
+    if (!opt.cfg && !opt._retried && up && (up.model !== c.model || !opt.strong)) { modelStat(c.model, m => { m.stepped++; }); return again(); }
+    throw e;
+  }
+  const problems = shapeProblems(shape, value); record({ ok:!problems.length, problems });
+  if (problems.length) { // One more try with more thinking. If that fails too, the feature's own checks decide what to do.
+    modelStat(c.model, m => { m.bad++; }); noteError(`AI reply (${shape[0]})`, problems.join("; "));
+    if (!opt.cfg && !opt._retried) { modelStat(c.model, m => { m.stepped++; }); try { return await again(); } catch (e) { if (e.name === "AbortError") throw e; } }
+    return value;
+  }
+  cachePut(key, text); return value;
+}
+/* Shows text as it arrives. If the provider can't stream, it falls back to a normal request before anything is charged. */
+async function streamCall(c, prompt, onText, opt) {
+  if (c.def.kind === "gemini") return geminiCall(c, prompt, onText, opt);
+  if (NATIVE && !NATIVE.aiRequest && !NATIVE.httpStream) return rawCall(c, prompt, opt);
+  let url, body, pick;
+  if (c.def.kind === "anthropic") {
+    url = "https://api.anthropic.com/v1/messages";
+    body = { model:c.model, max_tokens:16000, stream:true, ...(opt?.temp != null ? { temperature:opt.temp } : {}), messages:[{ role:"user", content:anthropicBlocks(prompt) }] };
+    pick = d => d.type === "content_block_delta" ? d.delta?.text || "" : "";
+  } else {
+    url = c.base + "/chat/completions";
+    body = { model:c.model, stream:true, ...(["deepseek", "openai"].includes(c.id) ? { stream_options:{ include_usage:true } } : {}), messages:[{ role:"user", content:plainPrompt(prompt) }], response_format:{ type:"json_object" }, ...thinkFor(c, opt), ...(opt?.temp != null ? { temperature:opt.temp } : {}) };
+    pick = d => d.choices?.[0]?.delta?.content || "";
+  }
+  let res;
+  try { res = await aiFetch(url, 180000, { method:"POST", headers:headers(c), body:JSON.stringify(body), stream:true, signal:opt?.signal }); }
+  catch (e) { if (opt?.signal?.aborted) throw aborted(); return rawCall(c, prompt, opt); } // Some servers refuse streaming from a page. A normal request gives the real reason if it fails too.
+  if (!res.ok || !res.body) {
+    if (res.status === 400 || res.status === 422 || !res.body) return rawCall(c, prompt, opt);
+    throw Object.assign(new AIError(friendly(c, res.status, errorText(await res.text()))), { status:res.status });
+  }
+  opt?.onStage?.("linked", c);
+  let text = "", err = null;
+  const raw = await readSSE(res, j => {
+    if (j.type === "error" || (j.error && !j.choices)) { err = j.error || j; return; }
+    if (opt?.meta) noteUsage(opt.meta, j.usage || j.message?.usage); // The last chunk, or Anthropic's start and end events.
+    if (j.choices?.[0]?.delta?.reasoning_content) { opt?.onStage?.("think", c); if (opt?.meta) opt.meta.reasoning = (opt.meta.reasoning || "") + j.choices[0].delta.reasoning_content; }
+    if (j.choices?.[0]?.finish_reason === "length" || j.delta?.stop_reason === "max_tokens") { if (opt?.meta) opt.meta.cut = true; }
+    const piece = pick(j); if (piece) { text += piece; onText(text); }
+  }, opt?.signal);
+  if (err && !text) throw new AIError(friendly(c, +err.code || 500, err.message || err.type));
+  if (text) return text;
+  // The provider ignored streaming and sent a normal reply. Read it, because asking again would be charged twice.
+  try {
+    const d = JSON.parse(raw);
+    text = d.choices?.[0]?.message?.content || (d.content || []).map(p => p.text || "").join("") || (d.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+  } catch {}
+  if (!text) throw new AIError(`${c.def.name} sent an empty reply. Try again.`);
+  return text;
+}
+async function listModels(c) {
+  if (c.def.kind === "gemini") {
+    const d = await send(c, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers:headers(c) }, 15000);
+    return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, "")).filter(m => !/embedding|aqa|image|tts|live|robotics/i.test(m));
+  }
+  if (c.def.kind === "anthropic") {
+    const d = await send(c, "https://api.anthropic.com/v1/models?limit=100", { headers:headers(c) }, 15000);
+    return (d.data || []).map(m => m.id);
+  }
+  const d = await send(c, c.base + "/models", { headers:headers(c) }, 15000);
+  return (d.data || []).map(m => m.id).filter(m => !/embed|tts|whisper|moderation|realtime|transcri|dall-e|sora|gpt-image|audio/i.test(m)).sort();
+}
+
+
+/* The daily limit field. While typing, only a whole number is taken, so clearing the box to type a new one never switches the
+   limit off. When you leave the box, it shows what was saved: a number from 1 to 999, or 0 for no limit. */
+const CAP_MAX = 999;
+function setDailyCap(raw, final) {
+  const v = String(raw ?? "").trim(), n = /^\d+$/.test(v) ? Math.min(CAP_MAX, parseInt(v, 10)) : /^(off|none|no limit)$/i.test(v) ? 0 : null;
+  if (n !== null) { S.ai.dailyCap = n; persistAI(); }
+  if (final) { const el = $("dailyCap"); if (el) el.value = S.ai.dailyCap; if (n === null) toast(`Kept your limit of ${S.ai.dailyCap || "no limit"}. Type a whole number, or 0 for no limit.`); capLine(); }
+}
+function capLine() { const el = $("capLine"); if (!el) return; const u = usage(), cap = +S.ai.dailyCap; el.textContent = cap ? `${u.calls} of ${cap} used today${u.cap ? `, plus ${u.cap} you allowed` : ""}. Resets at midnight.` : `No daily limit. ${u.calls} call${u.calls === 1 ? "" : "s"} today.`; }
