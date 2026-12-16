@@ -1,47 +1,41 @@
-# Prism 3.3 preview
+# Prism 3.5 preview
 
-Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, choose the subject, then choose **Plan a course** or **One lesson**. Both actions always use the selected provider, including for logic. To revisit a topic from an older version, open it in **Library** and choose **Generate a new course on this topic**. This creates a separate course without changing your saved attempts. The six existing offline samples are available under **Offline examples**.
+Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, check the suggested subject, then choose **Plan a course** or **One lesson**. Changing the subject manually overrides the suggestion. Both routes use the configured AI provider. In Library, choose **Generate a new course on this topic** to keep your earlier course and try a new plan. Six fixed offline examples remain available. The original manual workspace is under **Sources & lectures**.
 
 ## Settings → Study
 
-Choose prior knowledge independently of the amount covered and tested. Auto uses existing subject scores, starting at intermediate without a history. The prior knowledge setting also updates the level in the original manual workspace.
+Choose prior knowledge separately from pace, depth and assessment. Auto uses subject scores, beginning at intermediate without a history. Prior knowledge also sets the level in the manual workspace. New plans retain a snapshot of study settings.
 
-| Choice | Effect on a new guided course |
+| Control | Effect |
 | --- | --- |
-| Focused / University / Accelerated | One, two or three connected concepts per lesson |
-| One / two / three questions | Independent problem alone, guided then independent, or guided followed by error analysis and independent practice |
-| Application / Analysis / Synthesis | Use a method, justify an inference, or integrate ideas under a changed constraint |
+| Focused / Standard / Accelerated | Narrow the scope, connect related ideas or cover more ground. No fixed concept count. |
+| Concise / University lecture / Extended discussion | Approximate writing guides of 250–350, 500–700 and 850–1200 words. Length alone never triggers a rewrite. |
+| Adaptive progression | A first-time pass on every question encourages faster progression. Two or more misses add support. One miss holds the planned pace. Revisits do not affect this count. |
+| Diagrams | Ask the reviewer to suggest a diagram when useful, or leave diagrams to the reader. |
+| One / two / three questions | Independent, guided then independent, or guided followed by error analysis and independent application. |
+| Application / Analysis / Synthesis | Change what the questions require independently of the reading level. |
 
-The default is University with two questions and Analysis. Each required question must be passed before advancing. A single integrated problem can cover multiple concepts. Lesson coverage shows the model's mapping and the number of matching questions passed. It cannot independently certify mastery. Prior plans and saved lessons remain available. To change the pace of an existing course use Generate a new course on this topic. Offline examples keep their original tasks.
+## Reading a lecture
 
-## How the examples guide generation
+The plan normally costs one AI call. Each lecture takes one writing call and a separate consistency review. The writer receives the November teaching voice, subject, focus, previous lesson titles and research, without a practice template. Research uses available subject references, Wikipedia, open abstracts and journals. Search terms go to external services. Up to seven filtered extracts go to the model. Connectivity and reader permissions affect coverage. Without sources the app labels background-only lectures.
 
-The planner sees six sequences of five goals each. It chooses the kind of reasoning needed for each lesson. The researcher sees an opening question, worked case and boundary case for that kind of reasoning. The lecturer and editor also see an example explanation, guided practice and independent transfer. Generated course exams receive examples of transfer and marking criteria. These references are prompt context. They do not change the underlying model.
+Expand **Source passages** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask the lecturer** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
-| Reasoning | Example course | What to transfer |
-| --- | --- | --- |
-| Formal | Working with remainders | Build notation from a concrete case, then test a boundary. |
-| Mechanism | How queues grow | Track inflow and outflow before predicting the effect of a change. |
-| Argument | Evaluating arguments by analogy | Find the relevant similarity and ask what a counterargument actually refutes. |
-| History | Explaining a turning point | Distinguish dated evidence of pressure from the immediate trigger. |
-| Interpretation | Reading a narrator closely | Compare two readings against the same words. |
-| Application | Choosing a useful average | Work the method, vary one input, then choose a measure for a purpose. |
+The diagram editor supports processes, causal chains, arguments, timelines, comparisons, decision trees, supply and demand, overlapping sets and matrices. Select a section and edit labels and notes. Tap a node for its note, drag to reposition it, hide labels or reveal steps. The market graph uses illustrative straight lines and two shift controls. Export the displayed diagram as SVG or PNG. The renderer accepts structured data and builds its own SVG.
 
-## Further reading and watching
+## Assessment
 
-Generated lessons search OpenAlex and Crossref using the topic and lesson keywords. With a configured YouTube key, Prism queries the YouTube API. With the existing reader setting or Android app it can also look up public YouTube results without a key. Browser reader lookups use the existing Jina reader. Search results depend on network availability and provider settings. Titles and links come from search responses. Abstracts and video suggestions can still be tangential.
+Starting practice normally costs three calls. The question writer receives the saved lecture. An independent solver sees the questions without their keys, then an auditor compares solutions. One retry can regenerate just the practice. Answer checks cost one call per attempt. Coverage shows which questions test each idea. A material review concern blocks practice until a replacement passes review. If review is unavailable the reader displays a warning. The course paper uses the lecture text and retains independent solution and marking checks.
 
-Every lesson includes direct search links even if those lookups fail. A legacy reading title without a saved URL links to a Scholar search for that title. Use **Find related resources** to refresh suggestions for older and offline lessons. This action uses the network. Practice on offline examples still works offline.
+## Today → Compare lecture writing
 
-## Model use and saved work
+Choose one of seven November topics. Three shuffled drafts use the same source packet and selected writing model. The older prompts are reconstructions. They do not reproduce historical model versions, planning or review passes. Optional visuals cost three additional calls. Importing the original November AI log adds a matching fourth lecture locally. Its historical sources and settings can differ. Imported log contents are never used as prompts. Ratings and imported lectures are held in memory. Download the scored comparison after revealing labels.
 
-The selected AI provider receives the course request, objectives, relevant examples, available abstracts and submitted answers for the respective tasks. One plan normally uses one call, a lesson three, feedback one and a paper four to seven before marking. A plan or lesson can take one extra repair call. Provider retries may also add calls. Independent solving uses a separate request that omits the answer key. It may still use the same model as the writer. AI logging, daily limits, optional sync and backups still apply.
+Rate depth, clarity and engagement at 20% each, accuracy at 15%, breadth and examples at 10% each and visual usefulness at 5%. Scores are normalized over rated dimensions. Flag factual errors separately. Compare writing alone first.
 
-## Test the AI tutor
+## Today → Test the AI tutor
 
-Under Today, choose Test the AI tutor. Select one or more of 13 topics across 12 subject areas. The mixed sample selects history, life sciences, literature and mathematics. Budget around four calls per topic for a plan and first lesson, plus repairs. Optional marking brings the estimate to seven per topic. It generates a proposed correct response and a plausible error without the key, then checks both independently. The same model may handle every stage, so review the responses yourself.
-
-Each result includes an outline, a lesson, draft and final quality flags, search result titles, timing and a subject-specific review question. Use Stop after this topic to finish the current run early. Download the report before refreshing or starting another run. No course, marks or review cards are saved by the test. Normal provider usage and logging apply.
+Select from thirteen topics. A first-lecture test normally costs three calls per topic. Including practice and two sample attempts brings this to nine before retries. The report records review concerns, source counts and generated material. Tests use provider and logging settings and leave the course library unchanged. Automated checks do not measure teaching quality.
 
 ## Browser regression test
 
