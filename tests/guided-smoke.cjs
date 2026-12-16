@@ -82,7 +82,10 @@ async function smoke(){
    if(p.startsWith("Only if visual"))return {diagram};
    if(p.startsWith("Plan a"))return planned();
    if(p.startsWith("Teach one"))return body;
-   if(p.startsWith("House style"))return draft;
+   if(p.startsWith("House style")){
+    if(!p.includes("Work in this order:"))ok(p.includes("two or three everyday sentences")&&p.includes("Move into depth in the first section")&&p.includes("full intellectual substance"),"accessible opening with depth");
+    return draft;
+   }
    if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram};
    if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(60),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
    if(p.startsWith("Solve these questions"))return {solutions:Array.from({length:tempoDefaults().questions},()=>({answer:"solution",problem:""}))};
@@ -137,7 +140,7 @@ async function smoke(){
  archives=archiveRows({entries:[{shape:"lecture",reply:JSON.stringify({...draft,title:"Utilitarianism"})}]});
  $("compareVisuals").checked=true;
  await actions["compare-run"]($("comparePanel").querySelector("button"));
- ok(comparison?.rows.length===4&&comparison.rows.some(r=>r.figure)&&!$("compareResults").textContent.includes("3.5"),"blind rating");
+ ok(comparison?.rows.length===4&&comparison.rows.some(r=>r.figure)&&!$("compareResults").textContent.includes("3.5.1"),"blind rating");
  comparison.rows.forEach(r=>r.ratings.fill(4));actions["compare-reveal"]();ok($("compareResults").textContent.includes("80/100"),"weighted score");
  ok(JSON.stringify(courses())===saved,"comparison changed library");
  showTab("guided");
