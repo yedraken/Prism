@@ -50,13 +50,48 @@ async function smoke(){
  ok(!focusedGoal({name:"Scope",goal:"Do lots of things ".repeat(10),mode:"formal"}),"reject overloaded objective");
  ok(localMatch("A(m, r)","A(m,r)")&&!localMatch("A(r, m)","A(m,r)"),"argument order");
  const u=sampleCourse(1).lessons[0],body={...u.body,sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:u.body.tasks.slice(0,2)};
- findEvidence=async()=>[];
+ findEvidence=async()=>[];youtubePage=async()=>[];
  ai=async p=>p.startsWith("Plan a")?{lessons:[u]}:p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:p.startsWith("Independently")?{safe:true,lesson:body,solutions:["a","b"]}:{pass:true,feedback:"good"};
  const c=await designCourse("Bayes","maths",true);
  await teachCourse(c,c.lessons[0],{});c.lessons[0].phase=1;
  ok((await assessStep(c,c.lessons[0],"test")).pass,"ai course");
  ok((await backupBundle()).prism_guided_v3.length===6,"backup");
  ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
+ ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
+ const requests=[];
+ const planned=()=>({lessons:["Read one claim","Apply the rule","Compare two outcomes"].map((name,i)=>({name,goal:name+" in a case",mode:"formal",searchTerms:"reading formulas"}))});
+ ai=async p=>{requests.push(p);return planned();};
+ showTab("guided");
+ for(const topic of ["predicate logic","propositional logic","A wholly new subject"]){
+   await step("new");
+   $("courseTopic").value=topic;
+   await step("plan");
+   const current=courses()[0];
+   ok(current.title===topic&&!current.local&&current.lessons.length===3,"generator bypassed for "+topic);
+   ok(Object.values(teachingExamples).every(ref=>requests.at(-1).includes(ref.course)),"missing example plans");
+ }
+ const old=courses()[0];await step("replan");
+ ok(courses()[0].id!==old.id&&courses().some(item=>item.id===old.id),"regeneration keeps prior work");
+ let attempt=0;
+ ai=async p=>++attempt===1?{lessons:Array(3).fill(planned().lessons[0])}:planned();
+ await designCourse("Example","maths",false);ok(attempt===2,"duplicate plan repair");
+ S.ai.reader=true;
+ youtubePage=async()=>[videoItem("abcdefghijk","Bayes lecture","Instructor","YouTube",{secs:500,score:4})];
+ findEvidence=async()=>[{label:"Bayes research",url:"https://doi.org/10.1234/example",text:"Abstract"},{label:"Other",url:"javascript:bad",text:"Ignore"}];
+ ai=async p=>{requests.push(p);return p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:{safe:true,lesson:body,solutions:["a","b"]};};
+ for(const mode of Object.keys(paths)){
+  const x={name:"Probability",mode,goal:"Compute a probability"};
+  const example={title:"Bayes",level:"beginner",discipline:"maths",at:0,lessons:[x]};
+  await teachCourse(example,x,{});
+  ok(requests.at(-2).includes(teachingExamples[mode].worked)&&requests.at(-1).includes(teachingExamples[mode].guided),"example routing "+mode);
+  const links=furtherStudy(example,x);
+  ok(links.includes("youtube.com/watch?v=abcdefghijk")&&links.includes("https://doi.org/10.1234/example")&&!links.includes("javascript:bad"),"video and reading links");
+ }
+ c.at=0;c.lessons[0].reading=["Legacy source"];rememberCourse(c);showTab("guided");
+ ok($("lessonLinks").querySelector('a[href*="youtube.com/results"]')&&$("lessonLinks").innerHTML.includes("Legacy%20source"),"saved lessons have fallback links");
+ youtubePage=async()=>{throw Error("offline")};
+ await actions["refresh-reading"]($("lessonLinks").querySelector("button"));
+ ok($("lessonLinks").querySelector("button")&&!$("lessonLinks").querySelector("button").disabled&&$("lessonLinks").textContent.includes("Bayes research"),"failed video search leaves reading working");
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');
