@@ -1,14 +1,29 @@
-# Prism 3 preview
+# Prism 3.1 preview
 
-Open `app/src/main/assets/index.html` in a browser. Choose **Today → Try propositional logic** on a new profile. From an existing course choose **Learn → New topic**. The eight logic lessons and four short reference lessons need no provider. Each has guided practice, an independent check and a final question. Only the truth-table column in the logic final is randomised. Retakes of the other items measure recall.
+Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, choose the subject, then choose **Plan a course** or **One lesson**. Both actions always use the selected provider, including for logic. To revisit a topic from an older version, open it in **Library** and choose **Generate a new course on this topic**. This creates a separate course without changing your saved attempts. The six existing offline samples are available under **Offline examples**.
 
-**Learn** creates an AI plan for other topics. Choose the subject, then **Plan a course** or **One lesson**. The exact course name “Propositional logic” opens the offline course. For an AI alternative use a more specific goal. **Sources & lectures** opens the previous manual workspace for your own sources. **Library** holds saved courses. **Review** includes missed questions. Existing sync and backups include guided course content and saved answer drafts.
+## How the examples guide generation
 
-## What leaves the device
+The planner sees six sequences of five goals each. It chooses the kind of reasoning needed for each lesson. The researcher sees an opening question, worked case and boundary case for that kind of reasoning. The lecturer and editor also see an example explanation, guided practice and independent transfer. Generated course exams receive examples of transfer and marking criteria. These references are prompt context. They do not change the underlying model.
 
-Offline practice uses local scoring. Existing optional sync still applies. Preparing a generated lesson searches OpenAlex and Crossref with the course and lesson titles. The selected provider receives topic, objectives, available abstracts and submitted answers for their respective tasks. The app labels missing evidence and permits background knowledge. Abstracts are context, not proof of individual claims. Existing AI logging and daily limits apply.
+| Reasoning | Example course | What to transfer |
+| --- | --- | --- |
+| Formal | Working with remainders | Build notation from a concrete case, then test a boundary. |
+| Mechanism | How queues grow | Track inflow and outflow before predicting the effect of a change. |
+| Argument | Evaluating arguments by analogy | Find the relevant similarity and ask what a counterargument actually refutes. |
+| History | Explaining a turning point | Distinguish dated evidence of pressure from the immediate trigger. |
+| Interpretation | Reading a narrator closely | Compare two readings against the same words. |
+| Application | Choosing a useful average | Work the method, vary one input, then choose a measure for a purpose. |
 
-A plan uses one model call, a lesson normally three, an answer one and a paper four to seven before marking. Provider retries may add calls. The stronger configured model handles planning, editing, feedback and exams. The blind solve uses a separate request without the key. It can use the same model as the writer, so correlated errors remain possible.
+## Further reading and watching
+
+Generated lessons search OpenAlex and Crossref using the topic and lesson keywords. With a configured YouTube key, Prism queries the YouTube API. With the existing reader setting or Android app it can also look up public YouTube results without a key. Browser reader lookups use the existing Jina reader. Search results depend on network availability and provider settings. Titles and links come from search responses. Abstracts and video suggestions can still be tangential.
+
+Every lesson includes direct search links even if those lookups fail. A legacy reading title without a saved URL links to a Scholar search for that title. Use **Find related resources** to refresh suggestions for older and offline lessons. This action uses the network. Practice on offline examples still works offline.
+
+## Model use and saved work
+
+The selected AI provider receives the course request, objectives, relevant examples, available abstracts and submitted answers for the respective tasks. One plan normally uses one call, a lesson three, feedback one and a paper four to seven before marking. A plan or lesson can take one extra repair call. Provider retries may also add calls. Independent solving uses a separate request that omits the answer key. It may still use the same model as the writer. AI logging, daily limits, optional sync and backups still apply.
 
 ## Browser regression test
 
