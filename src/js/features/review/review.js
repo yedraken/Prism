@@ -23,6 +23,7 @@ function reviewCard(it, g, conf, belief = "", now = Date.now()) {
   let n = fsrsNext(it, g, now), capped = false, refuted = false;
   if (conf === 50 && g >= 3) { const cap = it.st ? it.st * 1.2 : FSRS_W[1]; if (n.st > cap) { n = { ...n, st:cap, days:Math.max(1, Math.round(Math.min(365, cap * retentionFactor(it)))) }; capped = true; } }
   logReview(it, g, conf, pred, now);
+  linkedReview(it,g,now);
   if (conf) logMeta([{ conf, score:g >= 3 ? 100 : g === 2 ? 50 : 0 }], it.topic || "", it.discipline || "");
   // A missed transfer card comes back tomorrow, not in 10 minutes, so you can't just remember the story; with new scenarios on, it gets a new one first.
   const rewrap = g === 1 && it.kind === "transfer";

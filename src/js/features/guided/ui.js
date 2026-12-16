@@ -11,6 +11,7 @@ function guidedHome(){
  <p>${u?esc(u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
  
+ ${recommendedStudy(c)}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
  ${S.lecture?`<div class="item">${jumpTab("workbench","Return to your study workspace")} · ${esc(S.lecture.topic)}</div>`:""}
  ${trialHtml()}${comparisonPanel()}${studyTools()}<details><summary>More study tools</summary><div id="moreToday" class="stack"></div></details>`;
@@ -32,18 +33,18 @@ function courseSetup(){
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
 }
 function courseLesson(c,u){
  const b=u.body;
  if(!b)return entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
- const modern=b.edition===35,explanation=modern?readingPage(c,u):renderTeaching(c,u);
+ const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
  if(modern&&!phase)return explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Replace flagged draft",true):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">${phase} of ${count} · ${phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>
- ${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
+ ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
  ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p></div>`:""}
  ${u.passed?courseButton("next",phase<count?"Next question":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
 }
@@ -52,9 +53,10 @@ function guidedRender(){
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?furtherStudy(c,u)+`<div class="row">${removeControl(c,c.at)}</div>`:""}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
+ resumeStream(c,u);
 }
-function reviewMiss(c,u,t){
- addCards([{kind:"card",topic:c.title,lectureTitle:u.name,disciplineName:DISCIPLINES[c.discipline].name,scenario:`${c.title} · ${t.question}`,expertKey:`${t.answer} — ${t.reason}`}]);
+function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
+ addCards([{courseId:c.id,skillIds:skills.map(s=>s.id),assignedAt:Date.now(),kind:"card",topic:c.title,lectureTitle:u.name,disciplineName:DISCIPLINES[c.discipline].name,scenario:`${c.title} · ${t.question}`,expertKey:`${t.answer} — ${t.reason}`}]);
 }
 async function guidedAction(el){
  if(courseWorking)return;
@@ -73,7 +75,30 @@ async function guidedAction(el){
  if(step==="replan"){const manual=c.manualSubject;c=await designCourse(c.title,manual?c.discipline:detectSubject(c.title)||c.discipline,false);c.manualSubject=manual;}
  if(step==="diagnose")await beginEntry(c,u);
  if(step==="entry-answer")u.entry.answers.push(+index);
- if(step==="entry-skip")delete u.entry;
+ if(step==="entry-skip"){delete u.entry;u.basis="Check skipped · "+(c.basis||"course settings");}
+ if(step==="write"){
+  if(u.entry?.answers?.length===3){
+   u.entry.items.forEach((q,i)=>{
+    const s=u.skills?.[q.number-1]||u.skills?.find(s=>norm(s.name)===norm(q.skill));
+    if(s)evidence([s],"diagnostic",q.correct===u.entry.answers[i],q.skill);
+   });
+  }else u.basis="Check skipped · "+(c.basis||"course settings");
+ }
+ if(step==="repair")repairAnswer(c,u,+index); 
+ if(step==="recover"){
+  c.at=+index;u=c.lessons[c.at];u.viewMode="review";
+ }
+ if(step==="mode")u.viewMode=index;
+ if(step==="again"||step==="remember"){
+  const s=u.body.sections[+index],pass=step==="remember";
+  u.recall={...u.recall,[index]:pass};
+  const q=s.check;
+  if(q){
+   if(!u.rated?.[index])evidence(mappedSkills(u,q),"self",pass);
+   u.rated={...u.rated,[index]:true};
+   if(!pass)reviewMiss(c,u,{...q,reason:s.title});
+  }
+ }
  if(step==="write"||step==="entry-skip")await teachCourse(c,u,el);
  if(step==="rewrite"&&u.body?.blocked){
    const copy={...u,dialogue:[]},next={...c,lessons:c.lessons.map(x=>x===u?copy:x)};
@@ -81,16 +106,16 @@ async function guidedAction(el){
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
- if(step==="try"){if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
+ if(step==="try"){if(u.body.blocked)throw Error("Replace the flagged draft before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();
    const r=await assessStep(c,u,reply);
    if(!u.done)u.attempts=(u.attempts||0)+1;u.feedback=r.feedback;u.passed=r.pass;u.draft=reply;
-   if(!r.pass){u.misses=(u.misses||0)+1;reviewMiss(c,u,u.body.tasks[u.phase-1]);}
+   recordAttempt(c,u,r);
  }
  if(step==="next"&&u.passed){
-   u.feedback="";u.passed=false;u.draft="";u.misses=0;
+   delete u.repair;u.feedback="";u.passed=false;u.draft="";u.misses=0;
    if(u.phase<practiceCount(c,u))u.phase++;
    else{u.phase=0;u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
  }
@@ -98,10 +123,13 @@ async function guidedAction(el){
  if(step==="back"){const next=c.lessons.findIndex(x=>!x.done);c.at=next<0?c.lessons.length:next;}
  if(step==="paper"){
    if(S.exam&&!S.exam.result){showTab("exam");return;}
-   const sel=c.lessons.map(x=>({topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
+   const due=new Set(queue().filter(v=>v.courseId===c.id&&v.dueAt<=Date.now()).flatMap(v=>v.skillIds||[]));
+   const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
    return setPaper(el,sel,30,c.id,c.level);
  }
  rememberCourse(c);open();
+ if(step==="repair")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
+ if(["again","remember"].includes(step))$("cardStream")?.scrollIntoView({block:"center"});
 }
 actions.guided=el=>{
  const {step}=el.dataset;

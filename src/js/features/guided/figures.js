@@ -1,26 +1,32 @@
-const figureTypes={process:"Process",causal:"Causal chain",argument:"Argument",timeline:"Timeline",compare:"Comparison",tree:"Decision tree",market:"Supply and demand",ceiling:"Price ceiling",floor:"Price floor",frontier:"Production possibilities",bars:"Bar chart",line:"Line chart",scatter:"Scatter plot",venn:"Overlapping sets",matrix:"Matrix"};
+const figureTypes={polynomial:"Linear or quadratic function",probability:"Probability tree",normal:"Standard normal area",process:"Process",causal:"Causal chain",argument:"Argument",timeline:"Timeline",compare:"Comparison",tree:"Decision tree",market:"Supply and demand",ceiling:"Price ceiling",floor:"Price floor",frontier:"Production possibilities",bars:"Bar chart",line:"Line chart",scatter:"Scatter plot",venn:"Overlapping sets",matrix:"Matrix"};
 function diagramInstruction(){
- return `Only if visual reasoning helps, include diagram {"kind":"${Object.keys(figureTypes).join(" or ")}","title":"brief","section":1,"caption":"what to notice","items":[{"label":"short phrase","note":"why it matters"}]}. The section is 1-based. Use 2–6 items in order, each label at most 32 characters. For argument, premises lead to the last item. Tree has a root then two outcomes. Venn has left, right, overlap. Matrix is a two-column comparison, row by row. Market is only for supply and demand, use no items and include demand and supply shifts as integers -3 to 3, positive means right. Prioritise economics curves over generic boxes for market lessons. For price controls choose ceiling or floor, for production possibilities choose frontier. Economic curves are conceptual and need no items. For bars, line and scatter use 2–6 items with label and numeric value, axisX and axisY. Use only numbers explicitly taught, scatter needs numeric labels for x. No SVG markup or invented facts. Otherwise null.`;
+ return `Only if visual reasoning helps, include diagram {"kind":"${Object.keys(figureTypes).join(" or ")}","title":"brief","section":1,"caption":"what to notice","items":[{"label":"short phrase","note":"why it matters"}]}. The section is 1-based. Use 2–6 items in order, each label at most 32 characters. For argument, premises lead to the last item. Tree has a root then two outcomes. Venn has left, right, overlap. Matrix is a two-column comparison, row by row. Market is only for supply and demand, use no items and include demand and supply shifts as integers -3 to 3, positive means right. Prioritise economics curves over generic boxes for market lessons. For price controls choose ceiling or floor, for production possibilities choose frontier. Economic curves are conceptual and need no items. For bars, line and scatter use 2–6 items with label and numeric value, axisX and axisY. Use only numbers explicitly taught, scatter needs numeric labels for x. For polynomial (y=ax²+bx+c) give a in [-3,3] and b,c in [-5,5]. For a binary probability tree give prior=P(A), hit=P(B|A), other=P(B|not A). For standard normal left-tail area give z in [-4,4]. These three plots have no items. Explain the parameters in the caption, using only values taught. No SVG markup or invented facts. Otherwise null.`;
 }
 const plotLimit=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number(v)||0));
 function parseFigure(raw,b,manual=false){
  if(!raw||!Object.hasOwn(figureTypes,raw.kind))return null;
  const kind=raw.kind,items=(Array.isArray(raw.items)?raw.items:[]).slice(0,6).filter(v=>hasText(v?.label)).map(x=>({label:x.label.trim().slice(0,38),value:typeof x.value==="number"?x.value:null,note:asText(x.note).slice(0,360),dx:plotLimit(x.dx,-65,65),dy:plotLimit(x.dy,-32,32)}));
- if(econPlots.includes(kind)){
+ const model=Object.hasOwn(modelFields,kind);
+ if(model){
+  const topics={normal:/normal distribution|standard normal|z.score|gaussian/i,polynomial:/quadratic|parabola|linear function|polynomial/i,probability:/probability|bayes|conditional odds/i};
+  if(!manual&&(!topics[kind].test(taughtText(b))||modelFields[kind].some(([k,,lo,hi])=>!Number.isFinite(raw[k])||raw[k]<lo||raw[k]>hi)))return null;
+ }else if(econPlots.includes(kind)){
   if(!manual&&!preferredEcon(b))return null;
  }else if(dataPlots.includes(kind)){
   if(items.length<2||items.some(t=>!Number.isFinite(t.value)||Math.abs(t.value)>1e12||kind==="scatter"&&!Number.isFinite(Number(t.label))))return null;
   if(!manual&&items.some(t=>!taughtText(b).includes(String(t.value))||!norm(taughtText(b)).includes(norm(t.label))))return null;
  }else if(items.length<2||["tree","venn"].includes(kind)&&items.length!==3||kind==="matrix"&&items.length%2)return null;
- if(!manual&&!isPlot(kind)&&!items.some(x=>topicWords(x.label).some(w=>norm(taughtText(b)).includes(w))))return null;
- return {kind,items,axisX:asText(raw.axisX).slice(0,36),axisY:asText(raw.axisY).slice(0,36),position:plotLimit(raw.position??50,0,100),control:plotLimit(raw.control??(kind==="ceiling"?-2:2),-3,3),title:asText(raw.title).slice(0,85)||figureTypes[kind],caption:asText(raw.caption).slice(0,420),section:Math.round(plotLimit(raw.section,1,Math.max(1,b.sections?.length||1))),demand:Math.round(plotLimit(raw.demand,-3,3)),supply:Math.round(plotLimit(raw.supply,-3,3))};
+ if(!manual&&!model&&!isPlot(kind)&&!items.some(x=>topicWords(x.label).some(w=>norm(taughtText(b)).includes(w))))return null;
+ return {kind,...(model?modelOptions(kind,raw):{}),paired:kind==="market"&&raw.paired===true,items,axisX:asText(raw.axisX).slice(0,36),axisY:asText(raw.axisY).slice(0,36),position:plotLimit(raw.position??50,0,100),control:plotLimit(raw.control??(kind==="ceiling"?-2:2),-3,3),title:asText(raw.title).slice(0,85)||figureTypes[kind],caption:asText(raw.caption).slice(0,420),section:Math.round(plotLimit(raw.section,1,Math.max(1,b.sections?.length||1))),demand:Math.round(plotLimit(raw.demand,-3,3)),supply:Math.round(plotLimit(raw.supply,-3,3))};
 }
 function figureSvg(f,limit=6,hide=false){
+ if(f.paired)return pairedMarket(f,hide);
  const ink="#202947",teal="#007965",purple="#6653b7",items=f.items,N=items.length;
  const textAt=(x,y,s,color=ink,size=16)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${color}" font-weight="600">${esc(s)}</text>`;
  const line=(x,y,X,Y,c=ink,extra="")=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" stroke-width="2.5" ${extra}/>`;
  let h=405,edges="",nodes="";
- if(isPlot(f.kind))nodes=plotContent(f,hide,limit);
+ if(Object.hasOwn(modelFields,f.kind))nodes=modelPlot(f,hide);
+ else if(isPlot(f.kind))nodes=plotContent(f,hide,limit);
  else{
   const wide=["compare","matrix"].includes(f.kind),branch=["argument","tree"].includes(f.kind),venn=f.kind==="venn";
   h=venn||branch?306:(wide?Math.ceil(N/2):N)*96+48;
@@ -52,7 +58,7 @@ function figureSvg(f,limit=6,hide=false){
 function figureHtml(f){
  const graph=econPlots.includes(f.kind);
  return `<figure class="studyFigure stack" id="studyFigure"><figcaption><strong>${esc(f.title)}</strong></figcaption><div id="figureDraw">${figureSvg(f)}</div>
- ${f.kind==="frontier"?`<label>Allocation<input type="range" data-shift="position" min="0" max="100" value="${f.position}"><output>${f.position}</output></label>`:graph?`<p class="small muted">Illustrative linear curves. Dashed lines show the original position. Positive values shift right.</p>${(f.kind==="market"?["demand","supply"]:["demand","supply","control"]).map(k=>`<label class="row">${k==="demand"?"Demand":k==="supply"?"Supply":"Price control"}<input type="range" data-shift="${k}" min="-3" max="3" value="${f[k]}"><output>${f[k]}</output></label>`).join("")}`:`<label class="row">Reveal<input type="range" id="figLimit" min="1" max="${f.items.length}" value="${f.items.length}"></label>`}
+ ${Object.hasOwn(modelFields,f.kind)?modelInputs(f):f.kind==="frontier"?`<label>Allocation<input type="range" data-shift="position" min="0" max="100" value="${f.position}"><output>${f.position}</output></label>`:graph?`<p class="small muted">Illustrative linear curves. Dashed lines show the original position. Positive values shift right.</p>${(f.kind==="market"?["demand","supply"]:["demand","supply","control"]).map(k=>`<label class="row">${k==="demand"?"Demand":k==="supply"?"Supply":"Price control"}<input type="range" data-shift="${k}" min="-3" max="3" value="${f[k]}"><output>${f[k]}</output></label>`).join("")}`:`<label class="row">Reveal<input type="range" id="figLimit" min="1" max="${f.items.length}" value="${f.items.length}"></label>`}
  <label class="check"><input type="checkbox" id="hideFig">Hide labels for recall</label>
  <p class="small" id="figNotice" aria-live="polite">${esc(f.caption)}</p>
  <div class="row"><button class="link" data-act="figure-save" data-format="svg">Save SVG</button><button class="link" data-act="figure-save" data-format="png">Save PNG</button></div></figure>`;
@@ -76,7 +82,7 @@ actions["draw-figure"]=el=>busy(el,"Drawing…",async()=>{
  const [c,u]=currentUnit();if(!u?.body||courseWorking)return;
  const b=u.body;
  const raw=el.dataset.auto?(await ai(`${diagramInstruction()} Return JSON {"diagram":null} with the relevant specification replacing null if helpful. Lesson data: ${taughtText(b)}`,{fresh:true})).diagram:
- {title:$("figureName").value,kind:$("figureKind").value,axisX:$("figX").value,axisY:$("figY").value,control:b.diagram?.control,position:b.diagram?.position,section:+$("figSection").value,caption:$("figCaption").value,demand:b.diagram?.demand,supply:b.diagram?.supply,items:$("figLabels").value.split("\n").map(s=>{const [label,note]=s.split("|");return {label,note,value:note?.trim()?Number(note):null};})};
+ {...b.diagram,title:$("figureName").value,kind:$("figureKind").value,paired:b.diagram?.paired,axisX:$("figX").value,axisY:$("figY").value,control:b.diagram?.control,position:b.diagram?.position,section:+$("figSection").value,caption:$("figCaption").value,demand:b.diagram?.demand,supply:b.diagram?.supply,items:$("figLabels").value.split("\n").map(s=>{const [label,note]=s.split("|");return {label,note,value:note?.trim()?Number(note):null};})};
  if(!el.isConnected)return;
  const f=parseFigure(raw,b,!el.dataset.auto);
  if(!f)throw Error("No suitable diagram. Check the labels and diagram type.");
@@ -90,7 +96,7 @@ $("guidedView").addEventListener("input",e=>{
  const t=e.target;if(!t.closest("#studyFigure"))return;
  const [c,u]=currentUnit(),f=u?.body?.diagram;if(!f)return;
  if(t.dataset.shift){f[t.dataset.shift]=+t.value;t.nextElementSibling.textContent=t.value;rememberCourse(c);}
- $("figNotice").textContent=$("hideFig").checked?"Predict each label before revealing it.":f.kind==="frontier"?`Illustrative output · X ${Math.round(100*Math.sin(f.position*Math.PI/200))}, Y ${Math.round(100*Math.cos(f.position*Math.PI/200))}`:f.kind==="market"?`Compared with the original equilibrium, price ${direction(f.demand-f.supply)} and quantity ${direction(f.demand+f.supply)}.`:f.caption;
+ $("figNotice").textContent=$("hideFig").checked?"Predict each label before revealing it.":f.kind==="frontier"?`Illustrative output · X ${Math.round(100*Math.sin(f.position*Math.PI/200))}, Y ${Math.round(100*Math.cos(f.position*Math.PI/200))}`:f.paired?`A · Price ${direction(f.demand)}, quantity ${direction(f.demand)}. B · Price ${direction(-f.supply)}, quantity ${direction(f.supply)}.`:f.kind==="market"?`Compared with the original equilibrium, price ${direction(f.demand-f.supply)} and quantity ${direction(f.demand+f.supply)}.`:f.caption;
  redrawFigure(f);
  function direction(x){return x===0?"is unchanged":x>0?"rises":"falls";}
 });

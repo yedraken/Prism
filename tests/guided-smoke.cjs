@@ -79,7 +79,7 @@ async function smoke(){
     if(!p.includes("Work in this order:"))ok(p.includes("two or three everyday sentences")&&p.includes("Move into depth in the first section")&&p.includes("full intellectual substance"),"accessible opening with depth");
     return draft;
    }
-   if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram};
+   if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram,checks:[{question:'What changes?',answer:'The probability.',skill:1}]};
    if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(60),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
    if(p.startsWith("Solve these questions"))return {solutions:Array.from({length:tempoDefaults().questions},()=>({answer:"solution",problem:""}))};
    if(p.startsWith("Compare each key"))return {pass:true,reason:"Agrees"};
@@ -101,6 +101,10 @@ async function smoke(){
   const doc=new DOMParser().parseFromString(figureSvg(f),"image/svg+xml");
   ok(doc.documentElement.localName==="svg"&&!doc.querySelector("parsererror"),"SVG "+kind);
  }
+ ok(modelPlot({kind:"normal",z:0},false).includes("0.50000"),"normal median");
+ ok(modelPlot({kind:"normal",z:1.96},false).includes("0.97500"),"normal area");
+ ok(modelPlot({kind:"probability",prior:.4,hit:.8,other:.2},false).includes("P(B) = 0.44"),"conditional probability");
+ ok(!modelPlot({kind:"polynomial",a:0,b:0,c:0},false).includes("NaN"),"constant function");
  ok(!parseFigure({kind:"market"},b),"unrelated graph");
  $("figureKind").value="market";
  await actions["draw-figure"]($("guidedView").querySelector('[data-act="draw-figure"]'));
@@ -164,6 +168,46 @@ async function smoke(){
   const next=courses()[0];ok(paceFor(next,next.lessons[1]).adjusted==="Faster progression","accelerate");
   next.lessons[0].attempts+=2;ok(paceFor(next,next.lessons[1]).adjusted==="Extra support","support");
  }
+ // A nonblocking issue still requires a precise fix and an independent second review.
+ const trial=courses()[0],lesson=trial.lessons[0],copy=structuredClone(lesson.body);
+ const before=copy.sections[0].text;
+ let reviews=0;
+ ai=async p=>p.startsWith("Correct only")?{edits:[{section:0,original:copy.overview,replacement:"A clearer opening."}]}:
+   {issues:++reviews===1?["Resolve opening"]:[],blocking:false};
+ await editLecture(copy,[],lesson,trial.pace);
+ ok(!copy.blocked&&reviews===2&&copy.overview==="A clearer opening."&&copy.sections[0].text===before,"selective repair");
+ ai=async()=>({issues:["Bad sign"],blocking:false,edits:[{section:1,original:"absent",replacement:"changed"}]});
+ await editLecture(copy,[],lesson,trial.pace);
+ ok(copy.blocked&&copy.sections[0].text===before,"unmatched edit blocked");
+ const market={...copy,title:"Demand and supply shifts",why:"Demand shifts raise price. A price ceiling is an exception."};
+ ai=async()=>({issues:[],blocking:false,diagram:{kind:"ceiling"}});
+ await reviewLecture(market,[],{name:"Supply and demand",goal:"Compare shifts"},{visual:"auto"});
+ ok(market.diagram.paired&&figureSvg(market.diagram).includes("Demand fixed"),"paired market panels");
+ const provisional={};evidence([provisional],"diagnostic",true);
+ ok(skillScore(provisional)<=2&&skillLabel(provisional).includes("provisional"),"diagnostic cap");
+ evidence([provisional],"transfer",true);ok(skillScore(provisional)>2,"transfer evidence");
+ const basics={...trial,title:"Supply and demand",level:"beginner",discipline:"socsci"};
+ ok(!sourcePriority("Food protein supply and demand","Paper","",basics,lesson),"irrelevant paper");
+ ok(sourcePriority("Supply and demand","Textbook","",basics,lesson).tier===1,"textbook first");
+ ok(prerequisites(trial,trial.lessons[1]).length===2,"prerequisite references");
+ const learner=structuredClone(trial);learner.at=0;
+ const first=learner.lessons[0];first.phase=1;first.done=false;first.passed=false;
+ const question=n=>({question:"Fresh "+n,options:["A","B","C"],correct:0,why:"A follows."});
+ recordAttempt(learner,first,{pass:false,feedback:"Miss",failed:[1],repair:{gap:"Reversed the condition",example:"Test a smaller group.",checks:[question(1),question(2)]}});
+ ok(first.repair&&first.skills[0].errors&&!first.skills[1].errors,"target missed skill");
+ repairAnswer(learner,first,1);ok(first.repair.at===0,"wrong answer stays");
+ repairAnswer(learner,first,0);repairAnswer(learner,first,0);
+ ok(first.skills[0].lastRepair&&!first.passed,"transfer then independent retry");
+ first.phase=0;rememberCourse(learner);showTab("guided");
+ const card=queue().find(q=>q.skillIds?.includes(first.skills[0].id));
+ reviewCard(card,3,80,"",Date.now()+2*DAY);
+ ok(courses()[0].lessons[0].skills[0].history.at(-1).kind==="recall","delayed recall");
+ const recovery=examRecovery({lectureId:learner.id,questions:[{skillIds:[first.skills[1].id],text:"A new case",marks:10,_workedSolution:"Solution",objective:"Transfer"}]},[{mark:4}]);
+ ok(recovery.length===1&&courses()[0].lessons[0].skills[1].history.at(-1).kind==="exam","exam plan");
+ await step("mode","scroll");ok($("cardStream")&&$("cardStream").children.length>1,"scroll cards");
+ await step("mode","review");ok($("guidedView").textContent.includes("What changes?"),"review check");
+ await step("mode","lecture");ok(!$("cardStream"),"return to prose");
+ ai=mock;
  const one={...courses()[0],id:"one-lecture",at:0,lessons:[courses()[0].lessons[0]]};rememberCourse(one);showTab("guided");
  const singleControl='#guidedView [data-course="one-lecture"][data-unit="0"]';
  await removeTest(singleControl,false);ok(currentUnit()[1].body.title==="Probability","cancel keeps generated lecture");

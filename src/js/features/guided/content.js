@@ -1,7 +1,7 @@
 const courseKey="prism_guided_v3";
 const savedCourses=()=>load(courseKey,[]);
 const retiredSample=c=>c.local===true&&/^(reference-[0-4]|predicate-foundations)$/.test(c.id);
-const courses=()=>savedCourses().filter(c=>!retiredSample(c));
+const courses=()=>savedCourses().filter(c=>!retiredSample(c)).map(mapSkills);
 function rememberCourse(c){
  c.edited=Date.now();c.rev=(c.rev||0)+1;revive(c.id);
  const list=savedCourses().filter(x=>x.id!==c.id);

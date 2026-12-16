@@ -1,9 +1,11 @@
+let benchmarkLevel="";
 let trialBusy=false,trialReport=null,trialStatus="",trialStop=false,trialDeep=false,trialSelection=[0];
 function trialHtml(){
  const results=trialReport?.results||[];
  return `<details class="item stack" id="trialBox" ${trialBusy||trialReport?"open":""}><summary>Test the AI tutor</summary>
  <p class="small muted">Compare a fresh outline and first lesson for each selected topic. Uses your provider and existing search and logging settings. Your study progress stays unchanged.</p>
  ${trialBusy?"":tempoLink()}
+ <label class="field">Benchmark level<select id="benchmarkLevel" ${trialBusy?"disabled":""}>${["","beginner","intermediate","advanced"].map(v=>`<option value="${v}" ${v===benchmarkLevel?"selected":""}>${v||"Use my settings"}</option>`).join("")}</select></label>
  ${trialBusy?`<button class="btn" data-act="trial-stop" ${trialStop?"disabled":""}>Stop after this topic</button>`:`<div class="row"><button class="link" data-act="trial-preset" data-set="mix">Mixed sample · 4 topics</button><button class="link" data-act="trial-preset" data-set="all">All topics</button><button class="link" data-act="trial-preset" data-set="clear">Clear</button></div>
  <div class="trialOptions">${trialSubjects.map(([key,name],i)=>`<label><input type="checkbox" data-trial="${i}" ${trialSelection.includes(i)?"checked":""}><span>${esc(name)}<small class="muted">${esc(DISCIPLINES[key].name)}</small></span></label>`).join("")}</div>
  <label class="row"><input type="checkbox" id="trialDeep" ${trialDeep?"checked":""}> Also generate practice and test marking with a valid alternative and a plausible mistake</label>
@@ -20,6 +22,7 @@ function refreshTrial(){
 document.addEventListener("change",e=>{
  const t=e.target;
  if(!t.closest("#trialBox")||trialBusy)return;
+ if(t.id==="benchmarkLevel"){benchmarkLevel=t.value;return;}
  if(t.id==="trialDeep")trialDeep=t.checked;
  else if(t.dataset.trial!==undefined)trialSelection=Array.from($("trialBox").querySelectorAll("[data-trial]:checked"),x=>+x.dataset.trial);
  else return;
@@ -36,14 +39,16 @@ async function trialOne(index,deep,stage){
  const report={topic,discipline:DISCIPLINES[key].name,reviewQuestion,checks:{},complete:false};
  try{
    stage("Planning the course…");
-   const c=await designCourse(topic,key,false),u=c.lessons[0];
-   report.level=c.level;report.pace=c.pace;report.outline=c.lessons.map(({name,goal,mode,concepts})=>({name,goal,mode,concepts}));
+   const c=await designCourse(topic,key,false,benchmarkLevel),u=c.lessons[0];
+   report.skills=c.lessons.map(x=>({skills:x.skills,requires:x.requires}));report.level=c.level;report.pace=c.pace;report.outline=c.lessons.map(({name,goal,mode,concepts})=>({name,goal,mode,concepts}));
    report.checks["Opening method matches the expected subject approach"]=modes.split(" ").includes(u.mode);
    if(index===0)report.checks["Opening avoids advanced scope and uniqueness"]=!/nested|identity|uniqueness|exactly one|eigenvariable|countermodel|alpha.renam/i.test(u.name+" "+u.goal);
    stage("Finding material for lesson one…");
    await teachCourse(c,u,{set textContent(s){stage(s);}},report);
    report.lesson=u.body;
    report.wordCount=taughtText(u.body).trim().split(/\s+/).length;
+   report.words=lectureSize(u.body);report.edits=u.body.corrections||0;
+   report.checks["Retrieval checks available"]=u.body.sections.every(s=>s.check);
    report.checks["Lecture reviewed without a blocking concern"]=u.body.reviewed&&!u.body.blocked;
    report.resources={reading:u.reading.map(r=>r.label),videos:u.videos.map(v=>v.title)};
    if(deep){

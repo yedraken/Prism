@@ -32,5 +32,5 @@ function renderPractice() {
   const exam = practiceCard("🎓", "Exam", "at milestones",
     ms.length ? ms.map(m => `<div class="spread"><div><b>${esc(m.t)}</b>${m.d ? `<p class="small muted">${esc(m.d)}</p>` : ""}</div><button class="btn" data-act="${m.a}" data-v="${esc(m.v)}">${esc(m.b)}</button></div>`).join("")
       : `<p class="small muted">An exam is offered when you've earned one: after you apply a topic in its workout or reach Level 4 of the drill, or when you finish a lecture series.</p>`, ms.length ? "ready" : "locked");
-  box.innerHTML = qf + tutor + bug + exam;
+  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + qf + tutor + bug + exam;
 }

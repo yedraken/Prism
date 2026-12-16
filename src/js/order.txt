@@ -105,6 +105,11 @@ actions/socratic.js
 actions/practice.js
 
 # Events and start-up. Always last.
+features/guided/adaptive.js
+features/guided/editor.js
+features/guided/repair.js
+features/guided/modes.js
+features/guided/models.js
 features/guided/content.js
 features/guided/course.js
 features/guided/engine.js

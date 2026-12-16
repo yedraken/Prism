@@ -19,7 +19,7 @@ Object.assign(actions, {
       if (!Array.isArray(r.parts) || r.parts.length < e.questions.length) throw new Error("The model didn't mark every part, so nothing was recorded. Try again.");
       const parts = scoreParts(e, r);
       const got = parts.reduce((a, p) => a + p.mark, 0), total = e.questions.reduce((a, q) => a + q.marks, 0), percent = Math.round(got / total * 100), grade = ukClass(percent);
-      e.result = { parts, overall:r.overall || "", percent, grade, got, total }; saveExam();
+      e.result = { parts, recovery:examRecovery(e,parts), overall:r.overall || "", percent, grade, got, total }; saveExam();
       logMeta(e.questions.map((q, i) => ({ conf:e.confs?.[i], score:parts[i].mark / q.marks * 100 })), e.topics.join(" + "), e.disciplines.map(k => DISCIPLINES[k].name).join(" + "));
       const name = e.disciplines.map(k => DISCIPLINES[k].name).join(" + "), conf = e.conf ?? 60, log = load("prism_calibration", []);
       if (percent >= 70) e.topics.forEach(creditPrereqs);

@@ -1,12 +1,19 @@
 const dataPlots=["bars","line","scatter"];
 const econPlots=["market","ceiling","floor","frontier"];
 const isPlot=k=>dataPlots.includes(k)||econPlots.includes(k);
-function preferredEcon(b){
- const s=taughtText(b);
- if(/price ceiling|rent control|maximum price/i.test(s))return "ceiling";
- if(/price floor|minimum price|minimum wage/i.test(s))return "floor";
- if(/production possibilit|production frontier/i.test(s))return "frontier";
- if(/demand/i.test(s)&&/supply/i.test(s)&&/price|quantity|equilibrium/i.test(s))return "market";
+function preferredEcon(b,u={}){
+ const focus=[u.name,u.goal,b.title].join(" "),s=taughtText(b);
+ const control=t=>/price ceiling|rent control|maximum price/i.test(t)?"ceiling":/price floor|minimum price|minimum wage/i.test(t)?"floor":/production possibilit|production frontier/i.test(t)?"frontier":null;
+ if(control(focus))return control(focus);
+ if(/demand/i.test(focus+' '+s)&&/supply/i.test(focus+' '+s)&&/price|quantity|equilibrium/i.test(s)){
+  if(/shift|movement|equilibrium|supply and demand|demand and supply/i.test(focus)||/shift|movement along/i.test(s))return "market";
+  return control(s)||"market";
+ }
+ return control(focus);
+}
+function pairedMarket(f,hide){
+ const graph=(demand,supply,y,name)=>`<g transform="translate(0 ${y})"><text x="300" y="20" font-size="18" text-anchor="middle" fill="#172b4d">${name}</text><g transform="translate(0 24)">${plotContent({...f,demand,supply},hide,6)}</g></g>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 850" width="600" height="850" role="img" aria-label="Independent demand and supply shifts">${graph(f.demand,0,0,"A · Supply fixed")}${graph(0,f.supply,425,"B · Demand fixed")}</svg>`;
 }
 function plotContent(f,hide,limit){
  const ink="#172b4d",blue="#365bc4",green="#007967",red="#af4126",gray="#8692a6";
