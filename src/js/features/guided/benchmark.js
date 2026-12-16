@@ -14,7 +14,7 @@ function trialHtml(){
  ${results.length?`<div class="stack">${results.map(r=>`<details><summary>${esc(r.topic)} · ${r.complete?"Generated":"Incomplete"} · ${r.elapsedSeconds}s</summary><p>${esc(r.reviewQuestion)}</p>${Object.entries(r.checks).map(([label,v])=>`<p class="small">${v?"✓":"Review"} · ${esc(label)}</p>`).join("")}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r,null,2))}</pre></details>`).join("")}</div><div class="row"><button class="btn" data-act="trial-save">Download test report</button></div>`:""}</details>`;
 }
 function trialCost(){
- return `${trialSelection.length} ${trialSelection.length===1?"topic":"topics"} · about ${trialSelection.length*(trialDeep?9:3)} AI calls plus possible retries`;
+ return `${trialSelection.length} ${trialSelection.length===1?"topic":"topics"} · about ${trialSelection.length*(trialDeep?10:4)} AI calls plus possible retries`;
 }
 function refreshTrial(){
  const box=$("trialBox");if(box){const open=box.open;box.outerHTML=trialHtml();if(open)$("trialBox").open=true;}

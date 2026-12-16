@@ -21,7 +21,7 @@ function courseMeter(c){
  return `<div><progress max="${c.lessons.length}" value="${n}"></progress><p class="small muted">${n} of ${c.lessons.length} lessons complete</p></div>`;
 }
 function courseLibrary(){
- return courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong><p class="small muted">${c.pace?esc(tempoSummary(c.pace)):"Earlier course"}</p>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
+ return `<button class="link" data-act="open-insights">Key insights</button>`+courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong><p class="small muted">${c.pace?esc(tempoSummary(c.pace)):"Earlier course"}</p>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
 }
 function courseSetup(){
  return `<div class="stack learning"><span class="eyebrow">New study plan</span><h2>What would you like to learn?</h2>
@@ -29,7 +29,7 @@ function courseSetup(){
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
  ${tempoLink()}
  <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two calls for writing and review. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and three calls for writing, review and parallel knowledge checks. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
@@ -89,16 +89,7 @@ async function guidedAction(el){
   c.at=+index;u=c.lessons[c.at];u.viewMode="review";
  }
  if(step==="mode")u.viewMode=index;
- if(step==="again"||step==="remember"){
-  const s=u.body.sections[+index],pass=step==="remember";
-  u.recall={...u.recall,[index]:pass};
-  const q=s.check;
-  if(q){
-   if(!u.rated?.[index])evidence(mappedSkills(u,q),"self",pass);
-   u.rated={...u.rated,[index]:true};
-   if(!pass)reviewMiss(c,u,{...q,reason:s.title});
-  }
- }
+ if(step==="quiz")await upgradeQuiz(u);
  if(step==="write"||step==="entry-skip")await teachCourse(c,u,el);
  if(step==="rewrite"&&u.body?.blocked){
    const copy={...u,dialogue:[]},next={...c,lessons:c.lessons.map(x=>x===u?copy:x)};
@@ -129,7 +120,6 @@ async function guidedAction(el){
  }
  rememberCourse(c);open();
  if(step==="repair")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
- if(["again","remember"].includes(step))$("cardStream")?.scrollIntoView({block:"center"});
 }
 actions.guided=el=>{
  const {step}=el.dataset;
@@ -137,7 +127,7 @@ actions.guided=el=>{
  if(step==="check"&&!$("courseAnswer").value.trim())return $("courseAnswer").focus();
  if(["plan","single"].includes(step)&&!$("courseTopic").value.trim())return $("courseTopic").focus();
  const pending=guidedAction(el);
- if(["plan","single","replan","diagnose","entry-skip","write","rewrite","try","check"].includes(el.dataset.step)){
+ if(["plan","single","replan","diagnose","entry-skip","write","rewrite","try","check","quiz"].includes(el.dataset.step)){
    courseWorking="Preparing your study session…";
    el.disabled=true;el.textContent=courseWorking;
  }

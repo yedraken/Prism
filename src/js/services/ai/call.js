@@ -55,7 +55,9 @@ async function ai(prompt, opt = {}) {
   if (+S.ai.dailyCap && u.calls >= cap) {
     if (opt.background) throw Object.assign(new Error("Skipped because you've reached your daily limit."), { quiet:true, capped:true }); // Never interrupts what you're reading.
     if (!await ask(`You've made ${u.calls} AI calls today, which is your daily limit. Allow 10 more?`, "Allow 10 more")) throw Object.assign(new Error("Stopped at your daily limit."), { quiet:false });
-    u.cap = (u.cap || 0) + 10;
+    const granted=usage();
+    granted.cap=(granted.cap||0)+10;
+    save("prism_usage",granted);
   }
   opt.onStage?.("connect", c);
   const t0 = performance.now(), meta = opt.meta = {}, shape = shapeOf(prompt), job = opt.job || (opt.strong ? "strong" : "main"), effort = c.id === "deepseek" ? effortFor(opt) : c.id === "gemini" ? geminiLevel(c, opt) : ""; let first = 0, text;
@@ -68,7 +70,12 @@ async function ai(prompt, opt = {}) {
   const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0);
   logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok:estTokens(text) });
   const used = inTok + estTokens(text);
-  u.calls++; u.tokens += used; u.inTok = (u.inTok || 0) + inTok; u.cachedTok = (u.cachedTok || 0) + cachedTok; save("prism_usage", u); renderUsage();
+  // Another concurrent request may have completed since this one started.
+  const latest=usage();
+  latest.calls++; latest.tokens+=used;
+  latest.inTok=(latest.inTok||0)+inTok;
+  latest.cachedTok=(latest.cachedTok||0)+cachedTok;
+  save("prism_usage",latest); renderUsage();
   S.served = c.model; modelStat(c.model, m => { m.calls++; m.tokens += used; });
   const again = () => ai(prompt, { ...opt, strong:true, fresh:true, _retried:true, onText:undefined, job:opt.job === "quick" ? "check" : strongCfg()?.model === c.model || !strongCfg() ? "strong" : opt.job });
   let value;
@@ -78,13 +85,13 @@ async function ai(prompt, opt = {}) {
     const e = meta.cut ? new AIError(`${c.def.name}'s reply was cut off at its output limit before the JSON was finished. Try again, or use a lower thinking level or a shorter source budget.`) : e0;
     modelStat(c.model, m => { m.bad++; }); record({ ok:false, error:e.message });
     const up = strongCfg();
-    if (!opt.cfg && !opt._retried && up && (up.model !== c.model || !opt.strong)) { modelStat(c.model, m => { m.stepped++; }); return again(); }
+    if (!opt.noRetry && !opt.cfg && !opt._retried && up && (up.model !== c.model || !opt.strong)) { modelStat(c.model, m => { m.stepped++; }); return again(); }
     throw e;
   }
   const problems = shapeProblems(shape, value); record({ ok:!problems.length, problems });
   if (problems.length) { // One more try with more thinking. If that fails too, the feature's own checks decide what to do.
     modelStat(c.model, m => { m.bad++; }); noteError(`AI reply (${shape[0]})`, problems.join("; "));
-    if (!opt.cfg && !opt._retried) { modelStat(c.model, m => { m.stepped++; }); try { return await again(); } catch (e) { if (e.name === "AbortError") throw e; } }
+    if (!opt.noRetry && !opt.cfg && !opt._retried) { modelStat(c.model, m => { m.stepped++; }); try { return await again(); } catch (e) { if (e.name === "AbortError") throw e; } }
     return value;
   }
   cachePut(key, text); return value;

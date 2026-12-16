@@ -13,9 +13,9 @@ function readingPage(c,u){
  ${disclosures("Source passages",s.evidence||[],item=>{
    const ref=refs.find(r=>r.id===item.source);
    return `<blockquote>${esc(item.quote)}<br>${ref?studyAnchor(ref.url,ref.label)||esc(ref.label):""}</blockquote>`;
- })}${f?.section===i+1?figureHtml(f):""}</section>`).join("")}
+ })}${f?.section===i+1?figureHtml(f):""}${!u.phase&&!b.blocked?retrieval(s,u,i):""}</section>`).join("")}
  ${b.bigPicture?`<aside class="item">${lessonText(b.bigPicture)}</aside>`:""}
- ${disclosures("Terms",b.keyTerms,x=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>`)}
+ ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
  ${disclosures("Where views differ",b.debates,x=>`<p><b>${esc(x.issue)}</b> ${esc(x.summary)}</p>`)}
  ${disclosures("Open questions",b.gaps,s=>`<p>${esc(s)}</p>`)}
  ${disclosures("Connections",b.unlocks,s=>`<p>${esc(s)}</p>`)}
