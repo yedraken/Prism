@@ -49,7 +49,7 @@ async function smoke(){
  ok(!focusedLesson({problem:"Too long ".repeat(100)}),"reject oversized opening");
  ok(!focusedGoal({name:"Scope",goal:"Do lots of things ".repeat(10),mode:"formal"}),"reject overloaded objective");
  ok(localMatch("A(m, r)","A(m,r)")&&!localMatch("A(r, m)","A(m,r)"),"argument order");
- const u=sampleCourse(1).lessons[0],body={...u.body,sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:u.body.tasks.slice(0,2)};
+ const u=sampleCourse(1).lessons[0],body={...u.body,sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:u.body.tasks.slice(0,2).map((x,i)=>({...x,covers:[i+1]}))};u.concepts=["Likelihood","Base rate"];
  findEvidence=async()=>[];youtubePage=async()=>[];
  ai=async p=>p.startsWith("Plan a")?{lessons:[u]}:p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:p.startsWith("Independently")?{safe:true,lesson:body,solutions:["a","b"]}:{pass:true,feedback:"good"};
  const c=await designCourse("Bayes","maths",true);
@@ -59,7 +59,7 @@ async function smoke(){
  ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
  ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
  const requests=[];
- const planned=()=>({lessons:["Read one claim","Apply the rule","Compare two outcomes"].map((name,i)=>({name,goal:name+" in a case",mode:"formal",searchTerms:"reading formulas"}))});
+ const planned=()=>({lessons:["Read one claim","Apply the rule","Compare two outcomes"].map((name,i)=>({name,goal:name+" in a case",mode:"formal",concepts:["Likelihood","Base rate"],searchTerms:"reading formulas"}))});
  ai=async p=>{requests.push(p);return planned();};
  showTab("guided");
  for(const topic of ["predicate logic","propositional logic","A wholly new subject"]){
@@ -68,7 +68,7 @@ async function smoke(){
    await step("plan");
    const current=courses()[0];
    ok(current.title===topic&&!current.local&&current.lessons.length===3,"generator bypassed for "+topic);
-   ok(Object.values(teachingExamples).every(ref=>requests.at(-1).includes(ref.course)),"missing example plans");
+   ok(Object.values(academicExamples).every(ref=>requests.at(-1).includes(ref[0])),"missing example plans");
  }
  const old=courses()[0];await step("replan");
  ok(courses()[0].id!==old.id&&courses().some(item=>item.id===old.id),"regeneration keeps prior work");
@@ -80,8 +80,8 @@ async function smoke(){
  findEvidence=async()=>[{label:"Bayes research",url:"https://doi.org/10.1234/example",text:"Abstract"},{label:"Other",url:"javascript:bad",text:"Ignore"}];
  ai=async p=>{requests.push(p);return p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?body:{safe:true,lesson:body,solutions:["a","b"]};};
  for(const mode of Object.keys(paths)){
-  const x={name:"Probability",mode,goal:"Compute a probability"};
-  const example={title:"Bayes",level:"beginner",discipline:"maths",at:0,lessons:[x]};
+  const x={name:"Probability",mode,concepts:u.concepts,goal:"Compute a probability"};
+  const example={title:"Bayes",level:"beginner",discipline:"maths",at:0,pace:tempoDefaults(),lessons:[x]};
   await teachCourse(example,x,{});
   ok(requests.at(-2).includes(teachingExamples[mode].worked)&&requests.at(-1).includes(teachingExamples[mode].guided),"example routing "+mode);
   const links=furtherStudy(example,x);
@@ -119,6 +119,26 @@ async function smoke(){
  trialSelection=[1,2];trialDeep=false;await runTeachingTrial();
  ok(trialReport.results.length===1&&trialReport.results[0].complete,"stop after current topic");
  ok(JSON.stringify(courses())===saved,"diagnostic changed library");
+ ok(lessonIssues({...body,tasks:body.tasks.map(t=>({...t,covers:[1]}))},u,tempoDefaults(),u.concepts).length>0,"missing assessed concept");
+ const adjust=(id,v)=>{$(id).value=String(v);$(id).dispatchEvent(new Event("change",{bubbles:true}));};
+ for(const [breadth,questions,demand] of [[3,1,"synthesise"],[1,3,"apply"],[2,2,"analyse"]]){
+  openSettings("study");ok(!$("studyLevel").closest("[data-s]").hidden,"settings visible");
+  adjust("studyLevel","advanced");adjust("studyBreadth",breadth);adjust("studyChecks",questions);adjust("studyDemand",demand);$("setDlg").close();
+  ok(load("prism_ai",{}).guidedStudy.breadth===breadth&&tempoDefaults().questions===questions,"settings saved");
+  const concepts=Array.from({length:breadth},(_,i)=>"Concept "+(i+1)),tasks=Array.from({length:questions},(_,i)=>({...body.tasks[0],question:"Case "+i,covers:concepts.map((_,i)=>i+1)}));
+  const lesson={...body,tasks},prompts=[];
+  ai=async p=>{prompts.push(p);return p.startsWith("Plan a")?{lessons:[{...u,concepts}]}:p.startsWith("As a researcher")?{steps:["x"]}:p.startsWith("Teach one")?lesson:p.startsWith("Independently")?{safe:true,lesson,solutions:tasks.map(t=>t.answer)}:{pass:true,feedback:"good"};};
+  const trial=await designCourse("Density","maths",true);
+  await teachCourse(trial,trial.lessons[0],{});
+  ok(prompts[0].includes("advanced")&&prompts[2].includes("exactly "+questions+" fresh")&&prompts[2].includes(demandRules[demand])&&!prompts[0].includes("simplest concrete"),"level and difficulty routing");
+  rememberCourse(trial);courseScreen="resume";showTab("guided");
+  ok($("guidedView").textContent.includes("Lesson coverage"),"coverage visible");
+  await step("try");
+  for(let k=0;k<questions;k++){
+   ok(courses()[0].lessons[0].phase===k+1,"question position");$("courseAnswer").value="test";await step("check");await step("next");
+  }
+  ok(courses()[0].lessons[0].done,"question gate");
+ }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');
