@@ -1,6 +1,18 @@
-# Prism 3.2 preview
+# Prism 3.3 preview
 
 Open `app/src/main/assets/index.html`. In **Learn**, enter a topic, choose the subject, then choose **Plan a course** or **One lesson**. Both actions always use the selected provider, including for logic. To revisit a topic from an older version, open it in **Library** and choose **Generate a new course on this topic**. This creates a separate course without changing your saved attempts. The six existing offline samples are available under **Offline examples**.
+
+## Settings → Study
+
+Choose prior knowledge independently of the amount covered and tested. Auto uses existing subject scores, starting at intermediate without a history. The prior knowledge setting also updates the level in the original manual workspace.
+
+| Choice | Effect on a new guided course |
+| --- | --- |
+| Focused / University / Accelerated | One, two or three connected concepts per lesson |
+| One / two / three questions | Independent problem alone, guided then independent, or guided followed by error analysis and independent practice |
+| Application / Analysis / Synthesis | Use a method, justify an inference, or integrate ideas under a changed constraint |
+
+The default is University with two questions and Analysis. Each required question must be passed before advancing. A single integrated problem can cover multiple concepts. Lesson coverage shows the model's mapping and the number of matching questions passed. It cannot independently certify mastery. Prior plans and saved lessons remain available. To change the pace of an existing course use Generate a new course on this topic. Offline examples keep their original tasks.
 
 ## How the examples guide generation
 
