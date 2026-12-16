@@ -174,6 +174,21 @@ async function smoke(){
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');
+if(process.env.GITHUB_ACTIONS==="true"){
+ (async()=>{
+  const browser=await require("playwright").chromium.launch();
+  try{
+   const page=await browser.newPage();
+   page.on("pageerror",e=>console.error(e.message));
+   await page.route("**/*",route=>route.request().url()==="http://127.0.0.1/"?route.fulfill({contentType:"text/html; charset=utf-8",body:script}):route.abort());
+   await page.goto("http://127.0.0.1/");
+   await page.waitForFunction(()=>document.getElementById("report")?.textContent!=="WAIT");
+   const result=await page.locator("#report").textContent();
+   if(result!=="PASS")throw Error(result);
+   console.log(result);
+  }finally{await browser.close();}
+ })().catch(e=>{console.error(e);process.exitCode=1;});
+}else{
 const http=require('node:http'),cp=require("node:child_process"),path=require("node:path"),os=require("node:os");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"prism-smoke-"));
 let child,opened=false,retry;
@@ -199,3 +214,4 @@ server.listen(0,"127.0.0.1",()=>{
  launch(profile);
  retry=setTimeout(()=>{if(!opened){child?.kill();launch(fs.mkdtempSync(path.join(os.tmpdir(),"prism-retry-")));}},8500);
 });
+}
