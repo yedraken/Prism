@@ -34,6 +34,10 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import androidx.webkit.JavaScriptReplyProxy;
+import java.util.Collections;
 
 import org.json.JSONObject;
 
@@ -63,6 +67,8 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final int PICK_SYNC = 42;
+    private JavaScriptReplyProxy pendingLink;
     private static final int PICK_FILES = 1;
     private static final int SAVE_FILE = 2;
     private static final int MIC_PERMISSION = 3;
@@ -137,6 +143,13 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         web.addJavascriptInterface(new Bridge(), "PrismNative");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "PrismDrive",
+                    Collections.singleton("https://" + APP_HOST), (view, message, origin, main, reply) -> {
+                if (!main || !HOME.equals(view.getUrl())) return;
+                handleDrive(message.getData(), reply);
+            });
+        }
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -223,6 +236,28 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == PICK_SYNC && pendingLink != null) {
+            JavaScriptReplyProxy reply = pendingLink;
+            pendingLink = null;
+            if (result != RESULT_OK || data == null || data.getData() == null) {
+                reply.postMessage("!Selection cancelled.");
+                return;
+            }
+            Uri uri = data.getData();
+            int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+            try {
+                if (!"content".equals(uri.getScheme()) || (data.getFlags() & flags) != flags)
+                    throw new SecurityException();
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                String old = drivePrefs().getString("uri", "");
+                drivePrefs().edit().putString("uri", uri.toString()).apply();
+                if (!old.equals(uri.toString())) releaseDrive(old);
+                reply.postMessage("+linked");
+            } catch (Exception ex) {
+                reply.postMessage("!Choose a file that permits persistent read and write access.");
+            }
+            return;
+        }
         if (request == PICK_FILES && fileCallback != null) {
             ArrayList<Uri> uris = new ArrayList<>();
             if (result == RESULT_OK && data != null) {
@@ -359,6 +394,84 @@ public class MainActivity extends Activity {
     }
 
     /* Everything the page can ask Android to do. */
+    private SharedPreferences drivePrefs() {
+        return getSharedPreferences("prism_link", MODE_PRIVATE);
+    }
+    private void releaseDrive(String old) {
+        if (old.isEmpty()) return;
+        try {
+            getContentResolver().releasePersistableUriPermission(Uri.parse(old),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (Exception ignored) {}
+    }
+    private String readDrive(Uri uri) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+            if (in == null) throw new java.io.IOException();
+            byte[] block = new byte[16384];
+            int count;
+            while ((count = in.read(block)) != -1) {
+                if (buffer.size() + count > MAX_BODY) throw new java.io.IOException();
+                buffer.write(block, 0, count);
+            }
+            return buffer.toString("UTF-8");
+        }
+    }
+    private void handleDrive(String raw, JavaScriptReplyProxy reply) {
+        try {
+            JSONObject msg = new JSONObject(raw);
+            String op = msg.getString("op");
+            String address = drivePrefs().getString("uri", "");
+            if ("status".equals(op)) {
+                reply.postMessage(address.isEmpty() ? "+" : "+linked"); return;
+            }
+            if ("forget".equals(op)) {
+                releaseDrive(address);
+                drivePrefs().edit().clear().apply();
+                reply.postMessage("+"); return;
+            }
+            if ("create".equals(op) || "open".equals(op)) {
+                boolean create = "create".equals(op);
+                Intent intent = new Intent(create ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(create ? "application/json" : "*/*");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if (create) intent.putExtra(Intent.EXTRA_TITLE, "Prism-study.json");
+                pendingLink = reply;
+                startActivityForResult(intent, PICK_SYNC);
+                return;
+            }
+            if (address.isEmpty()) { reply.postMessage("!Link a study file first."); return; }
+            Uri uri = Uri.parse(address);
+            pool.execute(() -> {
+                try {
+                    String current = readDrive(uri);
+                    if ("read".equals(op)) {
+                        runOnUiThread(() -> reply.postMessage("+" + current)); return;
+                    }
+                    if (!"write".equals(op) || !current.equals(msg.getString("before"))) {
+                        runOnUiThread(() -> reply.postMessage("!The file changed. Sync again.")); return;
+                    }
+                    String next = msg.getString("next");
+                    byte[] bytes = next.getBytes(StandardCharsets.UTF_8);
+                    if (bytes.length > MAX_BODY || !"prism-drive-v1".equals(new JSONObject(next).getString("format")))
+                        throw new java.io.IOException();
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new java.io.IOException();
+                        out.write(bytes);
+                    }
+                    runOnUiThread(() -> reply.postMessage("+saved"));
+                } catch (Exception ex) {
+                    runOnUiThread(() -> reply.postMessage("!Cannot access the study file. Check Drive, permissions and the 12 MB limit."));
+                }
+            });
+        } catch (Exception ex) {
+            pendingLink = null;
+            reply.postMessage("!Unable to open the document picker.");
+        }
+    }
+
     private class Bridge {
         /* AI requests are sent from here, so browser rules such as CORS don't apply. The page gets "status" as
            "code|content-type", then "data" text chunks as they arrive, then "done", or "error" with a message. */

@@ -68,3 +68,13 @@ KaTeX 0.16.47 (MIT, license included in src/js/features/guided/katex.js) produce
 Open Library → Browse saved flashcards or use the topic shortcut in a lecture's Flashcards panel. Search fronts, backs, topics and lecture names. Filter by topic and review status. This list includes future and flagged flashcards. Longer reviews and unsaved lecture drafts remain separate.
 
 Edit flashcard displays a live formula preview and keeps the existing review schedule. Future Anki exports use the edited question and answer. Delete flashcard requires confirmation and removes the selected saved card and its schedule, leaving the source lecture intact. Existing external exports are unaffected.
+
+## 4.3.0 Stats and linked Drive files
+
+Open Today → Stats to compare 7, 30 or 90 calendar days. Active time is an interaction-based estimate. Each device records its own daily totals. Completion timestamps and time tracking start with this release. Review logs supply historical card counts. Delayed recall uses Good or Easy grades at least 24 hours after a prior review. Skill outcomes are limited to retained skill histories. One question can assess multiple skills.
+
+Open Settings → Backup & reset → Google Drive. On desktop Chrome or Edge choose Create new file and select a private Google Drive for desktop folder. On the updated Android app choose Link existing file and pick that document in Drive. A provider must allow persistent read and write access. Keep the browser version at the same location and in the same browser profile. Re-link if access expires. No Google developer credentials or API keys are required.
+
+Sync is manual. Sync and wait for Drive to upload before switching devices. Sync the second device before studying. Avoid simultaneous edits, especially within a course. Per-record revisions take priority, then timestamps. A course is one record, so concurrent offline edits to it may not both survive. Deletion records persist for 90 days. Keep only one sync method active. Prism checks for file changes before writing, but cannot detect pending uploads from another device.
+
+The file is plain JSON with a 12 MiB limit. Use a private folder. It contains study data and notes, excluding provider settings, keys and local diagram copies. Before a merge Prism saves a local snapshot available for download in the same panel. Unlink removes this device's connection, leaving the document in Drive. Backups are still separate.

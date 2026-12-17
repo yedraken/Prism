@@ -4,7 +4,7 @@ const studyTools=()=>`<div class="row">${jumpTab("workbench","Sources & lectures
 let courseScreen="resume",courseWorking="",topicDraft="",subjectDraft="";
 function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
- $("todayView").innerHTML=`<div class="spread"><h2>Today</h2>${jumpTab("guided","New topic")}</div>
+ $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
  ${S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:""}
  <div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Guided study"}</span>
  <h2>${u?esc(u.name):c?"Ready for assessment":"What would you like to learn?"}</h2>
@@ -127,7 +127,7 @@ async function guidedAction(el){
  if(step==="next"&&u.passed){
    delete u.repair;u.mark=null;u.feedback="";u.passed=false;u.draft="";u.misses=0;
    if(u.phase<practiceCount(c,u))u.phase++;
-   else{u.phase=0;u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
+   else{u.phase=0;u.completedAt||=Date.now();u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
  }
  if(step==="revisit"){c.at=+index;if(c.lessons[c.at].done){c.lessons[c.at].phase=0;c.lessons[c.at].passed=false;}}
  if(step==="back"){const next=c.lessons.findIndex(x=>!x.done);c.at=next<0?c.lessons.length:next;}

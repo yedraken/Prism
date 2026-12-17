@@ -540,6 +540,35 @@ async function smoke(){
   ok(JSON.stringify(queue())===JSON.stringify(others)&&!S.deck?.includes("future")&&currentUnit()[0].lessons.length===2,"delete only the chosen card");
   S.revMode="flash";S.deck=null;
  }
+ {
+  const at=Date.now();
+  save("prism_revlog",[{id:"r1",at,e:2,g:3},{id:"r2",at,e:4,g:1},{id:"r3",at,e:-1,g:4},{id:"r4",at:at-10*DAY,e:2,g:4}]);
+  save(activityKey,[{id:"local",at,ms:120000}]);
+  const stats=studySummary(7,at);
+  ok(stats.ms===120000&&stats.reviews===3&&stats.delayed===2&&stats.retained===1&&stats.active===1,"stats window and first review exclusion");
+  showTab("today");actions["study-stats"]();
+  ok($("studyStats").textContent.includes("50%"),"retention display");
+  $("studyStats").querySelector('[data-days="30"]').click();
+  ok($("studyStats").textContent.includes("67%"),"month range");
+  actions["stats-close"]();
+  ok($("drivePanel"),"Drive controls");
+  let rejected=false;
+  try{driveData('{"not":"Prism"}');}catch{rejected=true;}
+  ok(rejected,"refuse unrelated files");
+  const remote={format:"prism-drive-v1",packs:[],bodies:[],prism_activity:[{id:"phone",at,ms:60000}],prism_spaced_queue:[{id:"phone-card",kind:"fact",scenario:"What is an inference?",expertKey:"An inference",topic:"Logic"}]};
+  let file=JSON.stringify(remote),writes=0;
+  const handle={requestPermission:async()=>"granted",getFile:async()=>({size:file.length,text:async()=>file}),createWritable:async()=>({write:async x=>{file=x;writes++},close:async()=>{}})};
+  fileHandle=handle;driveLinked=true;
+  const oldAsk=ask;ask=async()=>true;
+  try{
+   await mergeLinked();
+   ok(writes===1&&queue().some(x=>x.id==="phone-card")&&JSON.parse(file).prism_guided_v3.length&&studySummary(7).ms===180000,"two-way merge across devices");
+   ok(!file.includes('"prism_ai"')&&!!(await kv.get("drive-previous")),"snapshot and no settings");
+   await mergeLinked();ok(queue().filter(x=>x.id==="phone-card").length===1,"sync idempotent");
+   let conflict=false;try{await writeLinked("outdated",file);}catch{conflict=true;}
+   ok(conflict&&writes===2,"do not overwrite a changed file");
+  }finally{ask=oldAsk;fileHandle=null;driveLinked=false;}
+ }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');
