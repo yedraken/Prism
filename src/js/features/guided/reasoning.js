@@ -17,7 +17,7 @@ function modelVerdict(bits,reverse){
  const premise=bits[reverse?1:0],conclusion=bits[reverse?0:1];
  return `Universal: ${universal}. Singular premise: ${premise}. Conclusion: ${conclusion}. ${universal&&premise&&!conclusion?"Countermodel found.":!universal||!premise?"At least one premise fails.":"The conclusion holds."}`;
 }
-$("guidedView").addEventListener("change",e=>{
+document.addEventListener("change",e=>{
  const box=e.target.closest("[data-countermodel]");if(!box)return;
  box.querySelector("output").textContent=modelVerdict([...box.querySelectorAll("input")].map(x=>x.checked),box.querySelector("select").selectedIndex===1);
 });

@@ -14,7 +14,7 @@ document.addEventListener("change",e=>{
 actions["trial-restore"]=()=>{if(!trialBusy){trialReport=load(trialKey,null);trialStatus="Saved test";refreshTrial();}};
 actions["trial-resume"]=()=>runTeachingTrial(false,load(trialKey,null));
 async function runTeachingTrial(full=false,last=null){
- if(trialBusy||comparisonBusy||courseWorking||(!last&&!full&&!trialSelection.length))return;
+ if(trialBusy||comparisonBusy||prepJob||courseWorking||(!last&&!full&&!trialSelection.length))return;
  const provider=S.ai.active,model=S.ai.p?.[provider]?.model;
  if(last&&(last.provider!==provider||last.model!==model||last.version!==APP_VERSION))return toast("Resume with the original provider, model and Prism version.",true);
  full=last?.full??full;

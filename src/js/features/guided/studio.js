@@ -29,9 +29,19 @@ function readOptions(){
 function generationEstimate(c){
  const calls=c.mode==="fast"?2:3,log=load("prism_calls",[]).filter(x=>x.ms>0&&x.inTok&&x.outTok).slice(0,30);
  const mean=fn=>log.reduce((a,x)=>a+fn(x),0)/log.length;
- const seconds=log.length?Math.ceil(mean(x=>x.ms)*2/1000):0;
+ const history=c.lessons.map(u=>u.body?.timing).filter(t=>t&&t.mode===(c.mode||"balanced")&&t.provider===S.ai.active&&t.ready>0&&!t.background).slice(-9).sort((a,b)=>a.ready-b.ready);
+ const median=history[Math.floor(history.length/2)];
+ const seconds=median?Math.ceil(median.ready/1000):0;
  const price=log.length&&c.rate?mean(x=>x.inTok+x.outTok)*calls*c.rate/1e6:0;
- return `<small>${generationModes[c.mode]||"Balanced"} · ${calls} calls per lecture before retries${seconds?" · roughly "+seconds+" s from recent requests":""}${price?" · estimated cost "+price.toFixed(4)+" at your rate":""}</small>`;
+ return `<small>${generationModes[c.mode]||"Balanced"} · ${calls} calls per lecture before retries${seconds?" · "+seconds+" s typical wait ("+history.length+" recent lectures in this mode)":""}${price?" · estimated cost "+price.toFixed(4)+" at your rate":""}</small>`;
+}
+function courseSpeed(c){
+ if(prepJob?.course===c.id)return "<small>Preparation in progress · speed settings available after it finishes.</small>";
+ return `<details class="item"><summary>Generation speed · ${generationModes[c.mode]||"Balanced"}</summary>
+ <div class="stack"><p>Choose how Prism writes future lectures in this course. Saved lectures and scores stay as they are.</p>
+ <div class="row">${Object.entries(generationModes).map(([id,label])=>courseButton("speed",label,id===(c.mode||"balanced"),id)).join("")}</div>
+ <small>Fast uses a brief lecture and local questions. DeepSeek skips extra thinking for writing. Balanced prepares written checks alongside review. Academic gives research more time and uses the stronger model. All three include review.</small>
+ ${generationEstimate(c)}</div></details>`;
 }
 function draftStream(button){
  let last=0;
@@ -57,41 +67,57 @@ async function readingCache(c,u,force){
  return refs;
 }
 let prepJob=null;
+function prepActive(c,u){
+ return !!(prepJob?.course===c?.id&&prepJob?.pending.has(u?.skills?.[0]?.id));
+}
+function updatePrep(){
+ const panel=$("aheadPanel");
+ if(!panel||S.tab!=="guided")return;
+ const [active,current]=currentUnit();
+ if(current?.body)panel.outerHTML=prepareControls(active,current);
+}
 function prepareControls(c,u){
  if(u.phase||u.body.blocked)return "";
- const next=c.lessons[c.at+1],active=prepJob?.course===c.id;
- return `<details id="aheadPanel" class="item" ${active?"open":""}><summary>Prepare while I read</summary>
- <p class="small">Starts only when you choose. Keep Prism open. Preparing the next lecture uses your course settings and skips its starting check.</p>
- <div class="row">${prepJob?"Preparation in progress…":`${u.body.tasks.length?"Practice ready":'<button class="btn" data-act="prepare-ahead" data-kind="tasks">Prepare practice · 3–6 calls</button>'}
- ${next&&!next.body&&!next.entry?`<button class="btn" data-act="prepare-ahead" data-kind="next">Prepare next lecture · ${c.mode==="fast"?2:3} calls</button>`:""}`}</div></details>`;
+ const next=c.lessons[c.at+1],active=prepJob?.course===c.id,canNext=next&&!next.body&&!next.entry&&next.skills?.length;
+ return `<details id="aheadPanel" class="item" ${active||$("aheadPanel")?.open?"open":""}><summary>Prepare while I read</summary>
+ ${canNext?courseSpeed(c):""}<p class="small">Starts only when you choose. Keep Prism open. Preparing the next lecture uses your course settings and skips its starting check.</p>
+ <div class="row">${prepJob?esc("Preparing "+[...prepJob.pending.values()].join(" and ")+"…"):`${u.body.tasks.length?"Practice ready":'<button class="btn" data-act="prepare-ahead" data-kind="tasks">Prepare practice · 3–6 calls</button>'}
+ ${canNext&&!u.body.tasks.length?`<button class="btn primary" data-act="prepare-ahead" data-kind="both">Prepare both in parallel · ${c.mode==="fast"?"5–8":"6–9"} calls</button>`:""}
+ ${canNext?`<button class="btn" data-act="prepare-ahead" data-kind="next">Prepare next lecture · ${c.mode==="fast"?2:3} calls</button>`:""}`}</div></details>`;
 }
 actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
- if(courseWorking||prepJob)return;
- const [c,here]=currentUnit(),practice=el.dataset.kind==="tasks",i=c.at+(practice?0:1),u=c.lessons[i];
- if(!u||!here?.body||here.body.blocked||here.phase||(practice?u.body.tasks.length:u.body||u.entry))return;
- const id=u.skills[0].id,base=JSON.stringify(u),stamp=u.body?.why;
- const job=prepJob={course:c.id,practice,id};
+ if(courseWorking||prepJob||trialBusy||comparisonBusy)return;
+ const [course,here]=currentUnit(),kind=el.dataset.kind,next=course?.lessons[course.at+1];
+ if(!here?.body||here.body.blocked||here.phase)return;
+ const work=[];
+ if(["tasks","both"].includes(kind)&&!here.body.tasks.length)work.push([course.at,"practice"]);
+ if(["next","both"].includes(kind)&&next&&!next.body&&!next.entry)work.push([course.at+1,"next lecture"]);
+ if(!work.length)return;
+ const job=prepJob={course:course.id,pending:new Map(work.map(([i,label])=>[course.lessons[i].skills[0].id,label]))};
+ updatePrep();
  try{
-  if(practice)await preparePractice(c,u,{},true);
-  else{u.basis="Prepared ahead · course settings";await teachCourse(c,u,{},null,true);}
-  const list=savedCourses().map(mapSkills),now=list.find(x=>x.id===c.id),target=now?.lessons[i];
-  if(!target||target.skills?.[0]?.id!==id||target.name!==u.name||courseWorking)return toast("Your course changed. Preparation discarded.");
-  if(practice){
-   if(target.phase||target.body?.why!==stamp||target.body.tasks.length)return;
-   target.body.tasks=u.body.tasks;target.mixed=u.mixed;
-  }else{
-   if(JSON.stringify(target)!==base)return toast("The next lecture changed. Your edits were kept.");
-   Object.assign(target,u);
-  }
-  now.rev=(now.rev||0)+1;now.edited=Date.now();
-  if(!save(courseKey,list))throw Error("Unable to save prepared material.");
-  toast(practice?"Practice ready":"Next lecture saved");
- }finally{
-  if(prepJob===job)prepJob=null;
-  const panel=$("aheadPanel");
-  if(panel&&S.tab==="guided"){
-   const [active,current]=currentUnit();
-   if(current?.body)panel.outerHTML=prepareControls(active,current);
-  }
- }
+  const results=await Promise.allSettled(work.map(async([i,label])=>{
+   const c=JSON.parse(JSON.stringify(course)),u=c.lessons[i],id=u.skills[0].id;
+   const base=JSON.stringify(u),stamp=u.body?.why,generation=u.body?.generation;
+   try{
+    const practice=label==="practice";
+    if(practice)await preparePractice(c,u,{},true);
+    else{c.at=i;u.basis="Prepared ahead · course settings";await teachCourse(c,u,{},null,true);}
+    while(courseWorking)await new Promise(resolve=>setTimeout(resolve,120));
+    const list=savedCourses().map(mapSkills),now=list.find(x=>x.id===c.id),target=now?.lessons[i];
+    if(!target||target.skills?.[0]?.id!==id||target.name!==u.name)throw Error("Course changed. Preparation discarded.");
+    if(practice){
+     if(target.phase||target.body?.generation!==generation||target.body?.why!==stamp||target.body.tasks.length)return;
+     target.body.tasks=u.body.tasks;target.mixed=u.mixed;
+    }else{
+     if(JSON.stringify(target)!==base)throw Error("Next lecture changed. Your edits were kept.");
+     Object.assign(target,u);
+    }
+    now.rev=(now.rev||0)+1;now.edited=Date.now();
+    if(!save(courseKey,list))throw Error("Unable to save prepared material.");
+    return practice?"Practice ready":u.body.blocked?"Next draft needs review":"Next lecture ready";
+   }finally{job.pending.delete(id);if(job.pending.size)updatePrep();}
+  }));
+  toast(results.map((x,i)=>x.status==="fulfilled"?x.value:"Could not prepare "+work[i][1]+" · "+x.reason.message).filter(Boolean).join(" · "),results.some(x=>x.status==="rejected"));
+ }finally{if(prepJob===job)prepJob=null;updatePrep();}
 });

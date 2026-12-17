@@ -146,3 +146,20 @@ actions["study-gap"]=el=>{
  c.at=+el.dataset.at;const u=c.lessons[c.at];if(!u?.body)return;
  u.viewMode="review";rememberCourse(c);courseScreen="resume";showTab("guided");
 };
+
+function prerequisiteCheck(c,u){
+ if(!u.body||u.body.blocked)return "";
+ const weak=prerequisites(c,u).filter(s=>s.gap&&!s.gap.resolved||s.history?.length&&skillScore(s)<3);
+ if(!weak.length)return "";
+ const skill=weak.sort((a,b)=>(skillScore(a)??3)-(skillScore(b)??3))[0];
+ const prior=c.lessons.find(x=>x.skills.includes(skill));
+ if(!prior?.body||prior.body.blocked||prior.body.acknowledgedAt)return "";
+ const section=prior.body.sections?.find(s=>mappedSkills(prior,s.check).includes(skill));
+ const t=section?.check||prior.body.tasks?.find(x=>!x.origin&&mappedSkills(prior,x).includes(skill)&&prior.done);
+ const hint=skill.lastRepair?.example||section?.micro?.idea||skill.criterion;
+ return `<details class="item"><summary>Before this lecture · ${esc(skill.name)} · ${skillLabel(skill)}</summary>
+ <div class="stack"><small>From ${esc(prior.name)} · ${weak.length} prerequisite${weak.length===1?"":"s"} to revisit</small>
+ ${t&&!t.options?`<strong>${esc(t.question)}</strong><label class="field">Recall from memory<textarea rows="2" maxlength="1500"></textarea></label>
+ <details><summary>Compare your reasoning</summary>${lessonText(t.answer)}${t.reason?lessonText(t.reason):""}</details>`:""}
+ ${lessonText(hint)}<small>Warm-up only. This does not change your assessment score.</small></div></details>`;
+}

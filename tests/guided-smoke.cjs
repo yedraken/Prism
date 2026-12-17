@@ -353,9 +353,14 @@ async function smoke(){
  const slider=$("guidedView").querySelector("[data-lab]");slider.value="3";slider.dispatchEvent(new Event("input",{bubbles:true}));
  ok($("guidedView").querySelector("[data-illustration]").textContent.includes("Slope 6"),"slider redraw");
  for(const field of $("guidedView").querySelectorAll("[data-quiz] textarea"))field.value="Reason";
- ai=async()=>({marks:[{i:0,pass:true,feedback:"Good"},{i:1,pass:false,feedback:"Check assumption",error:"assumption"}]});
+ ai=async()=>({marks:[{i:0,pass:true,feedback:"Good"},{i:1,pass:false,feedback:"Check assumption",error:"assumption",retry:{example:"Consider another case.",question:"Which condition changed?",answer:"The prior."}}]});
  await actions["batch-grade"]($("guidedView").querySelector('[data-act="batch-grade"]'));
  ok(currentUnit()[1].responses[0].pass&&!currentUnit()[1].responses[1].pass,"batch marks");
+ const retryField=$("guidedView").querySelector("[data-retry-answer]");
+ ok(retryField,"fresh example in batch mark");retryField.value="Prior changed";
+ const doRetry=op=>actions["section-retry"]($("guidedView").querySelector('[data-act="section-retry"][data-op="'+op+'"]'));
+ doRetry("compare");doRetry("pass");
+ ok(currentUnit()[1].responses[1].retry.pass&&!currentUnit()[1].responses[1].pass,"supported recovery keeps miss");
  ai=mock;
  await actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="tasks"]'));
  ok(currentUnit()[1].body.tasks.length===2&&!currentUnit()[1].phase,"background practice cached");
@@ -419,6 +424,56 @@ async function smoke(){
   await teachCourse(fresh,lesson,{});
   ok(batches===2&&lesson.body.sections[0].check.quote==="Revised explanation of probability.","one targeted repair after correction");
   ai=mock;
+ }
+ {
+  const parallel=structuredClone(sim);
+  parallel.id="parallel";parallel.lessons[0].body.tasks=[];delete parallel.lessons[1].body;
+  save(courseKey,[parallel]);save("prism_spaced_queue",[]);showTab("guided");
+  const speed=mode=>guidedAction($("guidedView").querySelector('[data-step="speed"][data-index="'+mode+'"]'));
+  await speed("fast");ok(currentUnit()[0].mode==="fast"&&currentUnit()[1].body.title===unit0.body.title,"course speed preserves saved work");
+  await speed("balanced");
+  let release,writing=false;
+  ai=async p=>{
+   if(p.startsWith("Set practice"))await new Promise(done=>{release=done;});
+   if(p.startsWith("House style"))writing=true;
+   return mock(p);
+  };
+  const job=actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="both"]'));
+  await new Promise(r=>setTimeout(r,60));
+  ok(writing&&release,"writer starts during practice generation");release();await job;
+  const [ready,here]=currentUnit();
+  ok(here.body.tasks.length===2&&ready.lessons[1].body.reviewed&&ready.at===0,"parallel preparation merged");
+  const previous=ready.lessons[0].skills[0];
+  previous.gap={code:"concept",note:"Earlier confusion"};
+  ready.lessons[1].requires=[previous.id];
+  ok(prerequisiteCheck(ready,ready.lessons[1]).includes("Compare your reasoning"),"prepared lecture uses current prerequisite evidence");
+  delete previous.gap;
+  save(courseKey,[parallel]);showTab("guided");
+  ai=async p=>{if(p.startsWith("Set practice"))throw Error("Practice unavailable");return mock(p);};
+  await actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="both"]'));
+  ok(currentUnit()[0].lessons[1].body?.reviewed&&!currentUnit()[1].body.tasks.length&&!prepJob,"keep independent successes");
+  ai=()=>{throw Error("Unexpected paid action");};
+  delete ready.lessons[1].body;
+  rememberCourse(ready);showTab("today");
+  const select=op=>actions["focus-step"]($("todayView").querySelector('[data-op="'+op+'"]'));
+  select("5");
+  ok(load(focusKey,null).keys.length===2,"five minute plan");
+  $("focusReply").value="sample answer";$("focusReply").dispatchEvent(new Event("input",{bubbles:true}));
+  renderToday();ok($("focusReply").value==="sample answer","restore focus draft");
+  select("show");select("miss");
+  ok(queue().length===1&&load(focusKey,null).again.length===1,"miss creates later review and retest");
+  for(let n=0;n<2;n++){$("focusReply").value="reason";select("show");select("pass");}
+  const result=load(focusKey,null);
+  ok(!result.keys.length&&result.count===2&&result.right===1&&result.recovered===1,"distinct first and supported attempts");
+  select("exit");const due=queue();due[0].dueAt=Date.now()-DAY;save("prism_spaced_queue",due);
+  renderToday();select("5");
+  ok(load(focusKey,null).keys[0].startsWith("due:"),"overdue first");
+  $("focusReply").value="retrieved";select("show");select("pass");
+  ok(queue()[0].dueAt>Date.now(),"spaced scheduler advanced");
+  select("exit");
+  select("5");save(courseKey,[]);renderToday();
+  ok(!$("focusReply")&&$("todayView").textContent.includes("no longer due"),"deleted lesson removed from active session");
+  select("exit");ai=mock;
  }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }

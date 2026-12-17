@@ -156,7 +156,7 @@ async function teachCourse(c,u,button,trace=null,background=false){
  button.textContent="Finding readings…";
  const videos=lessonVideos(c,u).catch(()=>[]);
  const refs=compactSources(await readingCache(c,u,!!trace||!!u.body),c.mode);
- const timing={search:elapsed(meter)-started};
+ const timing={mode:c.mode||"balanced",provider:S.ai.active,background:background||!!trace,search:elapsed(meter)-started};
  const preview=p.interactive?draftStream(button):null;
  button.textContent="Writing the lecture…";
  const draft=await timedCall(meter,"Lecture")(newLecturePrompt(c,u,refs)+(u.body?.blocked?"\nAddress these review concerns from an earlier draft: "+JSON.stringify(u.body.issues):""),{fresh:!!trace||!!u.body,job:academic?"strong":fast&&S.ai.active==="deepseek"?"quick":"lecture",strong:c.mode==="academic",background,noRetry:background,onText:preview?text=>{if(timing.first==null&&liveFields(text,"overview")[0]?.length>=20)timing.first=elapsed(meter)-started;preview(text);}:undefined});

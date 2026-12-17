@@ -11,7 +11,7 @@ function guidedHome(){
  <p>${u?esc(u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
  
- ${recommendedStudy(c)}${longTermPlan()}
+ ${focusView()}${recommendedStudy(c)}${longTermPlan()}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
  ${S.lecture?`<div class="item">${jumpTab("workbench","Return to your study workspace")} · ${esc(S.lecture.topic)}</div>`:""}
  ${trialHtml()}${comparisonPanel()}${studyTools()}<details><summary>More study tools</summary><div id="moreToday" class="stack"></div></details>`;
@@ -37,10 +37,10 @@ function courseOutline(c){
 }
 function courseLesson(c,u){
  const b=u.body;
- if(!b)return generationEstimate(c)+adaptationPanel(c,u)+entryPanel(c,u);
+ if(!b)return courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return explanation+prepareControls(c,u)+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
@@ -66,6 +66,15 @@ async function guidedAction(el){
  if(step==="new"){courseScreen="new";showTab("guided");return;}
  if(step==="resume"){open();return;}
  if(step==="open")c=list.find(x=>x.id===index);
+ if(step==="speed"){
+  if(!Object.hasOwn(generationModes,index)||prepJob?.course===c.id)return;
+  c.mode=index;rememberCourse(c);
+  const area=el.closest("details");
+  if(area)area.outerHTML=courseSpeed(c).replace("<details ","<details open ");
+  if(!u?.body)guidedRender();
+  toast(generationModes[index]+" selected for future lectures.");
+  return;
+ }
  if(step==="plan"||step==="single"){ 
    const title=topicDraft=$("courseTopic").value.trim();subjectDraft=$("courseSubject").value;
    if(!title)return $("courseTopic").focus();
@@ -107,7 +116,7 @@ async function guidedAction(el){
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
- if(step==="try"){if(prepJob?.practice&&prepJob.id===u.skills[0]?.id)return toast("Practice is already being prepared.");if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
+ if(step==="try"){if(prepActive(c,u))return toast("Practice is already being prepared.");if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();
@@ -134,7 +143,7 @@ async function guidedAction(el){
 actions.guided=el=>{
  const {step}=el.dataset;
  if(courseWorking)return;
- if(prepJob&&["write","entry-skip","diagnose","combine","bridge","undo-plan","rewrite"].includes(step)&&currentUnit()[1]?.skills[0]?.id===prepJob.id)return toast("Preparation is in progress.");
+ if(prepJob&&["write","entry-skip","diagnose","combine","bridge","undo-plan","rewrite"].includes(step)&&prepActive(...currentUnit()))return toast("Preparation is in progress.");
  if(step==="check"&&!$("courseAnswer").value.trim())return $("courseAnswer").focus();
  if(["plan","single"].includes(step)&&!$("courseTopic").value.trim())return $("courseTopic").focus();
  const pending=guidedAction(el);
