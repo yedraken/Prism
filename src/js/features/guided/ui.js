@@ -33,20 +33,20 @@ function courseSetup(){
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
 }
 function courseLesson(c,u){
  const b=u.body;
  if(!b)return entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Replace flagged draft",true):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
- <div class="item stack"><span class="eyebrow">${phase} of ${count} · ${phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>
+ <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>
  ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
  ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p></div>`:""}
- ${u.passed?courseButton("next",phase<count?"Next question":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
+ ${u.passed?courseButton("next",phase<count?"Next question":c.at+1<c.lessons.length?"Finish lecture "+(c.at+1)+" · continue":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
 }
 function guidedRender(){
  const box=$("guidedView"),c=courses()[0],u=c?.lessons[c.at];
@@ -84,20 +84,29 @@ async function guidedAction(el){
    });
   }else u.basis="Check skipped · "+(c.basis||"course settings");
  }
+ if(step==="repair-compare"){
+  const reply=$("repairReply")?.value.trim();if(!reply)return $("repairReply")?.focus();
+  u.repair.reply=reply;
+ }
  if(step==="repair")repairAnswer(c,u,+index); 
  if(step==="recover"){
   c.at=+index;u=c.lessons[c.at];u.viewMode="review";
  }
  if(step==="mode")u.viewMode=index;
- if(step==="quiz")await upgradeQuiz(u);
+ if(step==="quiz")await upgradeQuiz(u,c);
  if(step==="write"||step==="entry-skip")await teachCourse(c,u,el);
+ if(step==="acknowledge"&&u.body?.blocked){
+   u.body.acknowledgedAt=Date.now();u.body.blocked=false;
+   u.body.issues=(u.body.issues||[]).filter(x=>!x.startsWith("Corrections could not be verified. Replace this draft"));
+   if(!u.body.issues.length)u.body.issues=["Earlier review was inconclusive."];
+ }
  if(step==="rewrite"&&u.body?.blocked){
    const copy={...u,dialogue:[]},next={...c,lessons:c.lessons.map(x=>x===u?copy:x)};
    await teachCourse(next,copy,el);
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
- if(step==="try"){if(u.body.blocked)throw Error("Replace the flagged draft before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
+ if(step==="try"){if(u.body.blocked)throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();
@@ -115,11 +124,11 @@ async function guidedAction(el){
  if(step==="paper"){
    if(S.exam&&!S.exam.result){showTab("exam");return;}
    const due=new Set(queue().filter(v=>v.courseId===c.id&&v.dueAt<=Date.now()).flatMap(v=>v.skillIds||[]));
-   const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
+   const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),review:assessmentContext(x),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
    return setPaper(el,sel,30,c.id,c.level);
  }
  rememberCourse(c);open();
- if(step==="repair")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
+ if(step==="repair"||step==="repair-compare")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
 }
 actions.guided=el=>{
  const {step}=el.dataset;

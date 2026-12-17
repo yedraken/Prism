@@ -13,9 +13,11 @@ function recordAttempt(c,u,r){
  reviewMiss(c,u,t,affected);
  if(!hasText(repair?.gap)||!hasText(repair.example)||!Array.isArray(repair.checks)||repair.checks.length!==2)return;
  const questions=new Set([norm(t.question)]);
- for(const q of repair.checks){
-  if(!hasText(q?.question)||questions.has(norm(q.question))||!Array.isArray(q.options)||q.options.length!==3||
-   !q.options.every(hasText)||new Set(q.options.map(norm)).size!==3||![0,1,2].includes(q.correct)||!hasText(q.why))return;
+ for(const [i,q] of repair.checks.entries()){
+  if(!hasText(q?.question)||questions.has(norm(q.question))||!hasText(q.why))return;
+  if(i===1&&hasText(q.answer))delete q.options;
+  else if(!Array.isArray(q.options)||q.options.length!==3||!q.options.every(hasText)||
+   new Set(q.options.map(norm)).size!==3||![0,1,2].includes(q.correct))return;
   questions.add(norm(q.question));
  }
  u.repair={...repair,ids:affected.map(s=>s.id),at:0};
@@ -23,16 +25,16 @@ function recordAttempt(c,u,r){
 function repairAnswer(c,u,index){
  const a=u.repair,q=a?.checks[a.at];
  if(!q||![0,1,2].includes(index))return;
- const pass=index===q.correct,skills=u.skills.filter(s=>a.ids.includes(s.id));
- evidence(skills,a.at===1&&!a.retry?"transfer":"supported",pass,a.gap);
+ const pass=q.options?index===q.correct:index===1,skills=u.skills.filter(s=>a.ids.includes(s.id));
+ evidence(skills,q.options?"supported":"self",pass,a.gap);
  a.feedback=(pass?"Correct. ":"Try again. ")+q.why;
  if(pass){
   if(a.at===1){
    for(const s of skills)s.lastRepair={gap:a.gap,at:Date.now(),example:a.example};
-   reviewMiss(c,u,{question:q.question,answer:q.options[q.correct],reason:q.why},skills);
+   reviewMiss(c,u,{question:q.question,answer:q.options?q.options[q.correct]:q.answer,reason:q.why},skills);
   }
   a.at++;a.retry=false;
- }else a.retry=true;
+ }else{a.retry=true;delete a.reply;}
 }
 function repairPanel(u){
  const a=u.repair;if(!a||u.passed)return "";
@@ -41,5 +43,6 @@ function repairPanel(u){
  <strong>${esc(a.gap)}</strong>${lessonText(a.example)}
  ${f&&q?`<details><summary>Explore the model</summary>${figureHtml(f)}</details>`:""}
  ${a.feedback?`<p role="status">${esc(a.feedback)}</p>`:""}
- ${q?`<p>${esc(q.question)}</p>${q.options.map((o,i)=>courseButton("repair",o,false,i)).join("")}`:"<p>Review scheduled. Now try the original on your own.</p>"}</aside>`;
+ ${q?`<p>${esc(q.question)}</p>${q.options?q.options.map((o,i)=>courseButton("repair",o,false,i)).join(""):`<label class="field">Explain your reasoning<textarea id="repairReply" rows="2" maxlength="1500">${esc(a.reply||"")}</textarea></label>
+ ${a.reply?`${lessonText(q.answer)}<p>${esc(q.why)}</p>${courseButton("repair","My reasoning matches",false,1)}${courseButton("repair","Try the example again",false,0)}`:courseButton("repair-compare","Compare for free")}`}`:"<p>Review scheduled. Now try the original on your own.</p>"}</aside>`;
 }

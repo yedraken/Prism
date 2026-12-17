@@ -87,7 +87,7 @@ async function smoke(){
     if(!p.includes("Work in this order:"))ok(p.includes("two or three everyday sentences")&&p.includes("Move into depth in the first section")&&p.includes("full intellectual substance"),"accessible opening with depth");
     return draft;
    }
-   if(p.startsWith("Write one short multiple-choice"))return {items:[{number:1,question:"What changes?",options:["Probability","Sample size","Temperature"],correct:0,why:"The probability changes.",insight:"Evidence updates probability.",quote,skill:1}]};
+   if(p.startsWith("Write one constructed-response"))return {items:[{number:1,question:"What changes?",answer:"Probability",criteria:["Update the prior","Justify with likelihood"],why:"The probability changes.",insight:"Evidence updates probability.",quote,skill:1}]};
    if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram,checks:[{question:'What changes?',answer:'The probability.',skill:1}]};
    if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(60),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
    if(p.startsWith("Solve these questions"))return {solutions:Array.from({length:tempoDefaults().questions},()=>({answer:"solution",problem:""}))};
@@ -109,13 +109,13 @@ async function smoke(){
  const batch=reviewAndQuiz(readLecture(draft,[]),[],x,c.pace);
  ok(pending.length===2,"quiz and review start together");pending.reverse().forEach(f=>f());await batch;
  const invalid=readLecture(draft,[]);
- ai=async p=>p.startsWith("Write one short multiple-choice")?{items:[{...(await mock(p)).items[0],quote:"a sentence not in this section"}]}:{issues:[],blocking:false};
+ ai=async p=>p.startsWith("Write one constructed-response")?{items:[{...(await mock(p)).items[0],quote:"a sentence not in this section"}]}:{issues:[],blocking:false};
  await reviewAndQuiz(invalid,[],x,c.pace);
  ok(!invalid.sections[0].check&&invalid.reviewed,"reject ungrounded quiz without losing lecture");
  ai=mock;
  const older={...x,body:invalid,phase:0};
- await upgradeQuiz(older);
- ok(older.body.sections[0].check?.options?.length===3&&older.viewMode==="review","add questions to a saved lecture");
+ await upgradeQuiz(older,c);
+ ok(older.body.sections[0].check?.criteria?.length===2&&older.viewMode==="review","add questions to a saved lecture");
  const findCheck=selector=>$("guidedView").querySelector(selector);
  ok(findCheck('[data-quiz="0"]')&&!findCheck('[data-quiz="0"] [role="status"]'),"inline test with hidden answer");
  const beforeNotes=vault().length;
@@ -130,13 +130,20 @@ async function smoke(){
  ok(S.tab==="queue"&&$("queueList").textContent.includes("Prior"),"saved term visible in flashcards");
  showTab("guided");
  const beforeCards=queue().length;
- findCheck('[data-choice="1"]').click();
- ok(findCheck('[data-quiz] [role="status"]').textContent.includes("Not quite")&&queue().length===beforeCards+1,"mistake scheduled");
+ ok(!findCheck('[data-choice="1"]')&&findCheck('[data-quiz] textarea'),"maths requires written reasoning");
+ findCheck('[data-quiz] textarea').value="Only sample size changes.";
+ ai=async()=>({pass:false,feedback:"Use the likelihood."});
+ await actions["grade-section"](findCheck('[data-act="grade-section"]'));
+ ai=mock;
+ ok(findCheck('[data-quiz] [role="status"]').textContent.includes("Needs work")&&queue().length===beforeCards+1,"mistake scheduled");
  findCheck('[data-act="keep-card"]').click();ok(queue().length===beforeCards+1,"no duplicate miss");
  findCheck('[data-act="open-saved-card"][data-section]').click();
  ok(S.tab==="queue"&&$("queueList").textContent.includes("What changes?"),"linked to scheduled question");
  showTab("guided");
- findCheck('[data-choice="5"]').click();findCheck('[data-choice="0"]').click();
+ findCheck('[data-choice="5"]').click();findCheck('[data-quiz] textarea').value="Update the prior using the likelihood.";
+ ai=async()=>({pass:true,feedback:"Reasoning is sound."});
+ await actions["grade-section"](findCheck('[data-act="grade-section"]'));
+ ai=mock;
  ok(findCheck('[data-quiz] [role="status"]').textContent.includes("Correct")&&currentUnit()[1].skills[0].history.length===1,"retry without score inflation");
  await step("mode","scroll");ok(findCheck("#cardStream [data-quiz]"),"scroll includes quiz");
  await step("mode","review");ok(findCheck("[data-quiz] [role=status]"),"saved result across modes");
@@ -214,17 +221,20 @@ async function smoke(){
   const next=courses()[0];ok(paceFor(next,next.lessons[1]).adjusted==="Faster progression","accelerate");
   next.lessons[0].attempts+=2;ok(paceFor(next,next.lessons[1]).adjusted==="Extra support","support");
  }
- // A nonblocking issue still requires a precise fix and an independent second review.
+ // Inline correction does not incur another AI call or block practice.
  const trial=courses()[0],lesson=trial.lessons[0],copy=structuredClone(lesson.body);
  const before=copy.sections[0].text;
  let reviews=0;
- ai=async p=>p.startsWith("Write one short multiple-choice")?{items:[]}:p.startsWith("Correct only")?{edits:[{section:0,original:copy.overview,replacement:"A clearer opening."}]}:
-   {issues:++reviews===1?["Resolve opening"]:[],blocking:false};
+ ai=async p=>{reviews++;return p.startsWith("Write one constructed-response")?{items:[]}:
+   {issues:["Resolve opening"],blocking:false,edits:[{section:0,original:copy.overview,replacement:"A clearer opening."}]};};
  await editLecture(copy,[],lesson,trial.pace);
- ok(!copy.blocked&&reviews===2&&copy.overview==="A clearer opening."&&copy.sections[0].text===before,"selective repair");
- ai=async()=>({issues:["Bad sign"],blocking:false,edits:[{section:1,original:"absent",replacement:"changed"}]});
+ ok(!copy.blocked&&reviews===2&&copy.overview==="A clearer opening."&&copy.sections[0].text===before,"one pair for selective repair");
+ ai=async()=>({issues:["Shorten aside"],blocking:false,edits:[{section:1,original:"absent",replacement:"changed"}]});
  await editLecture(copy,[],lesson,trial.pace);
- ok(copy.blocked&&copy.sections[0].text===before,"unmatched edit blocked");
+ ok(!copy.blocked&&copy.sections[0].text===before,"unmatched advisory edit stays available");
+ const stalls={overview:"Stalls sold out.",sections:[{text:"Sellers raise the price. Delete this aside."}]};
+ const fixed=applyCorrections(stalls,[{section:1,original:"Sellers raise the price.",replacement:"The shortage bids up the price."},{section:1,original:" Delete this aside.",replacement:""},{section:0,original:"absent",replacement:"bad"}]);
+ ok(fixed.corrections===2&&fixed.sections[0].text==="The shortage bids up the price.","partial edit and deletion");
  const market={...copy,title:"Demand and supply shifts",why:"Demand shifts raise price. A price ceiling is an exception."};
  ai=async()=>({issues:[],blocking:false,diagram:{kind:"ceiling"}});
  await reviewLecture(market,[],{name:"Supply and demand",goal:"Compare shifts"},{visual:"auto"});
@@ -239,10 +249,12 @@ async function smoke(){
  const learner=structuredClone(trial);learner.at=0;
  const first=learner.lessons[0];first.phase=1;first.done=false;first.passed=false;
  const question=n=>({question:"Fresh "+n,options:["A","B","C"],correct:0,why:"A follows."});
- recordAttempt(learner,first,{pass:false,feedback:"Miss",failed:[1],repair:{gap:"Reversed the condition",example:"Test a smaller group.",checks:[question(1),question(2)]}});
+ recordAttempt(learner,first,{pass:false,feedback:"Miss",failed:[1],repair:{gap:"Reversed the condition",example:"Test a smaller group.",checks:[question(1),{question:'Explain a different case',answer:'Apply the condition.',why:'New evidence changes the estimate.'}]}});
  ok(first.repair&&first.skills[0].errors&&!first.skills[1].errors,"target missed skill");
  repairAnswer(learner,first,1);ok(first.repair.at===0,"wrong answer stays");
- repairAnswer(learner,first,0);repairAnswer(learner,first,0);
+ repairAnswer(learner,first,0);
+ ok(repairPanel(first).includes("repairReply"),"written transfer follow-up");
+ first.repair.reply="Apply the condition.";repairAnswer(learner,first,1);
  ok(first.skills[0].lastRepair&&!first.passed,"transfer then independent retry");
  first.phase=0;rememberCourse(learner);showTab("guided");
  const card=queue().find(q=>q.skillIds?.includes(first.skills[0].id));
@@ -259,6 +271,40 @@ async function smoke(){
  await removeTest(singleControl,false);ok(currentUnit()[1].body.title==="Probability","cancel keeps generated lecture");
  await removeTest(singleControl,true);ok(!courses().some(c=>c.id==="one-lecture"),"remove one-off lecture");
  const oldCount=courses().length;showTab("vault");await removeTest('#courseLibrary [data-act="remove-guided"]',true);ok(courses().length===oldCount-1,"remove entire course");
+ // Seven lessons, one existing blocked draft and two independent graded checkpoints.
+ const seven={...structuredClone(trial),id:"seven",at:0,lessons:Array.from({length:7},(_,i)=>({
+  name:"Lesson "+(i+1),goal:"Explain case "+i,mode:"formal",concepts:["Reasoning"],skills:[{id:"skill"+i,name:"Skill "+i,criterion:"Justify"}],
+  body:{...structuredClone(copy),blocked:i===0,issues:i===0?["Questionable inference","Corrections could not be verified. Replace this draft before practising."]:[],tasks:[{question:"Apply case "+i,answer:"A",reason:"Rule",covers:[1]}]}
+ }))};
+ for(const l of seven.lessons)delete l.body.sections[0].check;
+ let used=0;ai=async p=>{used++;return mock(p);};
+ rememberCourse(seven);courseScreen="resume";showTab("guided");
+ ok(findCheck('[data-step="acknowledge"]')&&!findCheck('[data-step="try"]'),"existing review surfaced");
+ await step("acknowledge");showTab("guided");
+ ok(!used&&currentUnit()[1].body.acknowledgedAt&&findCheck('[data-step="try"]')&&$("guidedView").textContent.includes("Questionable inference"),"free persistent acknowledgement");
+ findCheck('[data-quiz] textarea').value="A reasoned response";
+ findCheck('[data-choice="-1"]').click();findCheck('[data-choice="3"]').click();
+ ok(!used&&currentUnit()[1].responses[0].pass,"free fallback check");
+ for(let i=0;i<2;i++){
+  await step("try");ok($("guidedView").textContent.includes("Apply case "+i),"correct lecture question");
+  $("courseAnswer").value="test";await step("check");await step("next");
+  const [course,current]=currentUnit();
+  ok(course.at===i+1&&course.lessons[i].done&&course.lessons[i].skills[0].history.length===1&&!current.skills[0].history&&!current.responses,"independent lesson progress");
+ }
+ ok(used===2,"only requested marks consume calls");
+ ok(new Set(Object.keys(subjectGuide).map(k=>assessmentMethod(k,"application","")[0])).size===Object.keys(subjectGuide).length,"all discipline methods");
+ ok(assessmentMethod("socsci","mechanism","Supply and demand")[0]==="Market analysis","economics application");
+ const syllabus={id:"series7",topic:"Economics",lectures:seven.lessons.map((l,i)=>({title:l.name,lectureId:"l"+i}))};
+ saveSeries([syllabus]);
+ const oldPaper=setPaper,oldLecture=S.lecture,oldExam=S.exam,tests=[];
+ S.exam=null;setPaper=async(el,sel,m,id)=>tests.push({sel,m,id});
+ for(let i=0;i<2;i++){
+  S.lecture={id:"l"+i,discipline:"socsci",topic:syllabus.lectures[i].title,series:{id:syllabus.id},sections:[{heading:"Topic",teaching:"Case "+i}]};
+  ok(seriesNextHtml(S.lecture).includes("Check lecture "+(i+1)+" of 7"),"series test entry");
+  await actions["series-check"]({});
+  ok(tests[i].id==="l"+i&&tests[i].sel.length===1&&tests[i].sel[0].material.includes("Case "+i),"series exam scoped to one lecture");
+ }
+ setPaper=oldPaper;S.lecture=oldLecture;S.exam=oldExam;
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

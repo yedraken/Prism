@@ -22,7 +22,7 @@ function questionIssues(q,slot,keys,material){
 async function verifiedPaper(sel,mins,level,stage){
  const total=EXAM_LENGTHS[mins].marks,keys=[...new Set(sel.map(x=>x.discipline))];
  const size=Math.max(600,Math.floor(24000/sel.length));
- const material=sel.map((t,i)=>({id:i+1,topic:t.topic,skills:t.skills,goal:t.goal||t.topic,concepts:t.concepts,demand:demandRules[t.demand],criteria:teachingBrief(t.discipline,t.mode),modes:examModes(t),study:examSample(t.material,size)}));
+ const material=sel.map((t,i)=>({id:i+1,topic:t.topic,assessment:assessmentBrief(t.discipline,t.mode,t.topic),review:t.review,skills:t.skills,goal:t.goal||t.topic,concepts:t.concepts,demand:demandRules[t.demand],criteria:teachingBrief(t.discipline,t.mode),modes:examModes(t),study:examSample(t.material,size)}));
  if(material.some(m=>!m.study.trim()))throw Error("A topic has no saved teaching material. Reopen its lesson before setting a paper.");
  const context=JSON.stringify(material),count=parseInt(EXAM_LENGTHS[mins].parts,10);
  const call=prompt=>ai(prompt,{fresh:true,strong:true});

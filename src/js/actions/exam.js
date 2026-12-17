@@ -27,6 +27,7 @@ Object.assign(actions, {
       recordMistakes(r.misconceptions, e.title, e.disciplines[0]);
       const paper = { ...e, date:Date.now(), percent, grade }, past = load("prism_exams", []); kv.set("paper:" + e.id, paper);
       past.unshift(paperIndex(paper)); past.slice(20).forEach(x => kv.del("paper:" + x.id)); save("prism_exams", past.slice(0, 20));
+      if(S.lecture?.series&&e.lectureId===S.lecture.id)S.lecKey=null;
       renderExam(); window.scrollTo(0, 0);
     });
   },

@@ -128,17 +128,24 @@ function seriesMark(topic) {
 }
 const seriesComplete = s => s.lectures.every(x => ["built", "done", "placed"].includes(x.status)) && s.lectures.some(x => x.status !== "placed");
 /* The bar on a series lecture: where you are, every lecture's state, and the way on. */
+function lectureResult(id){
+ const paper=id&&load("prism_exams",[]).find(p=>p.lectureId===id);
+ return paper?paper.percent+"%":"";
+}
 function seriesBarHtml(l) {
   const s = l?.series && seriesById(l.series.id); if (!s) return "";
   const k = s.lectures.findIndex(x => x.lectureId === l.id || norm(x.title) === norm(l.topic));
   const mark = x => x.status === "done" ? "✓" : x.status === "built" ? "●" : x.status === "placed" ? "↷" : "○";
   return `<div class="series-bar stack" style="gap:6px"><p class="small"><b>Lecture ${k + 1} of ${s.lectures.length}</b> in your series on <b>${esc(s.topic)}</b></p>
-    <div class="row series-steps">${s.lectures.map((x, i) => `<button class="chipbtn" data-act="series-open" data-v="${esc(s.id)}" data-k="${i}" aria-pressed="${i === k}" title="${esc(x.title)}">${mark(x)} ${i + 1}. ${esc(x.title.length > 28 ? x.title.slice(0, 27) + "…" : x.title)}</button>`).join("")}</div></div>`;
+    <div class="row series-steps">${s.lectures.map((x, i) => `<button class="chipbtn" data-act="series-open" data-v="${esc(s.id)}" data-k="${i}" aria-pressed="${i === k}" title="${esc(x.title)}">${mark(x)} ${i + 1}. ${lectureResult(x.lectureId)} ${esc(x.title.length > 28 ? x.title.slice(0, 27) + "…" : x.title)}</button>`).join("")}</div></div>`;
 }
 function seriesNextHtml(l) {
   const s = l?.series && seriesById(l.series.id); if (!s) return "";
   const k = s.lectures.findIndex(x => x.lectureId === l.id || norm(x.title) === norm(l.topic)), next = s.lectures.findIndex((x, i) => i > k && !["built", "done", "placed"].includes(x.status));
-  return `<div class="item stack series-next">${next >= 0 ? `<p class="small muted">Next in the series, building on this one:</p><button class="btn primary" data-act="series-open" data-v="${esc(s.id)}" data-k="${next}">Lecture ${next + 1}: ${esc(s.lectures[next].title)}</button>`
+  return `<div class="item stack series-next">
+    <strong>Check lecture ${k+1} of ${s.lectures.length}${lectureResult(l.id)?" · Last mark "+lectureResult(l.id):""}</strong>
+    <button class="btn" data-act="series-check">Test this lecture only · 15 min · 4+ calls</button>
+    ${next >= 0 ? `<p class="small muted">Next in the series, building on this one:</p><button class="btn primary" data-act="series-open" data-v="${esc(s.id)}" data-k="${next}">Lecture ${next + 1}: ${esc(s.lectures[next].title)}</button>`
     : seriesComplete(s) ? `<p class="small"><b>You've worked through every lecture in ${esc(s.topic)}.</b> One exam mixes them all, so you have to tell which lecture's method each part needs.</p><button class="btn primary" data-act="series-exam" data-v="${esc(s.id)}">Take the series exam (30 min)</button>` : ""}</div>`;
 }
 /* Today: the next lecture of each series you're part-way through, or its exam. */
@@ -188,6 +195,14 @@ Object.assign(actions, {
     keepOffer(o); saveSession(); renderSeries();
   },
   "series-start": el => { const o = S.seriesOffer; if (!o) return; o.lectures.forEach(x => { if (x.status === "missed") x.status = ""; }); return busy(el, "Starting…", () => seriesStart(o)); },
+  "series-check": async el=>{
+    const l=S.lecture;
+    if(!l?.series)return;
+    if(S.exam&&!S.exam.result){showTab("exam");return;}
+    const k=l.discipline||S.discipline;
+    await setPaper(el,[{topic:l.topic,discipline:k,material:lectureText(l),mode:l.topicMode==="formal_procedural"?"formal":null}],15,l.id,l.level||courseLevel(k));
+    if(S.exam?.lectureId===l.id&&!S.exam.result)showTab("exam");
+  },
   "series-open": el => seriesOpen(el.dataset.v, +el.dataset.k),
   "series-exam": el => seriesExam(el, el.dataset.v),
   "series-plan": el => { const topic = $("topic").value.trim(); if (!topic) return toast("Enter a topic first."); return busy(el, "Planning…", () => seriesPlanCall(topic, S.discipline)); }

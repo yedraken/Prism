@@ -108,6 +108,7 @@ actions/practice.js
 features/guided/adaptive.js
 features/guided/editor.js
 features/guided/repair.js
+features/guided/assessment.js
 features/guided/checks.js
 features/guided/modes.js
 features/guided/models.js
