@@ -3,7 +3,7 @@ function studySetup(){
  const pref=load("prism_learning_options",{});
  return `<details class="item"><summary>Generation, syllabus and review</summary><div class="stack">
  <label class="field">Generation<select id="generationMode">${Object.entries(generationModes).map(([k,v])=>`<option value="${k}" ${k===(pref.mode||"balanced")?"selected":""}>${v}</option>`).join("")}</select></label>
- <p class="small">Fast uses a concise lecture, local reflections and a review. Balanced adds written checks. Academic uses your stronger model and deeper treatment.</p>
+ <p class="small">Fast uses a concise lecture, local questions and an independent review. DeepSeek thinking is off for Fast planning and writing. Balanced adds generated written checks, with up to one extra call to repair them. Academic uses your stronger model and deeper treatment.</p>
  <label class="field">Earlier material in practice<select id="mixShare">${[null,0,20,30,40,50].map(x=>`<option value="${x??""}" ${pref.cumulative===x?"selected":""}>${x===null?"Adaptive · 20–40%":x+"%"}</option>`).join("")}</select></label>
  <small>Shares are approximate because each question is kept whole.</small>
  <label class="field">Blended price per million tokens (optional)<input type="number" id="tokenRate" min="0" step="0.01" value="${Number(pref.rate)||""}"></label>
@@ -35,8 +35,8 @@ function generationEstimate(c){
 }
 function draftStream(button){
  let last=0;
- return text=>{
-  if(!button.isConnected||S.tab!=="guided"||Date.now()-last<220)return;
+ return (text,force=false)=>{
+  if(!button.isConnected||S.tab!=="guided"||!force&&Date.now()-last<220)return;
   last=Date.now();
   let box=$("guidedPreview");
   if(!box){box=document.createElement("div");box.id="guidedPreview";button.insertAdjacentElement("afterend",box);}

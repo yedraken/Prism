@@ -24,7 +24,7 @@ function lectureSize(b){
  return [b.overview,...b.sections.map(s=>s.text)].join(" ").trim().split(/\s+/).length;
 }
 // Match edits against the original text, so no edit can silently rewrite another.
-function applyCorrections(b,edits){
+function applyCorrections(b,edits,terms){
  const copy={...b,sections:b.sections.map(s=>({...s}))},ranges=new Map();
  for(const e of Array.isArray(edits)?edits.slice(0,12):[]){
   const n=e?.section,original=e?.original,replacement=e?.replacement;
@@ -34,19 +34,21 @@ function applyCorrections(b,edits){
   const start=text.indexOf(original),end=start+original.length;
   const list=ranges.get(n)||[];
   if(start<0||start!==text.lastIndexOf(original)||list.some(x=>start<x.end&&end>x.start))continue;
-  list.push({start,end,replacement});ranges.set(n,list);
+  list.push({start,end,original,replacement,kind:e.kind,terms:strings(e.terms)});ranges.set(n,list);
  }
  let count=0;
  for(const [n,list] of ranges){
   const target=n===0?copy:copy.sections[n-1],key=n===0?"overview":"text";
   let text=target[key];
   for(const e of list.sort((a,b)=>b.start-a.start))text=text.slice(0,e.start)+e.replacement+text.slice(e.end);
-  if(!text.trim()||target[key]===text)continue;
+  if(!text.trim()||target[key]===text){ranges.delete(n);continue;}
   target[key]=text.trim();count+=list.length;
-  if(n){delete target.check;delete target.micro;}
+  
  }
  copy.why=copy.sections.map(s=>s.title+"\n"+s.text).join("\n\n");
  copy.corrections=count;
+ copy.changedSections=refreshDependencies(copy,ranges,terms);
+ copy.materialEdits=[...ranges].filter(([,list])=>list.some(e=>!isPresentationEdit(e)&&(!["wording","terminology"].includes(e.kind)||!e.replacement.trim()))).map(([i])=>i);
  return copy;
 }
 async function editLecture(b,refs,u,p){

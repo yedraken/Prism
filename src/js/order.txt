@@ -117,6 +117,9 @@ features/guided/studio.js
 features/guided/cards.js
 features/guided/labs.js
 features/guided/suite.js
+features/guided/delivery.js
+features/guided/reasoning.js
+features/guided/runner.js
 features/guided/content.js
 features/guided/course.js
 features/guided/engine.js

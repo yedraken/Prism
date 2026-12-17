@@ -7,13 +7,13 @@ function readingPage(c,u){
  <div class="small muted">${Math.max(1,Math.ceil(taughtText(b).split(/\s+/).length/200))} min read · ${refs.length?refs.length+" source extracts":"AI background only"} · ${esc(b.level||c.level)}${b.adjusted?" · "+esc(b.adjusted):""}</div>
   <p class="small muted">${lectureSize(b)} words · ${esc(u.entry?.answers?.length===3?"Starting check · "+u.entry.items.filter((x,i)=>x.correct===u.entry.answers[i]).length+"/3":u.basis||c.basis||"Course settings")}${b.corrections?" · "+b.corrections+" editorial edits":""}</p>
  ${b.sourceWarning?`<p>${esc(b.sourceWarning)}</p>`:""}
- ${editorialNotes(b)}
+ ${timePanel(b)}${editorialNotes(b)}
  <div class="lede">${lessonText(b.overview)}</div>
  ${b.sections.map((s,i)=>`<section><h3><span>${String(i+1).padStart(2,"0")}</span> ${esc(s.title)}</h3>${lessonText(s.text)}
  ${disclosures("Source passages",s.evidence||[],item=>{
    const ref=refs.find(r=>r.id===item.source);
    return `<blockquote>${esc(item.quote)}<br>${ref?studyAnchor(ref.url,ref.label)||esc(ref.label):""}</blockquote>`;
- })}${f?.section===i+1?figureHtml(f):""}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
+ })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
  ${b.bigPicture?`<aside class="item">${lessonText(b.bigPicture)}</aside>`:""}
  ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
  ${disclosures("Where views differ",b.debates,x=>`<p><b>${esc(x.issue)}</b> ${esc(x.summary)}</p>`)}

@@ -45,14 +45,14 @@ function courseLesson(c,u){
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
  ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
- ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p></div>`:""}
+ ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p>${pointBreakdown(u.mark)}</div>`:""}
  ${u.passed?courseButton("next",phase<count?"Next question":c.at+1<c.lessons.length?"Finish lecture "+(c.at+1)+" · continue":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
 }
 function guidedRender(){
  const box=$("guidedView"),c=courses()[0],u=c?.lessons[c.at];
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
- <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?furtherStudy(c,u)+`<div class="row">${removeControl(c,c.at)}</div>`:""}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
+ <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div><div class="row">${removeControl(c,c.at)}</div>`:""}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
  resumeStream(c,u);
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
@@ -112,11 +112,11 @@ async function guidedAction(el){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();
    const r=await assessStep(c,u,reply);
-   if(!u.done)u.attempts=(u.attempts||0)+1;u.feedback=r.feedback;u.passed=r.pass;u.draft=reply;
+   if(!u.done)u.attempts=(u.attempts||0)+1;u.mark=r.points?{got:r.got,total:r.total,points:r.points}:null;u.feedback=r.feedback;u.passed=r.pass;u.draft=reply;
    recordAttempt(c,u,r);
  }
  if(step==="next"&&u.passed){
-   delete u.repair;u.feedback="";u.passed=false;u.draft="";u.misses=0;
+   delete u.repair;u.mark=null;u.feedback="";u.passed=false;u.draft="";u.misses=0;
    if(u.phase<practiceCount(c,u))u.phase++;
    else{u.phase=0;u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
  }

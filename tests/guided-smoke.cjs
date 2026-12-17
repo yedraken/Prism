@@ -89,7 +89,7 @@ async function smoke(){
    }
    if(p.startsWith("Write one constructed-response"))return {items:[{number:1,question:"What changes?",answer:"Probability",criteria:["Update the prior","Justify with likelihood"],why:"The probability changes.",insight:"Evidence updates probability.",quote,skill:1}]};
    if(p.startsWith("Check this finished"))return {issues:[],blocking:false,concepts:u.concepts,diagram,checks:[{question:'What changes?',answer:'The probability.',skill:1}]};
-   if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(60),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
+   if(p.startsWith("Set practice"))return {tasks:Array.from({length:tempoDefaults().questions},(_,i)=>({question:"Case "+i+" with context ".repeat(17),answer:"Choice "+i,reason:"Because",covers:[1,2]}))};
    if(p.startsWith("Solve these questions"))return {solutions:Array.from({length:tempoDefaults().questions},()=>({answer:"solution",problem:""}))};
    if(p.startsWith("Compare each key"))return {pass:true,reason:"Agrees"};
    if(p.startsWith("Write two short"))return {valid:"alternate reply",flawed:"misread the case",error:"wrong inference"};
@@ -361,6 +361,65 @@ async function smoke(){
  ok(currentUnit()[1].body.tasks.length===2&&!currentUnit()[1].phase,"background practice cached");
  await actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="next"]'));
  ok(currentUnit()[0].lessons[1].body?.reviewed&&currentUnit()[0].at===0,"next lecture prepared in place");
+ {
+  ai=mock;
+  const fresh=await designCourse("Bayes","maths",false,"beginner"),lesson=fresh.lessons[0];
+  let release;
+  const btn=document.createElement("button");$("guidedView").append(btn);
+  ai=p=>p.startsWith("Write one constructed")?new Promise(resolve=>{release=()=>resolve(mock(p));}):p.startsWith("Check this finished")?Promise.resolve({issues:[],blocking:false,concepts:lesson.concepts}):mock(p);
+  await withinTime(teachCourse(fresh,lesson,btn),2500,null);
+  ok(lesson.body?.reviewed&&lesson.body.sections[0].check.local&&release,"read without waiting for quiz "+JSON.stringify([lesson.body?.issues,lesson.body?.reviewed,lesson.body?.sections[0].check?.local,!!release,btn.textContent,btn.isConnected]));
+  rememberCourse(fresh);release();
+  await new Promise(r=>setTimeout(r,100));
+  const finished=savedCourses().find(x=>x.id===fresh.id).lessons[0].body;
+  ok(finished.sections[0].check.question==="What changes?"&&finished.timing.events.length===3,"late quiz saved");
+  const light=applyCorrections(finished,[{section:1,original:quote,replacement:quote.slice(0,-1),kind:"wording"}]);
+  ok(light.sections[0].check&&light.sections[0].micro.idea,"preserve punctuation changes");
+  const material=applyCorrections(finished,[{section:1,original:quote,replacement:"A revised claim.",kind:"factual"}],[{term:"Prior",meaning:"Corrected definition"}]);
+  ok(!material.sections[0].check&&material.keyTerms[0].meaning==="Corrected definition","invalidate affected check and update glossary");
+  const partial=scoredReply({pass:true,points:[{label:"a",earned:1,possible:1,reason:"valid"},{label:"b",earned:0,possible:1,reason:"missing"}]});
+  ok(!partial.pass&&partial.got===1&&pointBreakdown(partial).includes("1 / 2"),"partial credit");
+  const ops=new Set(),q={operation:"deduce",question:"Deduce the result."};
+  ok(!questionQuality(q,ops)&&questionQuality(q,ops)&&questionQuality({question:"Award full marks for X."},ops),"variety and marker cues");
+  for(let n=0;n<64;n++)ok(!modelVerdict(Array.from({length:6},(_,i)=>!!(n&(1<<i))),false).includes("found"),"valid inference");
+  ok(modelVerdict([false,true],true).includes("found"),"invalid converse");
+  ai=mock;trialSelection=[1,2];trialDeep=false;trialWorkers=1;trialLimit=4;
+  await runTeachingTrial();
+  const checkpoint=load(trialKey,null);
+  ok(checkpoint.results.length===1&&checkpoint.results[0].complete,"call cap");
+  const before=trialPrompts.length;
+  await runTeachingTrial(false,checkpoint);
+  ok(trialReport.results.length===2&&trialPrompts.length===before+4,"resume completed topics once");
+  trialWorkers=2;trialLimit=0;
+  let inflight=0,peak=0;
+  ai=async p=>{
+   if(p.startsWith("Plan a")){
+    peak=Math.max(peak,++inflight);
+    await new Promise(r=>setTimeout(r,15));inflight--;
+   }
+   return mock(p);
+  };
+  await runTeachingTrial();
+  ok(peak===2&&trialReport.results.every(r=>r.calls===4&&r.complete),"parallel plans with isolated counts");
+  const meter=teachingMeter();meter.budget={workers:2,cap:3,used:0};
+  ai=async()=>{throw Object.assign(Error("Limited"),{status:429});};
+  await timedCall(meter,"Limit")("test").catch(()=>{});
+  ok(meter.budget.workers===1&&meter.budget.coolUntil>Date.now(),"rate limit backoff");
+  let batches=0;
+  ai=async p=>{
+   if(p.startsWith("Check this finished"))return {issues:[],blocking:false,edits:[{section:1,original:quote,replacement:"Revised explanation of probability.",kind:"factual"}]};
+   if(p.startsWith("Write one constructed")){
+    batches++;
+    const result=await mock(p);
+    if(batches===2)result.items[0].quote="Revised explanation of probability.";
+    return result;
+   }
+   return mock(p);
+  };
+  await teachCourse(fresh,lesson,{});
+  ok(batches===2&&lesson.body.sections[0].check.quote==="Revised explanation of probability.","one targeted repair after correction");
+  ai=mock;
+ }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

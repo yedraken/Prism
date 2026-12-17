@@ -50,10 +50,10 @@ function skillLabel(s){
  return score===null?"Untested":score+"/5"+(s.history.every(x=>x.kind==="diagnostic")?" · provisional":"");
 }
 function skillList(u){
- return (u.skills||[]).map(s=>`<div class="small"><strong>${esc(s.name)}</strong> · ${skillLabel(s)}<br>${skillSummary(s)}${skillDetail(s)}</div>`).join("");
+ return (u.skills||[]).map(s=>`<div class="small"><strong>${esc(s.name)}</strong> · ${esc(skillStage(s))} · ${skillLabel(s)}<br>${skillSummary(s)}${skillDetail(s)}</div>`).join("");
 }
 function learningContext(c,u){
- const info=s=>({skill:s.name,criterion:s.criterion,mastery:skillLabel(s),highest:skillLevels[demonstrated(s)],lastGap:s.gap&&!s.gap.resolved?s.gap.note:undefined,intervention:s.gap&&!s.gap.resolved?interventions[s.gap.code]:undefined});
+ const info=s=>({skill:s.name,criterion:s.criterion,stage:skillStage(s),mastery:skillLabel(s),highest:skillLevels[demonstrated(s)],lastGap:s.gap&&!s.gap.resolved?s.gap.note:undefined,intervention:s.gap&&!s.gap.resolved?interventions[s.gap.code]:undefined});
  return JSON.stringify({basis:u.entry?.answers?.length===3?"starting check":u.basis||c.basis||"course settings",prerequisites:prerequisites(c,u).map(info),skills:u.skills?.map(info)});
 }
 function linkedReview(it,g,now){

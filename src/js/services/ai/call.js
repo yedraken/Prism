@@ -43,6 +43,7 @@ function aiLog(entry) {
 }
 const aborted = () => Object.assign(new DOMException("Cancelled.", "AbortError"), { quiet:true });
 /* opt.strong uses the stronger model if one is set. opt.cfg names an exact model, as the comparison does. */
+let activeRequests=0;
 async function ai(prompt, opt = {}) {
   const main = provCfg(S.ai.active);
   if (!opt.cfg && !isReady(main)) { openSettings("ai"); throw Object.assign(new Error("Connect an AI provider first."), { quiet:true }); }
@@ -52,9 +53,9 @@ async function ai(prompt, opt = {}) {
   if (hit) { S.served = null; u.saved++; save("prism_usage", u); renderUsage(); opt.onStage?.("saved", c); return parseJson(hit); }
   if (navigator.onLine === false && !c.def.noKey && !c.def.editBase) throw new Error("You're offline, so the AI can't answer. Your saved packs, Vault and Review still work.");
   const cap = (+S.ai.dailyCap || 0) + (u.cap || 0);
-  if (+S.ai.dailyCap && u.calls >= cap) {
+  if (+S.ai.dailyCap && u.calls+activeRequests >= cap) {
     if (opt.background) throw Object.assign(new Error("Skipped because you've reached your daily limit."), { quiet:true, capped:true }); // Never interrupts what you're reading.
-    if (!await ask(`You've made ${u.calls} AI calls today, which is your daily limit. Allow 10 more?`, "Allow 10 more")) throw Object.assign(new Error("Stopped at your daily limit."), { quiet:false });
+    if (!await ask(`You've made ${u.calls+activeRequests} AI calls today including requests in progress, which is your daily limit. Allow 10 more?`, "Allow 10 more")) throw Object.assign(new Error("Stopped at your daily limit."), { quiet:false });
     const granted=usage();
     granted.cap=(granted.cap||0)+10;
     save("prism_usage",granted);
@@ -62,10 +63,12 @@ async function ai(prompt, opt = {}) {
   opt.onStage?.("connect", c);
   const t0 = performance.now(), meta = opt.meta = {}, shape = shapeOf(prompt), job = opt.job || (opt.strong ? "strong" : "main"), effort = c.id === "deepseek" ? effortFor(opt) : c.id === "gemini" ? geminiLevel(c, opt) : ""; let first = 0, text;
   const record = extra => aiLog({ at:Date.now(), job, shape:shape?.[0] || "", provider:c.id, model:c.model, effort, retry:!!opt._retried, ms:Math.round(performance.now() - t0), first:first ? Math.round(first - t0) : null, prompt, reply:text || "", thinking:(meta.reasoning || "").slice(0, 20000), ...extra });
+  activeRequests++;
   try {
     text = opt.onText ? await streamCall(c, prompt, t => { if (!first) first = performance.now(); opt.onText(t); }, opt) : await rawCall(c, prompt, opt);
     if (opt.signal?.aborted) throw aborted();
   } catch (e) { if (e.name !== "AbortError") { record({ ok:false, error:String(e.message || e) }); noteError(`AI call (${job})`, e); } throw e; }
+  finally { activeRequests--; }
   opt.onStage?.("reply", c);
   const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0);
   logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok:estTokens(text) });
