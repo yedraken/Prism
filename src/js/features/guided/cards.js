@@ -2,14 +2,14 @@ function shortLessonCards(c,u,f){
  const b=u.body,cards=[];
  const add=(kind,title,body)=>cards.push({kind,title,body});
  const recall=earlierTasks(c,u)[0];
- if(recall)add("Earlier lecture",recall.from,`<p>${esc(recall.question)}</p><details><summary>Check your recall</summary>${lessonText(recall.answer+" "+recall.reason)}</details>`);
+ if(recall)add("Earlier lecture",recall.from,`<p>${typeset(recall.question)}</p><details><summary>Check your recall</summary>${lessonText(recall.answer+" "+recall.reason)}</details>`);
  add("Opening",u.goal,lessonText(b.overview));
  if(b.logicLab)add("Logic","Build a countermodel",logicBuilder());
  const fragments=lectureCardsFor(b);
  for(const [i,s] of b.sections.entries()){
   const m=s.micro||{},q=s.check,parts=fragments.filter(x=>x.i===i);
   const deep=`<details><summary>Go deeper</summary>${lessonText(s.text)}
-   ${(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>`).join("")}</details>${studyLinks(i)}`;
+   ${(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>`).join("")}</details>${studyLinks(i)}`;
   if(m.idea)add("Concept",s.title,lessonText(m.idea)+deep);
   else parts.forEach(x=>add("Concept",s.title,lessonText(x.text)+(x.last?deep:"")));
   if(m.predict&&m.outcome)add("Predict",m.predict,`<label class="field">What do you expect?<textarea rows="2" maxlength="1200"></textarea></label><details><summary>Reveal and compare</summary>${lessonText(m.outcome)}</details>`);

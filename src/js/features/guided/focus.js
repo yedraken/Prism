@@ -8,7 +8,7 @@ function focusPool(now=Date.now()){
   if(!u?.body||u.body.blocked||u.phase||u.body.acknowledgedAt)continue;
   const skills=u.skills.filter(s=>card.skillIds?.includes(s.id));
   rows.push({c,u,skills,card,key:"due:"+card.id+":"+(card.rev||0),why:"Due for recall",score:90+Math.min(30,(now-card.dueAt)/DAY||0),
-   q:{question:card.scenario,answer:card.expertKey}});
+   q:{question:recallPair(card).front,answer:recallPair(card).back}});
  }
  for(const c of all)for(const u of c.lessons){
   const b=u.body;if(!b||!u.skills.length||b.blocked||b.acknowledgedAt||u.phase||!Array.isArray(b.sections))continue;
@@ -31,7 +31,7 @@ function focusPlan(rows,minutes){
  for(const spread of [true,false])for(const row of rows){
   if(chosen.length>=minutes/2.5)break;
   const title=row.c.id+"|"+row.u.name;
-  const question=norm(row.card?row.q.question.replace(row.c.title+" · ",""):row.q.question);
+  const question=recallKey(row.card?row.q.question.replace(row.c.title+" · ",""):row.q.question);
   if(used.has(question)||spread&&topics.has(title))continue;
   used.add(question);topics.add(title);chosen.push(row.key);
  }
@@ -66,7 +66,7 @@ function focusView(){
  <progress max="${session.total}" value="${session.total-session.keys.length}"></progress>
  <small>${session.keys.length} left · ${esc(c.title)} · ${esc(u.name)}</small>
  
- <h3>${esc(q.question)}</h3>
+ <h3>${typeset(q.question)}</h3>
  ${shown?`<div class="item"><b>Your response</b>${lessonText(session.reply||"Could not recall")}</div>
  <b>Compare your reasoning</b>${lessonText(q.answer)}${q.reason?lessonText(q.reason):""}
  ${q.criteria?.length?`<ul>${q.criteria.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}

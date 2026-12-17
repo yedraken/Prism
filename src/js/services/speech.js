@@ -71,13 +71,13 @@ function vivaAnswer(i, t) {
 function voiceCard() {
   if (!speech.cards) return;
   const c = queue().find(x => x.id === S.deck?.[0]); if (!c) { speech.cards = false; return speak("That's all your flashcards for now."); }
-  speak(c.scenario, () => { if (!speech.rec) return; speech.handle = t => {
+  speak(recallPair(c).front, () => { if (!speech.rec) return; speech.handle = t => {
     if (/^(stop|end)\W*$/i.test(t)) return stopVoice();
     const g = /^again\W*$/i.test(t) ? 1 : /^hard\W*$/i.test(t) ? 2 : /^(good|okay|ok)\W*$/i.test(t) ? 3 : /^easy\W*$/i.test(t) ? 4 : 0;
     if (S.voiceAsked && g) { S.voiceAsked = false; setMic(false); speech.handle = null; actions["flash-grade"]({ dataset:{ id:String(c.id), g:String(g) } }); return setTimeout(voiceCard, 300); }
     if (S.voiceAsked) return;
     S.voiceAsked = true; setMic(false); S.flip = true; renderQueue();
-    speak(`The answer is: ${c.expertKey}. Say again, hard, good or easy.`, () => setMic(true));
+    speak(`The answer is: ${recallPair(c).back}. Say again, hard, good or easy.`, () => setMic(true));
   }; setMic(true); });
 }
 function walkStep(i) {

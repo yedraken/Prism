@@ -33,6 +33,6 @@ async function fetchTranscript(v) {
 /* ---------- Anki export ---------- */
 function ankiText(cards) {
   const clean = t => String(t || "").replace(/[\t\r\n]+/g, " ").trim();
-  return ["#separator:tab", "#html:false", "#tags column:4", ...cards.map(c => [clean(c.scenario), clean(c.expertKey), clean([c.sourceLabel, c.quote].filter(Boolean).join(": ")), `PRISM ${clean(c.topic).replace(/\s+/g, "_")}`].join("\t"))].join("\n");
+  return ["#separator:tab", "#html:false", "#tags column:4", ...cards.map(c => [clean(typeset(recallPair(c).front,true)), clean(typeset(recallPair(c).back,true)), clean([c.sourceLabel, c.quote].filter(Boolean).join(": ")), `PRISM ${clean(c.topic).replace(/\s+/g, "_")}`].join("\t"))].join("\n");
 }
 

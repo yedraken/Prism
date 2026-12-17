@@ -33,7 +33,7 @@ const qfClock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 function qfItem(it) {
   if (it.t === "check") return { q:it.q, a:it.a, topic:it.topic, kind:"Apply it" };
   const c = queue().find(x => String(x.id) === String(it.id)); if (!c) return null;
-  return { q:c.scenario, a:c.expertKey, topic:c.topic, kind:it.app ? "Apply it" : "Recall", card:c };
+  return { q:recallPair(c).front, a:recallPair(c).back, topic:c.topic, kind:it.app ? "Apply it" : "Recall", card:c };
 }
 function qfGrade(ok, easy = false) {
   const x = S.qf; if (!x || x.done) return; const it = x.items[x.i], v = qfItem(it);
@@ -73,8 +73,8 @@ function quickFireHtml() {
     <div class="spread"><span class="small muted">⚡ Quick Fire · ${x.i + 1} of ${x.items.length}</span><span class="qf-clock${left <= 20 ? " warn" : ""}" id="qfClock" aria-label="Time left">${qfClock(left)}</span></div>
     <div class="bar"><i style="width:${Math.round(100 * x.i / x.items.length)}%"></i></div>
     <p class="eyebrow">${esc(v.topic)} · ${v.kind}${it.again ? " · again" : ""}</p>
-    <p class="flash-q">${esc(v.q)}</p>
-    ${x.shown ? `<p class="flash-a">${esc(v.a)}</p>
+    <p class="flash-q">${typeset(v.q)}</p>
+    ${x.shown ? `<p class="flash-a">${typeset(v.a)}</p>
       <div class="row qf-g"><button class="btn" data-act="qf-grade" data-ok="0">Missed it</button><button class="btn primary" data-act="qf-grade" data-ok="1">Got it</button>${v.card && !it.app && !it.again ? `<button class="btn" data-act="qf-grade" data-ok="1" data-easy="1">Easy</button>` : ""}</div>`
       : `<p class="small muted">${it.app ? "Work out the answer before you look." : "Say the answer to yourself, then check."}</p><button class="btn primary big" data-act="qf-show">Show answer</button>`}
     <div class="row"><button class="link" data-act="qf-stop">Stop here</button></div></div>`;

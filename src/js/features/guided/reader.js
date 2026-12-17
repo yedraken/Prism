@@ -4,23 +4,23 @@ function readingPage(c,u){
  return `<div class="journal">
  <div class="eyebrow">${esc(DISCIPLINES[c.discipline].name)} · Lecture ${c.at+1} of ${c.lessons.length}</div>
  <h2>${esc(b.title||u.name)}</h2>
- <div class="small muted">${Math.max(1,Math.ceil(taughtText(b).split(/\s+/).length/200))} min read · ${refs.length?refs.length+" source extracts":"AI background only"} · ${esc(b.level||c.level)}${b.adjusted?" · "+esc(b.adjusted):""}</div>
+ <div class="small muted">${Math.max(1,Math.ceil(taughtText(b).split(/\s+/).length/200))} min read · ${b.authored?"Your notes":refs.length?refs.length+" source extracts":"AI background only"} · ${esc(b.level||c.level)}${b.adjusted?" · "+esc(b.adjusted):""}</div>
   <p class="small muted">${lectureSize(b)} words · ${esc(u.entry?.answers?.length===3?"Starting check · "+u.entry.items.filter((x,i)=>x.correct===u.entry.answers[i]).length+"/3":u.basis||c.basis||"Course settings")}${b.corrections?" · "+b.corrections+" editorial edits":""}</p>
  ${b.sourceWarning?`<p>${esc(b.sourceWarning)}</p>`:""}
  ${timePanel(b)}${editorialNotes(b)}
  <div class="lede">${lessonText(b.overview)}</div>
- ${b.sections.map((s,i)=>`<section><h3><span>${String(i+1).padStart(2,"0")}</span> ${esc(s.title)}</h3>${lessonText(s.text)}
+ ${b.sections.map((s,i)=>`<section><h3><span>${String(i+1).padStart(2,"0")}</span> ${typeset(s.title)}</h3>${lessonText(s.text)}
  ${disclosures("Source passages",s.evidence||[],item=>{
    const ref=refs.find(r=>r.id===item.source);
    return `<blockquote>${esc(item.quote)}<br>${ref?studyAnchor(ref.url,ref.label)||esc(ref.label):""}</blockquote>`;
  })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
  ${b.bigPicture?`<aside class="item">${lessonText(b.bigPicture)}</aside>`:""}
- ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
+ ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
  ${disclosures("Where views differ",b.debates,x=>`<p><b>${esc(x.issue)}</b> ${esc(x.summary)}</p>`)}
  ${disclosures("Open questions",b.gaps,s=>`<p>${esc(s)}</p>`)}
  ${disclosures("Connections",b.unlocks,s=>`<p>${esc(s)}</p>`)}
  ${disclosures("Research used for context",refs,x=>`<p>${esc(x.id)} · ${studyAnchor(x.url,x.label)||esc(x.label)} <small>${esc(x.kind)}</small></p>`)}
- <p class="small muted">Source passages match retrieved text. Unlinked explanations may use AI background knowledge. ${b.reviewed?"AI consistency check completed.":""}</p>
+ <p class="small muted">${b.authored?"Personal lecture · content supplied by you and not independently checked.":"Source passages match retrieved text. Unlinked explanations may use AI background knowledge."} ${b.reviewed?"AI consistency check completed.":""}</p>
  </div>`;
 }
 function lecturerTools(c,u){

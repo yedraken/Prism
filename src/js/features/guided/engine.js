@@ -203,8 +203,8 @@ async function preparePractice(c,u,button,background=false){
  if(!background&&!meter)await reserveCalls(3,"Practice and independent check");
  const prompt=`Set practice on this finished lecture. ${testBrief(p,concepts)} ${teachingBrief(c.discipline,u.mode)}
 ${assessmentBrief(c.discipline,u.mode,c.title+" "+u.name)} Use constructed responses. Assess only lecture ${c.lessons.indexOf(u)+1} of ${c.lessons.length}, objective ${JSON.stringify(u.goal)}. Do not assume future lectures. ${assessmentContext(u)}
-Aim for 40–75 words per question, maximum 110. Keep all marker instructions in the hidden reason. Give every question a different reasoning operation, not a reskinned problem. In logic use e.g. formalisation, error analysis and constructing a countermodel if taught. Only require independent application of explained skills. Skill stages in order: ${JSON.stringify(u.skills?.map(skillStage))}.
-Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
+${recallBrief} Aim for 40–75 words per question, maximum 110. Keep all marker instructions in the hidden reason. Give every question a different reasoning operation, not a reskinned problem. In logic use e.g. formalisation, error analysis and constructing a countermodel if taught. Only require independent application of explained skills. Skill stages in order: ${JSON.stringify(u.skills?.map(skillStage))}.
+Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"flash":{"front":"","back":""},"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
 ${taughtText(b)}`;
  let fix="";
  for(let round=0;round<2;round++){
@@ -218,7 +218,7 @@ ${taughtText(b)}`;
    fix="\nRepair the assessment only. "+JSON.stringify(solutions||[]);continue;
   }
   const audit=await timedCall(meter,"Key audit")(`Compare each key to the independently derived solution and check coverage. Accept equivalent correct answers. Reject repeated reasoning structures even with different labels, instructions to the marker in question text, errors, inflated cognitive levels or unresolved ambiguities. JSON {"pass":true,"reason":"specific comparison"}.\n${JSON.stringify({tasks:r.tasks,solutions,concepts,review:assessmentContext(u)})}`,{...options,strong:true,fresh:true});
-  if(audit.pass===true&&hasText(audit.reason)){b.tasks=r.tasks.map(({question,answer,reason,covers,level,operation})=>({question,answer,reason,covers,operation:asText(operation),level:[1,2,3,4,5].includes(level)?level:3}));
+  if(audit.pass===true&&hasText(audit.reason)){b.tasks=r.tasks.map(({question,answer,reason,covers,level,operation,flash})=>({flash:acceptFlash(flash),question,answer,reason,covers,operation:asText(operation),level:[1,2,3,4,5].includes(level)?level:3}));
    interleave(c,u);return;}
   fix="\nRepair only the assessment. "+asText(audit.reason);
  }

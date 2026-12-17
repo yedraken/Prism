@@ -475,6 +475,42 @@ async function smoke(){
   ok(!$("focusReply")&&$("todayView").textContent.includes("no longer due"),"deleted lesson removed from active session");
   select("exit");ai=mock;
  }
+ {
+  const old={kind:"fact",topic:"Logic",courseId:"abc",scenario:"Logic · Can a failed search prove validity?",expertKey:"No. A counterexample might still exist. Accept any defensible argument. — Passage 4 explicitly explains this."};
+  const pair=recallPair(old);
+  ok(pair.front==="Can a failed search prove validity?"&&pair.back==="No. A counterexample might still exist."&&!ankiText([old]).includes("Passage"),"separate marking guidance");
+  ok(!acceptFlash({front:"Based on the passage, what changed?",back:"Price."}),"reject passage prompts");
+  ok(typeset("Use $\\frac{a}{b}$ here").includes("<mfrac>")&&typeset("x^2").includes("<msup>"),"offline MathML fractions and powers");
+  ok(typeset("\\[\\sqrt{2}\\]").includes("<msqrt>")&&!typeset("Price $5 or $7").includes("<math"),"display maths and currency");
+  ok(!typeset("<img src=x> $\\badcommand$").includes("<img")&&typeset("$\\badcommand$").includes("badcommand"),"safe math fallback");
+  ok(ankiText([{scenario:"Square x",expertKey:"$x^2$"}]).includes("\\(x^2\\)"),"Anki math delimiter");
+  ai=()=>{throw Error("unexpected provider call");};
+  courseScreen="new";showTab("guided");$("courseSubject").value="maths";
+  const input=(q)=>$("guidedView").querySelector(q);
+  input("[data-name]").value="My calculus";
+  input("[data-notes]").value="## Powers\nSquare $x^2$.\n## Ratios\nUse $\\frac{x}{y}$ with y nonzero.";
+  input("[data-pairs]").value="Square x :: $x^2$\nSquare y :: y^2";
+  actions["preview-lecture"](input('[data-act="preview-lecture"]'));
+  ok(input("[data-preview] mfrac"),"preview with maths");
+  actions["append-lecture"](input('[data-act="append-lecture"]'));
+  const [mine,first]=currentUnit();
+  ok(first.body.authored&&first.body.sections.length===2&&input(".journal math"),"local lecture import");
+  const pairs=$("guidedView").querySelectorAll("[data-pair]");
+  ok(pairs.length===2,"two card drafts");
+  pairs[1].querySelector("input").checked=false;
+  const prior=queue().length;
+  actions["deck-add"](input('[data-act="deck-add"]'));
+  actions["deck-add"](input('[data-act="deck-add"]'));
+  ok(queue().length===prior+1&&queue().at(-1).expertKey==="$x^2$","selection and duplicate prevention");
+  ok(recallKey("Solve x+2")!==recallKey("Solve x-2"),"math operators preserved");
+  ai=async()=>({cards:[{number:1,front:"What is x times x?",back:"x^2",quote:"Square $x^2$."},{number:2,front:"Unrelated?",back:"No",quote:"Not present here."}]});
+  await actions["build-recall"](input('[data-act="build-recall"]'));
+  ok($("guidedView").querySelectorAll("[data-pair]").length===3,"keep grounded suggestions only");
+  input("[data-name]").value="My second lecture";input("[data-notes]").value="The derivative of $x^2$ is $2x$.";
+  actions["append-lecture"](input('[data-act="append-lecture"]'));
+  ok(currentUnit()[0].id===mine.id&&currentUnit()[0].lessons.length===2&&currentUnit()[0].lessons[0].body.ownCards.length===2,"append preserves existing lecture");
+  ai=mock;
+ }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

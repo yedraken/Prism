@@ -47,9 +47,9 @@ const confPills = (id, cur) => `<div class="conf-pick" role="group" aria-label="
 const reviewToast = (r, g) => toast(`${r.rewrap ? `Back tomorrow${S.ai.variants ? " with a new scenario" : ""}` : g === 1 ? "Back in 10 minutes" : `Back in ${r.n.days} day${r.n.days === 1 ? "" : "s"}`}${r.capped ? ". Guessed, so it grows more slowly" : ""}${r.refuted ? ". Added a “why was I wrong” card for tomorrow" : ""}`);
 function addCards(cards) {
   syncSoon();
-  const q = queue(), have = new Set(q.map(i => norm(i.scenario)));
+  const q = queue(), have = new Set(q.map(i => recallKey(i.scenario)));
   let n = 0;
-  cards.forEach(c => { if (c.scenario && !have.has(norm(c.scenario))) { have.add(norm(c.scenario)); q.push({ id:uid(), createdAt:new Date().toLocaleDateString(), dueAt:Date.now() + DAY, ...c }); n++; } });
+  cards.forEach(c => { if (c.scenario && !have.has(recallKey(c.scenario))) { have.add(recallKey(c.scenario)); q.push({ id:uid(), createdAt:new Date().toLocaleDateString(), dueAt:Date.now() + DAY, ...c }); n++; } });
   save("prism_spaced_queue", q); counts(); return n;
 }
 /* When a new lecture settles a disagreement, older cards that teach the losing side are marked. */
@@ -99,8 +99,8 @@ function renderFlash(box) {
   box.innerHTML = `${pickTopic}<div class="spread"><p class="small muted">${S.deck.length} left</p><button class="link" data-act="flash-voice">${speech.cards ? "Stop hands-free" : "Hands-free"}</button></div>
     <div class="flash">
       <p class="eyebrow">${esc(c.topic)}</p>
-      <p class="flash-q">${esc(c.scenario)}</p>
-      ${S.flip ? `<p class="flash-a">${esc(c.expertKey)}</p>${cardLinks(c)}<div class="row flash-g">${gradeButtons(c, now, "flash-grade")}</div>` : `${confPills(c.id, S.revConf?.[c.id])}<button class="btn primary big" data-act="flash-show">Show answer</button>`}
+      <p class="flash-q">${typeset(recallPair(c).front)}</p>
+      ${S.flip ? `<p class="flash-a">${typeset(recallPair(c).back)}</p>${recallDetails(c)}${cardLinks(c)}<div class="row flash-g">${gradeButtons(c, now, "flash-grade")}</div>` : `${confPills(c.id, S.revConf?.[c.id])}<button class="btn primary big" data-act="flash-show">Show answer</button>`}
     </div>`;
 }
 function renderQueue() {
@@ -111,15 +111,15 @@ function renderQueue() {
   $("revTools").hidden = !facts.length;
   if (S.ai.variants) refreshTransfers(long.filter(c => (c.dueAt || 0) <= now));
   if (mode === "flash") return renderFlash($("queueList"));
-  if (mode === "flagged") { $("queueList").innerHTML = flagged.length ? flagged.map(i => `<div class="item"><span class="eyebrow">${esc(i.topic)}</span><p><b>${esc(i.scenario)}</b></p><p class="small muted">${esc(i.expertKey)}</p>${i.flagNote ? `<p class="small sample-tag">${esc(i.flagNote)}</p>` : ""}<div class="row"><button class="btn" data-act="unflag" data-id="${esc(i.id)}">Put back in Review</button><button class="link" data-act="archive" data-id="${esc(i.id)}">Delete</button></div></div>`).join("") : `<div class="empty">Cards you flag as wrong wait here, out of your reviews.</div>`; return; }
+  if (mode === "flagged") { $("queueList").innerHTML = flagged.length ? flagged.map(i => `<div class="item"><span class="eyebrow">${esc(i.topic)}</span><p><b>${typeset(recallPair(i).front)}</b></p><p class="small muted">${typeset(recallPair(i).back)}</p>${i.flagNote ? `<p class="small sample-tag">${esc(i.flagNote)}</p>` : ""}<div class="row"><button class="btn" data-act="unflag" data-id="${esc(i.id)}">Put back in Review</button><button class="link" data-act="archive" data-id="${esc(i.id)}">Delete</button></div></div>`).join("") : `<div class="empty">Cards you flag as wrong wait here, out of your reviews.</div>`; return; }
   const kinds = { card:"Understanding", dispute:"Disagreement", check:"Missed check", refutation:"Why was I wrong" };
   $("queueList").innerHTML = long.length ? `<p class="small muted">${due(long)} due now, ${long.length - due(long)} scheduled.</p>` + long.slice(0, 40).map(i => {
     const isDue = (i.dueAt || 0) <= now;
     return `<div class="item ${isDue ? "" : "up"}">
       <div class="spread"><span class="eyebrow">${esc(i.topic)}</span><span class="row"><span class="chip">${kinds[i.kind] || "New scenario"}</span>${isDue ? `<span class="chip warn">Due now</span>` : `<span class="chip cool">Due ${esc(new Date(i.dueAt).toLocaleDateString())}</span>`}</span></div>
-      <p><b>${esc(i.scenario)}</b></p>
+      <p><b>${typeset(recallPair(i).front)}</b></p>
       <textarea id="q-${esc(i.id)}" rows="3" aria-label="Your answer" placeholder="Work it out before you check the answer"></textarea>${confPills(i.id, S.revConf?.[i.id])}
-      <div id="k-${esc(i.id)}" class="stack" hidden><div class="analysis">${esc(i.expertKey)}</div>${cardLinks(i)}</div>
+      <div id="k-${esc(i.id)}" class="stack" hidden><div class="analysis">${typeset(recallPair(i).back)}</div>${cardLinks(i)}</div>
       <div class="spread"><button class="btn" data-act="reveal" data-id="${esc(i.id)}">Show the answer</button>
         <span class="row" id="g-${esc(i.id)}" hidden>${gradeButtons(i, now)}</span>
         <button class="link" data-act="archive" data-id="${esc(i.id)}">Archive</button></div></div>`;
