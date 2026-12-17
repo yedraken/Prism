@@ -4,14 +4,14 @@ function trialHtml(){
  const results=trialReport?.results||[];
  return `<details class="item stack" id="trialBox" ${trialBusy||trialReport?"open":""}><summary>Test the AI tutor</summary>
  <p class="small muted">Compare a fresh outline and first lesson for each selected topic. Uses your provider and existing search and logging settings. Your study progress stays unchanged.</p>
- ${trialBusy?"":tempoLink()}
+ ${trialBusy?"":tempoLink()}${evaluationPanel()}
  <label class="field">Benchmark level<select id="benchmarkLevel" ${trialBusy?"disabled":""}>${["","beginner","intermediate","advanced"].map(v=>`<option value="${v}" ${v===benchmarkLevel?"selected":""}>${v||"Use my settings"}</option>`).join("")}</select></label>
  ${trialBusy?`<button class="btn" data-act="trial-stop" ${trialStop?"disabled":""}>Stop after this topic</button>`:`<div class="row"><button class="link" data-act="trial-preset" data-set="mix">Mixed sample · 4 topics</button><button class="link" data-act="trial-preset" data-set="all">All topics</button><button class="link" data-act="trial-preset" data-set="clear">Clear</button></div>
  <div class="trialOptions">${trialSubjects.map(([key,name],i)=>`<label><input type="checkbox" data-trial="${i}" ${trialSelection.includes(i)?"checked":""}><span>${esc(name)}<small class="muted">${esc(DISCIPLINES[key].name)}</small></span></label>`).join("")}</div>
  <label class="row"><input type="checkbox" id="trialDeep" ${trialDeep?"checked":""}> Also generate practice and test marking with a valid alternative and a plausible mistake</label>
  <div class="row"><button class="btn primary" data-act="trial-run" ${!trialSelection.length?"disabled":""}>Run live test</button><span id="trialCost" class="small muted">${trialCost()}</span></div>`}
  <p role="status">${esc(trialStatus)}</p>
- ${results.length?`<div class="stack">${results.map(r=>`<details><summary>${esc(r.topic)} · ${r.complete?"Generated":"Incomplete"} · ${r.elapsedSeconds}s</summary><p>${esc(r.reviewQuestion)}</p>${Object.entries(r.checks).map(([label,v])=>`<p class="small">${v?"✓":"Review"} · ${esc(label)}</p>`).join("")}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r,null,2))}</pre></details>`).join("")}</div><div class="row"><button class="btn" data-act="trial-save">Download test report</button></div>`:""}</details>`;
+ ${results.length?`<div class="stack">${results.map((r,i)=>`<details><summary>${esc(r.topic)} · ${esc(r.level||"")} · ${r.complete?"Generated":"Incomplete"} · ${r.elapsedSeconds}s</summary><p>${esc(r.reviewQuestion)}</p>${Object.entries(r.checks).map(([label,v])=>`<p class="small">${v?"✓":"Review"} · ${esc(label)}</p>`).join("")}${ratingPanel(r,i)}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r,null,2))}</pre></details>`).join("")}</div><div class="row"><button class="btn" data-act="trial-save">Download test report</button></div>`:""}</details>`;
 }
 function trialCost(){
  return `${trialSelection.length} ${trialSelection.length===1?"topic":"topics"} · about ${trialSelection.length*(trialDeep?10:4)} AI calls plus possible retries`;
@@ -34,15 +34,16 @@ actions["trial-preset"]=el=>{
  refreshTrial();
 };
 actions["trial-stop"]=()=>{trialStop=true;refreshTrial();};
-async function trialOne(index,deep,stage){
- const [key,topic,modes,reviewQuestion]=trialSubjects[index],start=Date.now();
+async function trialOne(index,deep,stage,spec){
+ const initial=usage();
+ const [key,topic,modes,reviewQuestion]=spec?.row||trialSubjects[index],start=Date.now();
  const report={topic,discipline:DISCIPLINES[key].name,reviewQuestion,checks:{},complete:false};
  try{
    stage("Planning the course…");
-   const c=await designCourse(topic,key,false,benchmarkLevel),u=c.lessons[0];
+   const c=await designCourse(topic,key,false,spec?.level||benchmarkLevel),u=c.lessons[0];
    report.skills=c.lessons.map(x=>({skills:x.skills,requires:x.requires}));report.level=c.level;report.pace=c.pace;report.outline=c.lessons.map(({name,goal,mode,concepts})=>({name,goal,mode,concepts}));
    report.checks["Opening method matches the expected subject approach"]=modes.split(" ").includes(u.mode);
-   if(index===0)report.checks["Opening avoids advanced scope and uniqueness"]=!/nested|identity|uniqueness|exactly one|eigenvariable|countermodel|alpha.renam/i.test(u.name+" "+u.goal);
+   if(topic==="Predicate logic")report.checks["Opening avoids advanced scope and uniqueness"]=!/nested|identity|uniqueness|exactly one|eigenvariable|countermodel|alpha.renam/i.test(u.name+" "+u.goal);
    stage("Finding material for lesson one…");
    await teachCourse(c,u,{set textContent(s){stage(s);}},report);
    report.lesson=u.body;
@@ -71,19 +72,20 @@ async function trialOne(index,deep,stage){
  }catch(e){
    report.stoppedAt=trialStatus;report.stopBatch=!!(e.quiet||e.capped)||!report.outline;
    if(!e.quiet)toast(e.message,true);
- }finally{report.elapsedSeconds=Math.round((Date.now()-start)/1000);}
+ }finally{report.calls=usage().calls-initial.calls;report.tokens=usage().tokens-initial.tokens;report.elapsedSeconds=Math.round((Date.now()-start)/1000);}
  return report;
 }
-async function runTeachingTrial(){
- if(trialBusy||comparisonBusy||courseWorking||!trialSelection.length)return;
+async function runTeachingTrial(full=false){
+ if(trialBusy||comparisonBusy||courseWorking||(!full&&!trialSelection.length))return;
  trialBusy=true;trialStop=false;
- const ids=[...trialSelection],deep=trialDeep;
- trialReport={version:APP_VERSION,marking:deep,requested:ids.map(i=>trialSubjects[i][1]),results:[]};
+ const matrix=full?evaluationMatrix():null,ids=full?matrix.map((_,i)=>i):[...trialSelection],deep=trialDeep;
+ const title=i=>full?matrix[i].row[1]+" · "+matrix[i].level:trialSubjects[i][1];
+ trialReport={id:uid(),provider:S.ai.active,model:S.ai.p?.[S.ai.active]?.model,version:APP_VERSION,weights:evaluationWeights,marking:deep,requested:ids.map(title),results:[]};
  try{
    for(const i of ids){
-    const stage=s=>{trialStatus=`${trialReport.results.length+1}/${ids.length} · ${trialSubjects[i][1]} · ${s}`;refreshTrial();};
-    const result=await trialOne(i,deep,stage);
-    trialReport.results.push(result);
+    const stage=s=>{trialStatus=`${trialReport.results.length+1}/${ids.length} · ${title(i)} · ${s}`;refreshTrial();};
+    const result=await trialOne(i,deep,stage,matrix?.[i]);
+    trialReport.results.push(result);storeTrial();
     if(trialStop||result.stopBatch)break;
    }
  }finally{
@@ -93,5 +95,5 @@ async function runTeachingTrial(){
    refreshTrial();
  }
 }
-actions["trial-run"]=runTeachingTrial;
+actions["trial-run"]=()=>runTeachingTrial(false);
 actions["trial-save"]=()=>{if(trialReport&&!trialBusy)download("prism-teaching-test.json",JSON.stringify(trialReport,null,2),"application/json");};

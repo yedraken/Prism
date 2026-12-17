@@ -112,6 +112,11 @@ features/guided/assessment.js
 features/guided/checks.js
 features/guided/modes.js
 features/guided/models.js
+features/guided/progression.js
+features/guided/studio.js
+features/guided/cards.js
+features/guided/labs.js
+features/guided/suite.js
 features/guided/content.js
 features/guided/course.js
 features/guided/engine.js

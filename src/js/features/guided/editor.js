@@ -43,7 +43,7 @@ function applyCorrections(b,edits){
   for(const e of list.sort((a,b)=>b.start-a.start))text=text.slice(0,e.start)+e.replacement+text.slice(e.end);
   if(!text.trim()||target[key]===text)continue;
   target[key]=text.trim();count+=list.length;
-  if(n)delete target.check;
+  if(n){delete target.check;delete target.micro;}
  }
  copy.why=copy.sections.map(s=>s.title+"\n"+s.text).join("\n\n");
  copy.corrections=count;

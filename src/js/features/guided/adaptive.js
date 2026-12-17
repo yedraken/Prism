@@ -50,10 +50,10 @@ function skillLabel(s){
  return score===null?"Untested":score+"/5"+(s.history.every(x=>x.kind==="diagnostic")?" · provisional":"");
 }
 function skillList(u){
- return (u.skills||[]).map(s=>`<div class="small"><strong>${esc(s.name)}</strong> · ${skillLabel(s)}<br>${skillSummary(s)}</div>`).join("");
+ return (u.skills||[]).map(s=>`<div class="small"><strong>${esc(s.name)}</strong> · ${skillLabel(s)}<br>${skillSummary(s)}${skillDetail(s)}</div>`).join("");
 }
 function learningContext(c,u){
- const info=s=>({skill:s.name,criterion:s.criterion,mastery:skillLabel(s),lastGap:s.history?.filter(x=>!x.pass).at(-1)?.note});
+ const info=s=>({skill:s.name,criterion:s.criterion,mastery:skillLabel(s),highest:skillLevels[demonstrated(s)],lastGap:s.gap&&!s.gap.resolved?s.gap.note:undefined,intervention:s.gap&&!s.gap.resolved?interventions[s.gap.code]:undefined});
  return JSON.stringify({basis:u.entry?.answers?.length===3?"starting check":u.basis||c.basis||"course settings",prerequisites:prerequisites(c,u).map(info),skills:u.skills?.map(info)});
 }
 function linkedReview(it,g,now){
@@ -62,7 +62,12 @@ function linkedReview(it,g,now){
  if(!c)return;
  const skills=c.lessons.flatMap(u=>u.skills||[]).filter(s=>it.skillIds.includes(s.id));
  if(!skills.length)return;
- evidence(skills,now-(it.last||it.assignedAt||now)>=DAY*.9?"recall":"self",g>=3,"",now);
+ const delayed=now-(it.last||it.assignedAt||now)>=DAY*.9;
+ evidence(skills,delayed?"recall":"self",g>=3,"",now);
+ if(delayed)for(const skill of skills){
+  if(g<3&&!skill.gap)skill.gap={code:"forgotten",note:asText(it.scenario).slice(0,180),count:1,at:now};
+  if(skill.gap){skill.gap.delayed={at:now,pass:g>=3};if(g<3)delete skill.gap.resolved;}
+ }
  c.edited=now;c.rev=(c.rev||0)+1;save(courseKey,list);
 }
 function recommendedStudy(c){
@@ -79,7 +84,7 @@ function examRecovery(e,parts){
   for(const u of c.lessons){
    const skills=(u.skills||[]).filter(s=>q.skillIds?.includes(s.id));
    if(!skills.length)continue;
-   evidence(skills,"exam",pass,q.objective);
+   traceSkill(skills,"exam",pass,q.objective,q.level,"unclassified");
    if(!pass){
     for(const s of skills)plan.add(u.name+" · "+s.name+" — "+s.criterion);
     reviewMiss(c,u,{question:q.text,answer:q._workedSolution,reason:q.objective},skills);

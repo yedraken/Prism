@@ -22,21 +22,11 @@ function readerModes(c,u){
  const header=nav+tools+`<h2>${esc(b.title||u.name)}</h2><p class="small muted">${esc(u.goal)}</p>`;
  if(mode==="review"){
   const weak=i=>u.recall?.[i]===false?-1:Math.min(6,...mappedSkills(u,b.sections[i].check).map(s=>skillScore(s)??3));
-  return header+skillList(u)+`<p>Answer each check before reading the explanation. Missed questions go to spaced repetition.</p>`+
+  return header+batchButton(b)+skillList(u)+`<p>Answer each check before reading the explanation. Missed questions go to spaced repetition.</p>`+
     b.sections.map((_,i)=>i).sort((a,b)=>weak(a)-weak(b)).map(i=>retrieval(b.sections[i],u,i,c)).join("")+
     (f?figureHtml(f):"")+jumpTab("queue","Continue spaced review");
  }
- const cards=lectureCardsFor(b);
- return header+`<div id="cardStream" tabindex="0" aria-label="Lecture cards" style="height:70dvh;overflow-y:auto;scroll-snap-type:y proximity;padding:4px">
- ${cards.map(({s,i,text,first,last},j)=>`<section class="item stack" style="min-height:64dvh;scroll-snap-align:start;margin-bottom:16px;align-content:center">
- <span class="eyebrow">${j+1} / ${cards.length}</span><h3>${esc(s.title)}</h3>
- ${!j?lessonText(b.overview):""}${lessonText(text)}
- ${!last&&/example|calculate|suppose|derive|solution/i.test(s.title+" "+text)?`<details><summary>Predict the next step, then reveal</summary>${lessonText(cards[j+1].text)}</details>`:""}
- ${first&&f?.section===i+1?figureHtml(f):""}
- <details><summary>Go deeper</summary>${lessonText(s.text)}${(s.evidence||[]).map(e=>`<blockquote>${esc(e.quote)} · ${esc(u.refs?.find(r=>r.id===e.source)?.label||e.source)}</blockquote>`).join("")}
- ${(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${esc(x.term)}</b> ${esc(x.meaning)}</p>`).join("")}</details>
- ${last?retrieval(s,u,i,c):studyLinks(i)}
- </section>`).join("")}</div>`;
+ return header+batchButton(b)+shortLessonCards(c,u,f);
 }
 function resumeStream(c,u){
  const el=$("cardStream");if(!el||!u)return;

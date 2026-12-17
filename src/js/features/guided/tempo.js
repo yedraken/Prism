@@ -61,7 +61,7 @@ function coveragePanel(c,u){
  if(!u.concepts?.length)return "";
  const tasks=u.body?.tasks||[];
  return `<div class="item stack"><strong>Lesson coverage</strong>${(u.skills?.map(s=>s.name)||u.concepts).map((name,i)=>{
-   const mapped=tasks.map((t,j)=>t.covers?.includes(i+1)?j+1:0).filter(Boolean);
+   const mapped=tasks.map((t,j)=>!t.origin&&t.covers?.includes(i+1)?j+1:0).filter(Boolean);
    const passed=mapped.filter(n=>u.done||u.phase>n||u.phase===n&&u.passed).length;
    return `<div class="spread"><span>${esc(name)} ${u.skills?.[i]?skillLabel(u.skills[i]):""}</span><span class="small muted">${mapped.length?`Q${mapped.join(", Q")} · ${passed}/${mapped.length} passed`:u.body?.reviewed?"Taught":"Planned"}</span></div>`;
  }).join("")}</div>`;

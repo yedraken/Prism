@@ -3,7 +3,7 @@ const ratingCriteria=[["Depth",20],["Clarity",20],["Engagement",20],["Accuracy",
 let comparison=null,archives=[],comparisonBusy=false;
 function comparisonPanel(){
  return `<details class="item stack" id="comparePanel"><summary>Compare lecture writing</summary>
- <p class="small muted">Read three shuffled lectures generated with the same level, model selection and source packet. These reconstruct the November and 3.3 writing prompts and compare them with 3.6. This compares drafts, without review or practice. Normally three AI calls.</p>
+ <p class="small muted">Read three shuffled lectures generated with the same level, model selection and source packet. These reconstruct the November and 3.3 writing prompts and compare them with 4.0. This compares drafts, without review or practice. Normally three AI calls.</p>
  <label class="field">Topic<select id="compareTopic">${comparisonTopics.map(([name],i)=>`<option value="${i}">${esc(name)}</option>`).join("")}</select></label>
  <label class="field">Optional November AI log<input type="file" id="archiveFile" accept=".json"></label>
  <p id="archiveStatus" class="small muted">${archives.length?archives.length+" originals loaded in memory.":"An imported original becomes a fourth sample when it matches. No log contents are sent to the AI. Historical sources and settings may differ."}</p>
@@ -58,7 +58,7 @@ actions["compare-run"]=el=>busy(el,"Generating…",async()=>{
  try{
   await reserveCalls(visuals?6:3,"Writing comparison");
   const refs=await lectureResearch(c,u),rows=[];
-  const prompts=[["November reconstruction",`${novemberStyle}\nYou are a ${DISCIPLINES[discipline].name} lecturer preparing one short lecture on "${title}". ${SOURCE_RULE} Student level: ${LEVEL_TEXT[level]}\n${refs.length?novemberTask:novemberTask.replace(/- Use only these sources.*?\n/,"- Use established background knowledge and leave all sources empty.\n")}\n${refs.length?"Sources:\n"+sourcePacket(refs):"There are no sources. Use established background only and omit source IDs."}`],["3.3 reconstruction",reference33(c,u,refs)],["3.6",newLecturePrompt(c,u,refs)]];
+  const prompts=[["November reconstruction",`${novemberStyle}\nYou are a ${DISCIPLINES[discipline].name} lecturer preparing one short lecture on "${title}". ${SOURCE_RULE} Student level: ${LEVEL_TEXT[level]}\n${refs.length?novemberTask:novemberTask.replace(/- Use only these sources.*?\n/,"- Use established background knowledge and leave all sources empty.\n")}\n${refs.length?"Sources:\n"+sourcePacket(refs):"There are no sources. Use established background only and omit source IDs."}`],["3.3 reconstruction",reference33(c,u,refs)],["4.0",newLecturePrompt(c,u,refs)]];
   for(const [name,prompt] of prompts){
     el.textContent=`Writing ${rows.length+1} of 3…`;
     const doc=await ai(prompt,{job:"lecture",fresh:true});

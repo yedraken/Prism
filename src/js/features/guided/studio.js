@@ -1,0 +1,97 @@
+const generationModes={fast:"Fast",balanced:"Balanced",academic:"Academic"};
+function studySetup(){
+ const pref=load("prism_learning_options",{});
+ return `<details class="item"><summary>Generation, syllabus and review</summary><div class="stack">
+ <label class="field">Generation<select id="generationMode">${Object.entries(generationModes).map(([k,v])=>`<option value="${k}" ${k===(pref.mode||"balanced")?"selected":""}>${v}</option>`).join("")}</select></label>
+ <p class="small">Fast uses a concise lecture, local reflections and a review. Balanced adds written checks. Academic uses your stronger model and deeper treatment.</p>
+ <label class="field">Earlier material in practice<select id="mixShare">${[null,0,20,30,40,50].map(x=>`<option value="${x??""}" ${pref.cumulative===x?"selected":""}>${x===null?"Adaptive · 20–40%":x+"%"}</option>`).join("")}</select></label>
+ <small>Shares are approximate because each question is kept whole.</small>
+ <label class="field">Blended price per million tokens (optional)<input type="number" id="tokenRate" min="0" step="0.01" value="${Number(pref.rate)||""}"></label>
+ <label class="field">Syllabus, outline or textbook contents<textarea id="outlineText" rows="5" maxlength="16000" placeholder="Paste the material to include in your plan"></textarea></label>
+ <input aria-label="Import text syllabus" type="file" id="outlineFile" accept=".txt,.md,.csv,text/plain">
+ <small>Up to 16,000 characters. Planning sends this text to your selected provider.</small></div></details>`;
+}
+$("guidedView").addEventListener("change",async e=>{
+ if(e.target.id!=="outlineFile")return;
+ const f=e.target.files[0],box=$("outlineText");if(!f)return;
+ try{
+  if(f.size>64000)throw Error("Use a shorter text file.");
+  const raw=await f.text();if(raw.length>16000||raw.includes("\0"))throw Error("Use plain text up to 16,000 characters.");
+  box.value=raw;
+ }catch(err){toast(err.message,true);}
+});
+function readOptions(){
+ const mode=$("generationMode")?.value||"balanced",mix=$("mixShare")?.value||"";
+ const options={mode,cumulative:mix===""?null:Number(mix),rate:Math.max(0,Number($("tokenRate")?.value)||0)};
+ save("prism_learning_options",options);
+ return {...options,outline:$("outlineText")?.value.trim()||""};
+}
+function generationEstimate(c){
+ const calls=c.mode==="fast"?2:3,log=load("prism_calls",[]).filter(x=>x.ms>0&&x.inTok&&x.outTok).slice(0,30);
+ const mean=fn=>log.reduce((a,x)=>a+fn(x),0)/log.length;
+ const seconds=log.length?Math.ceil(mean(x=>x.ms)*2/1000):0;
+ const price=log.length&&c.rate?mean(x=>x.inTok+x.outTok)*calls*c.rate/1e6:0;
+ return `<small>${generationModes[c.mode]||"Balanced"} · ${calls} calls per lecture before retries${seconds?" · roughly "+seconds+" s from recent requests":""}${price?" · estimated cost "+price.toFixed(4)+" at your rate":""}</small>`;
+}
+function draftStream(button){
+ let last=0;
+ return text=>{
+  if(!button.isConnected||S.tab!=="guided"||Date.now()-last<220)return;
+  last=Date.now();
+  let box=$("guidedPreview");
+  if(!box){box=document.createElement("div");box.id="guidedPreview";button.insertAdjacentElement("afterend",box);}
+  const headings=liveFields(text,"heading");
+  box.innerHTML=`<p class="small">Draft · awaiting review</p>${lessonText(liveFields(text,"overview")[0]||"")}${liveFields(text,"teaching").map((p,i)=>`<h3>${esc(headings[i]||"")}</h3>${lessonText(p)}`).join("")}`;
+ };
+}
+const researchMemo=new Map();
+async function readingCache(c,u,force){
+ const key=JSON.stringify([c.discipline,c.title,u.name,u.searchTerms,paceFor(c,u).level||c.level,c.mode]);
+ const hit=researchMemo.get(key);
+ if(!force&&hit&&Date.now()-hit.at<3600000)return hit.refs;
+ const refs=await lectureResearch(c,u);
+ if(refs.length){
+  if(researchMemo.size>=15)researchMemo.delete(researchMemo.keys().next().value);
+  researchMemo.set(key,{at:Date.now(),refs});
+ }
+ return refs;
+}
+let prepJob=null;
+function prepareControls(c,u){
+ if(u.phase||u.body.blocked)return "";
+ const next=c.lessons[c.at+1],active=prepJob?.course===c.id;
+ return `<details id="aheadPanel" class="item" ${active?"open":""}><summary>Prepare while I read</summary>
+ <p class="small">Starts only when you choose. Keep Prism open. Preparing the next lecture uses your course settings and skips its starting check.</p>
+ <div class="row">${prepJob?"Preparation in progress…":`${u.body.tasks.length?"Practice ready":'<button class="btn" data-act="prepare-ahead" data-kind="tasks">Prepare practice · 3–6 calls</button>'}
+ ${next&&!next.body&&!next.entry?`<button class="btn" data-act="prepare-ahead" data-kind="next">Prepare next lecture · ${c.mode==="fast"?2:3} calls</button>`:""}`}</div></details>`;
+}
+actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
+ if(courseWorking||prepJob)return;
+ const [c,here]=currentUnit(),practice=el.dataset.kind==="tasks",i=c.at+(practice?0:1),u=c.lessons[i];
+ if(!u||!here?.body||here.body.blocked||here.phase||(practice?u.body.tasks.length:u.body||u.entry))return;
+ const id=u.skills[0].id,base=JSON.stringify(u),stamp=u.body?.why;
+ const job=prepJob={course:c.id,practice,id};
+ try{
+  if(practice)await preparePractice(c,u,{},true);
+  else{u.basis="Prepared ahead · course settings";await teachCourse(c,u,{},null,true);}
+  const list=savedCourses().map(mapSkills),now=list.find(x=>x.id===c.id),target=now?.lessons[i];
+  if(!target||target.skills?.[0]?.id!==id||target.name!==u.name||courseWorking)return toast("Your course changed. Preparation discarded.");
+  if(practice){
+   if(target.phase||target.body?.why!==stamp||target.body.tasks.length)return;
+   target.body.tasks=u.body.tasks;target.mixed=u.mixed;
+  }else{
+   if(JSON.stringify(target)!==base)return toast("The next lecture changed. Your edits were kept.");
+   Object.assign(target,u);
+  }
+  now.rev=(now.rev||0)+1;now.edited=Date.now();
+  if(!save(courseKey,list))throw Error("Unable to save prepared material.");
+  toast(practice?"Practice ready":"Next lecture saved");
+ }finally{
+  if(prepJob===job)prepJob=null;
+  const panel=$("aheadPanel");
+  if(panel&&S.tab==="guided"){
+   const [active,current]=currentUnit();
+   if(current?.body)panel.outerHTML=prepareControls(active,current);
+  }
+ }
+});

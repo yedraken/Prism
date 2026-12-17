@@ -24,7 +24,7 @@ function readingPage(c,u){
  </div>`;
 }
 function lecturerTools(c,u){
- return `<details class="item stack"><summary>Ask the lecturer</summary>
+ return labChooser(c,u)+`<details class="item stack"><summary>Ask the lecturer</summary>
  <div id="lectureDialogue" class="stack">${(u.dialogue||[]).map(x=>`<p><strong>${esc(x.question)}</strong></p>${lessonText(x.answer)}`).join("")}</div>
  <label class="field">Your question<textarea id="lectureQuery" rows="2" maxlength="1200" placeholder="Which assumption makes this conclusion possible?"></textarea></label>
  <button class="btn" data-act="lecture-query">Ask · 1 call</button></details>${figureEditor(u)}`;

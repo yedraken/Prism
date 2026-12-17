@@ -305,6 +305,62 @@ async function smoke(){
   ok(tests[i].id==="l"+i&&tests[i].sel.length===1&&tests[i].sel[0].material.includes("Case "+i),"series exam scoped to one lecture");
  }
  setPaper=oldPaper;S.lecture=oldLecture;S.exam=oldExam;
+ // Adaptive learning, generation and interactive graphics regressions.
+ const multi=structuredClone(seven);multi.at=2;
+ multi.lessons[0].done=multi.lessons[1].done=true;
+ const current=multi.lessons[2],target=multi.lessons[1].skills[0];
+ traceSkill([target],"practice",false,"Sign error",3,"calculation");
+ ok(target.gap.code==="calculation"&&priorGap(multi,current)===target,"specific intervention");
+ current.requires=[target.id];multi.cumulative=40;
+ interleave(multi,current);
+ ok(current.body.tasks.length===2&&current.body.tasks[0].origin[0]===target.id,"cumulative priority");
+ current.phase=1;recordAttempt(multi,current,{pass:true,feedback:"Recovered"});
+ ok(target.history.at(-1).kind==="recall"&&!current.skills[0].history,"credit prior skill only");
+ current.phase=0;delete current.body;delete multi.lessons[3].body;
+ changePlan(multi,current,"bridge");ok(multi.lessons[2].bridgeFor===target.id,"insert bridge");
+ changePlan(multi,multi.lessons[2],"undo-plan");ok(multi.lessons.length===7,"undo bridge");
+ for(let n=0;n<3;n++)traceSkill([target],"transfer",true,"",4);
+ ok(demonstrated(target)===4&&target.gap.resolved&&canCombine(multi,current),"transfer and recovery");
+ changePlan(multi,current,"combine");ok(multi.lessons.length===6&&multi.lessons[2].skills.length===2,"combine");
+ changePlan(multi,multi.lessons[2],"undo-plan");ok(multi.lessons[2].name==="Lesson 3"&&multi.lessons.length===7,"restore combined units");
+ ok(curriculumMap(multi).includes("From 2"),"dependency map");
+ for(const [i,row] of labCatalogue.entries()){
+  for(const offset of [4,5,7]){
+   const v=labDrawing(i,row[offset],row[offset+5]);
+   ok(!/NaN|Infinity|undefined/.test(v.svg+v.answer)&&!new DOMParser().parseFromString(v.svg,"image/svg+xml").querySelector("parsererror"),"model "+i);
+  }
+ }
+ ok(labDrawing(0,2,1).answer.includes("lost surplus 1")&&labDrawing(1,3).svg.includes("x = 9"),"numeric labs");
+ ok(weightedRating(Object.fromEntries(Object.keys(evaluationWeights).map(k=>[k,4])))===80,"weighted score");
+ const beforeSuite=JSON.stringify(courses());
+ ai=mock;trialDeep=false;trialStop=false;showTab("today");
+ await runTeachingTrial(true);
+ ok(trialReport.results.length===36&&trialReport.results.every(r=>r.complete)&&new Set(trialReport.results.map(r=>r.topic+r.level)).size===36,"all live evaluation paths mocked");
+ ok(JSON.stringify(courses())===beforeSuite,"benchmark isolated");
+ const quick=await designCourse("Bayes","maths",false,"beginner",{mode:"fast",outline:"Syllabus fixture"});
+ ok(trialPrompts.at(-1).includes("Syllabus fixture"),"syllabus sent");
+ const baseline=trialPrompts.length;
+ await teachCourse(quick,quick.lessons[0],{});
+ ok(trialPrompts.length===baseline+2&&quick.lessons[0].body.depth==="brief","fast call count");
+ const sim=structuredClone(quick);sim.id="background";sim.mode="balanced";sim.at=0;sim.pace.questions=2;
+ const unit0=sim.lessons[0];unit0.body.tasks=[];unit0.body.sections[0].micro={idea:"One idea",steps:["a","b"],predict:"What?",outcome:"Value",mistake:"Bad",fix:"Good"};
+ unit0.body.sections.push(structuredClone(unit0.body.sections[0]));
+ unit0.body.sections.forEach((s,i)=>s.check={question:"Test "+i,answer:"Answer",criteria:["First","Second"],covers:[i+1]});
+ unit0.viewMode="scroll";
+ rememberCourse(sim);courseScreen="resume";showTab("guided");
+ ok($("cardStream").textContent.includes("Find the error")&&$("cardStream").textContent.includes("Worked example"),"purpose-built cards");
+ const pick=$("guidedView").querySelector("[data-lab-select]");pick.value="1";pick.dispatchEvent(new Event("change",{bubbles:true}));
+ const slider=$("guidedView").querySelector("[data-lab]");slider.value="3";slider.dispatchEvent(new Event("input",{bubbles:true}));
+ ok($("guidedView").querySelector("[data-illustration]").textContent.includes("Slope 6"),"slider redraw");
+ for(const field of $("guidedView").querySelectorAll("[data-quiz] textarea"))field.value="Reason";
+ ai=async()=>({marks:[{i:0,pass:true,feedback:"Good"},{i:1,pass:false,feedback:"Check assumption",error:"assumption"}]});
+ await actions["batch-grade"]($("guidedView").querySelector('[data-act="batch-grade"]'));
+ ok(currentUnit()[1].responses[0].pass&&!currentUnit()[1].responses[1].pass,"batch marks");
+ ai=mock;
+ await actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="tasks"]'));
+ ok(currentUnit()[1].body.tasks.length===2&&!currentUnit()[1].phase,"background practice cached");
+ await actions["prepare-ahead"]($("guidedView").querySelector('[data-kind="next"]'));
+ ok(currentUnit()[0].lessons[1].body?.reviewed&&currentUnit()[0].at===0,"next lecture prepared in place");
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

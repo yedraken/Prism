@@ -11,7 +11,7 @@ function guidedHome(){
  <p>${u?esc(u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
  
- ${recommendedStudy(c)}
+ ${recommendedStudy(c)}${longTermPlan()}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
  ${S.lecture?`<div class="item">${jumpTab("workbench","Return to your study workspace")} · ${esc(S.lecture.topic)}</div>`:""}
  ${trialHtml()}${comparisonPanel()}${studyTools()}<details><summary>More study tools</summary><div id="moreToday" class="stack"></div></details>`;
@@ -27,9 +27,9 @@ function courseSetup(){
  return `<div class="stack learning"><span class="eyebrow">New study plan</span><h2>What would you like to learn?</h2>
  <label class="field">Topic<input id="courseTopic" value="${esc(topicDraft)}" maxlength="140" placeholder="e.g. How Bayes’ theorem works"></label>
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
- ${tempoLink()}
+ ${tempoLink()}${studySetup()}
  <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and three calls for writing, review and parallel knowledge checks. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
@@ -37,13 +37,13 @@ function courseOutline(c){
 }
 function courseLesson(c,u){
  const b=u.body;
- if(!b)return entryPanel(c,u);
+ if(!b)return generationEstimate(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return explanation+prepareControls(c,u)+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
- <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>
+ <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${esc(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
  ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
  ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p></div>`:""}
  ${u.passed?courseButton("next",phase<count?"Next question":c.at+1<c.lessons.length?"Finish lecture "+(c.at+1)+" · continue":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
@@ -52,7 +52,7 @@ function guidedRender(){
  const box=$("guidedView"),c=courses()[0],u=c?.lessons[c.at];
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
- <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?furtherStudy(c,u)+`<div class="row">${removeControl(c,c.at)}</div>`:""}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
+ <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?furtherStudy(c,u)+`<div class="row">${removeControl(c,c.at)}</div>`:""}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
  resumeStream(c,u);
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
@@ -66,13 +66,14 @@ async function guidedAction(el){
  if(step==="new"){courseScreen="new";showTab("guided");return;}
  if(step==="resume"){open();return;}
  if(step==="open")c=list.find(x=>x.id===index);
- if(step==="plan"||step==="single"){
+ if(step==="plan"||step==="single"){ 
    const title=topicDraft=$("courseTopic").value.trim();subjectDraft=$("courseSubject").value;
    if(!title)return $("courseTopic").focus();
-   const manual=!!$("courseSubject").dataset.manual;c=await designCourse(title,subjectDraft,step==="single");
+   const manual=!!$("courseSubject").dataset.manual;c=await designCourse(title,subjectDraft,step==="single",null,readOptions());
    c.manualSubject=manual;topicDraft="";subjectDraft="";
  }
- if(step==="replan"){const manual=c.manualSubject;c=await designCourse(c.title,manual?c.discipline:detectSubject(c.title)||c.discipline,false);c.manualSubject=manual;}
+ if(step==="replan"){const manual=c.manualSubject;c=await designCourse(c.title,manual?c.discipline:detectSubject(c.title)||c.discipline,false,null,{mode:c.mode,cumulative:c.cumulative,rate:c.rate});c.manualSubject=manual;}
+ if(["combine","bridge","undo-plan"].includes(step))changePlan(c,u,step);
  if(step==="diagnose")await beginEntry(c,u);
  if(step==="entry-answer")u.entry.answers.push(+index);
  if(step==="entry-skip"){delete u.entry;u.basis="Check skipped · "+(c.basis||"course settings");}
@@ -106,7 +107,7 @@ async function guidedAction(el){
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
- if(step==="try"){if(u.body.blocked)throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
+ if(step==="try"){if(prepJob?.practice&&prepJob.id===u.skills[0]?.id)return toast("Practice is already being prepared.");if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();
@@ -133,6 +134,7 @@ async function guidedAction(el){
 actions.guided=el=>{
  const {step}=el.dataset;
  if(courseWorking)return;
+ if(prepJob&&["write","entry-skip","diagnose","combine","bridge","undo-plan","rewrite"].includes(step)&&currentUnit()[1]?.skills[0]?.id===prepJob.id)return toast("Preparation is in progress.");
  if(step==="check"&&!$("courseAnswer").value.trim())return $("courseAnswer").focus();
  if(["plan","single"].includes(step)&&!$("courseTopic").value.trim())return $("courseTopic").focus();
  const pending=guidedAction(el);

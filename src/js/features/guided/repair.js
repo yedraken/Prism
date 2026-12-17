@@ -1,9 +1,14 @@
 function recordAttempt(c,u,r){
- const t=u.body.tasks[u.phase-1],all=mappedSkills(u,t);
- const failed=all.filter(s=>Array.isArray(r.failed)&&r.failed.includes(u.skills.indexOf(s)+1));
+ const t=u.body.tasks[u.phase-1],all=taskSkills(c,u,t);
+ const failed=t.origin?[]:all.filter(s=>Array.isArray(r.failed)&&r.failed.includes(u.skills.indexOf(s)+1));
  const affected=!r.pass&&failed.length?failed:all;
  const repair=r.repair;
- evidence(affected,u.misses||u.done?"supported":"practice",r.pass,repair?.gap||r.feedback);
+ const kind=u.misses||u.done?"supported":t.origin?"recall":t.level===4?"transfer":"practice";
+ traceSkill(affected,kind,r.pass,repair?.gap||r.feedback,t.level,r.error);
+ if(u.bridgeFor){
+  const source=c.lessons.flatMap(x=>x.skills).filter(s=>s.id===u.bridgeFor);
+  traceSkill(source,kind,r.pass,repair?.gap||r.feedback,t.level,r.error);
+ }
  delete u.repair;
  if(r.pass){
   if(u.phase===u.body.tasks.length&&!u.done)reviewMiss(c,u,t,all);
@@ -20,12 +25,12 @@ function recordAttempt(c,u,r){
    new Set(q.options.map(norm)).size!==3||![0,1,2].includes(q.correct))return;
   questions.add(norm(q.question));
  }
- u.repair={...repair,ids:affected.map(s=>s.id),at:0};
+ u.repair={...repair,error:r.error,ids:affected.map(s=>s.id),at:0};
 }
 function repairAnswer(c,u,index){
  const a=u.repair,q=a?.checks[a.at];
  if(!q||![0,1,2].includes(index))return;
- const pass=q.options?index===q.correct:index===1,skills=u.skills.filter(s=>a.ids.includes(s.id));
+ const pass=q.options?index===q.correct:index===1,skills=c.lessons.flatMap(x=>x.skills).filter(s=>a.ids.includes(s.id));
  evidence(skills,q.options?"supported":"self",pass,a.gap);
  a.feedback=(pass?"Correct. ":"Try again. ")+q.why;
  if(pass){
@@ -40,7 +45,7 @@ function repairPanel(u){
  const a=u.repair;if(!a||u.passed)return "";
  const q=a.checks[a.at],f=parseFigure(u.body.diagram,u.body,true);
  return `<aside class="item stack"><span class="eyebrow">${a.at===0?"Spot the difference":a.at===1?"Try a fresh case":"Return to the original problem"}</span>
- <strong>${esc(a.gap)}</strong>${lessonText(a.example)}
+ <strong>${esc(a.gap)}</strong><p>${esc(interventions[a.error]||"")}</p>${lessonText(a.example)}
  ${f&&q?`<details><summary>Explore the model</summary>${figureHtml(f)}</details>`:""}
  ${a.feedback?`<p role="status">${esc(a.feedback)}</p>`:""}
  ${q?`<p>${esc(q.question)}</p>${q.options?q.options.map((o,i)=>courseButton("repair",o,false,i)).join(""):`<label class="field">Explain your reasoning<textarea id="repairReply" rows="2" maxlength="1500">${esc(a.reply||"")}</textarea></label>
