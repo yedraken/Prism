@@ -34,18 +34,8 @@ function recallPair(card){
 function recallDetails(c){
  const pair=recallPair(c);
  return `${pair.detail?`<details class="small"><summary>Worked explanation</summary>${lessonText(pair.detail)}</details>`:""}
- <details class="item"><summary>Edit flashcard</summary><label class="field">Front<textarea rows="2" data-front maxlength="800">${esc(pair.front)}</textarea></label>
- <label class="field">Back<textarea rows="3" data-back maxlength="2400">${esc(pair.back)}</textarea></label>
- <button class="btn" data-act="update-flash" data-id="${esc(c.id)}">Save card</button></details>`;
+ ${cardTools(c)}`;
 }
-actions["update-flash"]=el=>{
- const list=queue(),c=list.find(x=>String(x.id)===el.dataset.id),box=el.closest("details");
- const front=box.querySelector("[data-front]").value.trim(),back=box.querySelector("[data-back]").value.trim();
- if(!c||!front||!back)return toast("Fill in both sides.",true);
- if(list.some(x=>x.id!==c.id&&recallKey(recallPair(x).front)===recallKey(front)&&x.topic===c.topic))return toast("This question is already saved.",true);
- c.scenario=front;c.expertKey=back;c.customFlash=true;delete c.flash;c.rev=(c.rev||0)+1;
- if(save("prism_spaced_queue",list)){syncSoon();renderQueue();toast("Card updated. Review schedule kept.");}
-};
 function sectionFlash(s,q){
  const direct=acceptFlash(q.flash);if(direct)return direct;
  if(q.fallback)return {front:"What is the key idea behind “"+s.title+"”?",back:s.micro?.idea||s.text};

@@ -88,7 +88,7 @@ function deckPanel(c,u){
  <div class="stack"><small>Choose one idea per card. Use $...$ for inline maths or $$...$$ for a separate formula. Changes here apply to this selection.</small>
  ${deckDrafts(c,u).map((x,i)=>draftRow(x,i)).join("")}
  <button class="btn" data-act="build-recall">Suggest more cards from this lecture · 1 AI call</button><div class="row"><button class="btn primary" data-act="deck-add">Save to spaced repetition</button>
- <button class="btn" data-act="deck-export">Export selected to Anki</button></div><small data-deck-result role="status"></small></div></details>`;
+ <button class="btn" data-act="deck-export">Export selected to Anki</button></div><small data-deck-result role="status"></small>${libraryButton(c.title)}</div></details>`;
 }
 $("guidedView").addEventListener("input",e=>{
  const row=e.target.closest("[data-pair]");if(!row)return;

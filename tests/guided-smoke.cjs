@@ -511,6 +511,35 @@ async function smoke(){
   ok(currentUnit()[0].id===mine.id&&currentUnit()[0].lessons.length===2&&currentUnit()[0].lessons[0].body.ownCards.length===2,"append preserves existing lecture");
   ai=mock;
  }
+ {
+  const future={id:"future",scenario:"Square a number",expertKey:"x times x",kind:"fact",topic:"Algebra",lectureTitle:"Indices",dueAt:Date.now()+3*DAY,st:7,last:Date.now(),rev:5};
+  const others=[{...future,id:"other",topic:"Geometry",scenario:"Right triangle",dueAt:1},{...future,id:"held",flagged:true},{...future,id:"long",kind:"card"}];
+  save("prism_spaced_queue",[future,...others]);
+  showTab("vault");$("courseLibrary").querySelector('[data-act="browse-cards"]').click();
+  const cards=()=>$("cardResults").querySelectorAll("article");
+  ok(S.tab==="queue"&&cards().length===3&&$("cardResults").textContent.includes("Indices"),"library includes future and flagged cards");
+  $("cardWhen").value="later";$("cardWhen").dispatchEvent(new Event("change",{bubbles:true}));
+  ok(cards().length===1,"upcoming filter");
+  $("cardSearch").value="triangle";$("cardSearch").dispatchEvent(new Event("input",{bubbles:true}));
+  ok(!cards().length,"search plus status");
+  $("cardSearch").value="indices";$("cardSearch").dispatchEvent(new Event("input",{bubbles:true}));
+  const tool=act=>cards()[0].querySelector('[data-act="'+act+'"]');
+  tool("edit-saved").click();
+  const form=document.querySelector("dialog[open] form");
+  form.elements.front.value="What is the square of x?";
+  form.elements.back.value="$x^2$";form.elements.back.dispatchEvent(new Event("input",{bubbles:true}));
+  ok(form.querySelector("msup"),"live formula preview");
+  form.requestSubmit();
+  const changed=queue()[0];
+  ok(changed.rev===6&&changed.st===future.st&&changed.dueAt===future.dueAt&&changed.last===future.last&&changed.expertKey==="$x^2$"&&ankiText([changed]).includes("square of x"),"edits keep schedule and update export");
+  const cancel=actions["delete-saved"](tool("delete-saved"));
+  ok(document.activeElement===$("askNo")&&$("askText").textContent.includes("square of x"),"named deletion defaults to cancel");
+  $("askNo").click();await cancel;ok(queue().length===4,"cancel leaves card");
+  S.deck=["other","future"];
+  const confirm=actions["delete-saved"](tool("delete-saved"));$("askYes").click();await confirm;
+  ok(JSON.stringify(queue())===JSON.stringify(others)&&!S.deck?.includes("future")&&currentUnit()[0].lessons.length===2,"delete only the chosen card");
+  S.revMode="flash";S.deck=null;
+ }
  showTab("workbench");showTab("practice");showTab("queue");showTab("today");
 }
 const script=html.replace('DB_NAME = "prism"','DB_NAME = "prism-smoke-'+Date.now()+'"').replace(/<link[^>]+>/g,"").replace("<script>",'<pre id="report">WAIT</pre><script>window.onerror=(m,s,l)=>document.getElementById("report").textContent="ERROR "+m+" "+l;').replace("</script>",'\nwindow.addEventListener("prismready",async()=>{try{await ('+smoke.toString()+')();$("report").textContent="PASS";}catch(e){$("report").textContent="FAIL "+e.stack;}});</script>');

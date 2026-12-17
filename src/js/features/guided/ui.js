@@ -21,7 +21,7 @@ function courseMeter(c){
  return `<div><progress max="${c.lessons.length}" value="${n}"></progress><p class="small muted">${n} of ${c.lessons.length} lessons complete</p></div>`;
 }
 function courseLibrary(){
- return `<button class="link" data-act="open-insights">Key insights</button>`+courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong><p class="small muted">${c.pace?esc(tempoSummary(c.pace)):"Earlier course"}</p>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
+ return libraryButton()+`<button class="link" data-act="open-insights">Key insights</button>`+courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong><p class="small muted">${c.pace?esc(tempoSummary(c.pace)):"Earlier course"}</p>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
 }
 function courseSetup(){
  return `<div class="stack learning"><span class="eyebrow">New study plan</span><h2>What would you like to learn?</h2>

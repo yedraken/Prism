@@ -125,6 +125,7 @@ features/guided/katex.js
 features/guided/notation.js
 features/guided/recall.js
 features/guided/author.js
+features/guided/cardLibrary.js
 features/guided/content.js
 features/guided/course.js
 features/guided/engine.js

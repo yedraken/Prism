@@ -83,7 +83,7 @@ async function refreshTransfers(due) {
     const r = await ai(transferPrompt({ want }), { job:"quick", fresh:true, background:true });
     const q = queue();
     (r.cards || []).forEach(x => { const c = want[+x.n - 1], it = c && q.find(y => y.id === c.id); if (!it || !x.front || !x.back) return; it.original ||= { scenario:it.scenario, expertKey:it.expertKey }; Object.assign(it, { scenario:String(x.front), expertKey:String(x.back), variantFor:it.dueAt, rev:(it.rev || 0) + 1 }); delete it.rewrap; });
-    save("prism_spaced_queue", q); if (S.tab === "queue" && S.revMode !== "flash") renderQueue();
+    save("prism_spaced_queue", q); if (S.tab === "queue" && !["flash","library"].includes(S.revMode)) renderQueue();
   } catch (e) { if (!e.capped) noteError("new transfer scenarios", e); } finally { S.mutating = false; }
 }
 function renderFlash(box) {
@@ -108,10 +108,14 @@ function renderQueue() {
   const due = l => l.filter(i => (i.dueAt || 0) <= now).length, mode = S.revMode || "flash";
   $("revTabs").innerHTML = `<button data-act="rev-mode" data-m="flash" aria-pressed="${mode === "flash"}">Flashcards (${due(facts)})</button><button data-act="rev-mode" data-m="long" aria-pressed="${mode === "long"}">Longer reviews (${due(long)})</button>`;
   $("revTabs").insertAdjacentHTML("beforeend", `<button data-act="rev-mode" data-m="flagged" aria-pressed="${mode === "flagged"}">Flagged (${flagged.length})</button>`);
-  $("revTools").hidden = !facts.length;
+  $("revTools").hidden = false;
+  if(!$("revTools").querySelector('[data-act="browse-cards"]'))$("revTools").insertAdjacentHTML("afterbegin",libraryButton());
+  $("revTools").querySelector('[data-act="browse-cards"]').hidden=mode==="library";
+  $("revTools").querySelector('[data-act="anki"]').hidden=mode==="library"||!facts.length;
+  if(mode==="library")return renderCardLibrary();
   if (S.ai.variants) refreshTransfers(long.filter(c => (c.dueAt || 0) <= now));
   if (mode === "flash") return renderFlash($("queueList"));
-  if (mode === "flagged") { $("queueList").innerHTML = flagged.length ? flagged.map(i => `<div class="item"><span class="eyebrow">${esc(i.topic)}</span><p><b>${typeset(recallPair(i).front)}</b></p><p class="small muted">${typeset(recallPair(i).back)}</p>${i.flagNote ? `<p class="small sample-tag">${esc(i.flagNote)}</p>` : ""}<div class="row"><button class="btn" data-act="unflag" data-id="${esc(i.id)}">Put back in Review</button><button class="link" data-act="archive" data-id="${esc(i.id)}">Delete</button></div></div>`).join("") : `<div class="empty">Cards you flag as wrong wait here, out of your reviews.</div>`; return; }
+  if (mode === "flagged") { $("queueList").innerHTML = flagged.length ? flagged.map(i => `<div class="item"><span class="eyebrow">${esc(i.topic)}</span><p><b>${typeset(recallPair(i).front)}</b></p><p class="small muted">${typeset(recallPair(i).back)}</p>${i.flagNote ? `<p class="small sample-tag">${esc(i.flagNote)}</p>` : ""}<div class="row"><button class="btn" data-act="unflag" data-id="${esc(i.id)}">Put back in Review</button><button class="link" data-act="${isFact(i)?"delete-saved":"archive"}" data-id="${esc(i.id)}">Delete</button></div></div>`).join("") : `<div class="empty">Cards you flag as wrong wait here, out of your reviews.</div>`; return; }
   const kinds = { card:"Understanding", dispute:"Disagreement", check:"Missed check", refutation:"Why was I wrong" };
   $("queueList").innerHTML = long.length ? `<p class="small muted">${due(long)} due now, ${long.length - due(long)} scheduled.</p>` + long.slice(0, 40).map(i => {
     const isDue = (i.dueAt || 0) <= now;

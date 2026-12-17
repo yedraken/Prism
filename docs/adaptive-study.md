@@ -62,3 +62,9 @@ Start with my own lecture is available in the new course form. Append my own lec
 Select Flashcards at the top of a lecture to edit drafts before saving to spaced repetition or downloading Anki TSV. Draft edits last until the view changes. Existing flashcards retain their scheduling data. The review view can shorten older assessment answers and show the explanation separately. Review automatically condensed wording before relying on it. Suggested cards require a source quote match, which cannot guarantee a correct answer.
 
 KaTeX 0.16.47 (MIT, license included in src/js/features/guided/katex.js) produces native MathML offline. Use $...$ for inline expressions or $$...$$ for display. Common bare commands, powers and subscripts are detected automatically. Unsupported input stays readable as text. The Anki exporter uses MathJax delimiters.
+
+## 4.2.1 saved flashcards
+
+Open Library → Browse saved flashcards or use the topic shortcut in a lecture's Flashcards panel. Search fronts, backs, topics and lecture names. Filter by topic and review status. This list includes future and flagged flashcards. Longer reviews and unsaved lecture drafts remain separate.
+
+Edit flashcard displays a live formula preview and keeps the existing review schedule. Future Anki exports use the edited question and answer. Delete flashcard requires confirmation and removes the selected saved card and its schedule, leaving the source lecture intact. Existing external exports are unaffected.
