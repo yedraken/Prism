@@ -114,7 +114,7 @@ actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
      Object.assign(target,u);
     }
     now.rev=(now.rev||0)+1;now.edited=Date.now();
-    if(!save(courseKey,list))throw Error("Unable to save prepared material.");
+    if(!saveCourses(list))throw Error("Unable to save prepared material.");
     return practice?"Practice ready":u.body.blocked?"Next draft needs review":"Next lecture ready";
    }finally{job.pending.delete(id);if(job.pending.size)updatePrep();}
   }));

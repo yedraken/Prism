@@ -25,7 +25,7 @@ actions["remove-guided"]=async el=>{
   c.edited=Date.now();c.rev=(c.rev||0)+1;
   list[list.findIndex(x=>x.id===id)]=c;
  }
- if(!save(courseKey,list.filter(x=>!removed.some(y=>y.id===x.id))))return toast("Unable to save changes.",true);
+ if(!saveCourses(list.filter(x=>!removed.some(y=>y.id===x.id))))return toast("Unable to save changes.",true);
  forget(removed);
  if(!courses().length)courseScreen="new";
  $("courseLibrary").innerHTML=courseLibrary();guidedRender();guidedHome();

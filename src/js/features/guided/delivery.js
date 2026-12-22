@@ -79,7 +79,7 @@ function finishExtras(c,u,p,extras){
    body.timing.events=p.meter.events;
   }
   now.edited=Date.now();now.rev=(now.rev||0)+1;
-  if(!save(courseKey,list))return;
+  if(!saveCourses(list))return;
   if(S.tab!=="guided"||courseScreen==="new"||courses()[0]?.id!==c.id||now.lessons[now.at]!==unit||unit.phase)return;
   // Never replace a response or move a reader to the top of a new page.
   if(extras.quiz)body.sections.forEach((s,i)=>{

@@ -29,7 +29,7 @@ function mergeStudied(a, b) {
   if (soc) out.socratic = soc; else delete out.socratic;
   delete out.rev; return out;
 }
-const COMBINE = { prism_studied:mergeStudied };
+const COMBINE = { prism_studied:mergeStudied, prism_guided_v3:mergeCourse };
 function mergeData(local, remote) {
   const all = tombs(local.prism_deleted); tombs(remote.prism_deleted).forEach((at, id) => { if (!all.has(id) || at > all.get(id)) all.set(id, at); });
   const kept = tombList(all), gone = new Set(kept.map(t => t.id)), out = {};
@@ -71,6 +71,15 @@ function syncNow() {
   S.syncing = runSync().finally(() => { S.syncing = null; });
   return S.syncing;
 }
+/* A sync can finish while you're reading or typing, so the page is redrawn only when what you're looking at changed. */
+function studyView() { const c = courses()[0], u = c?.lessons[c.at]; return { tab:S.tab, at:c ? `${c.id}|${u ? lessonKey(u) : ""}` : "", course:JSON.stringify(c || null) }; }
+const midAnswer = () => [...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some(x => x.offsetParent && x.value !== x.defaultValue);
+function keepFirst(merged, id) { const l = merged.prism_guided_v3, i = l?.findIndex(c => c.id === id); if (i > 0) l.unshift(...l.splice(i, 1)); }
+function refreshAfterSync(was) {
+  if (S.tab === "guided") { const now = studyView(); if (courseWorking || (was.tab === "guided" && (now.course === was.course || (now.at === was.at && midAnswer())))) return; }
+  else if (midAnswer()) return;
+  showTab(S.tab);
+}
 async function runSync() {
   if (!S.ai.p.github?.key || S.ai.syncOff) return null;
   if (navigator.onLine === false) throw new Error("You're offline, so nothing was synced.");
@@ -87,16 +96,18 @@ async function runSync() {
       }
       // Deletion records last 90 days. A device away for longer may bring back things deleted elsewhere, so it says so.
       if (S.ai.lastSync && Date.now() - S.ai.lastSync > TOMB_DAYS * 864e5) toast("This device hadn't synced for over 90 days. Check for anything you deleted on another device, as it may be back.", true);
+      SYNC_KEYS.forEach(k => { local[k] = load(k, null); }); // Read again, so work saved during the download isn't overwritten.
       merged = mergeData(local, remote);
     }
   }
+  const view = studyView(); if (S.tab === "guided") keepFirst(merged, courses()[0]?.id);
   await applyMerged(merged); merged.bodies = await bodies();
   merged.prism_reset = S.ai.resetSeen || 0;
   const body = JSON.stringify({ description:"PRISM sync", files:{ [SYNC_FILE]:{ content:JSON.stringify(merged) } } });
   if (S.ai.gistId) await ghFetch("/gists/" + S.ai.gistId, { method:"PATCH", body });
   else { const made = await ghFetch("/gists", { method:"POST", body:JSON.stringify({ description:"PRISM sync", public:false, files:{ [SYNC_FILE]:{ content:JSON.stringify(merged) } } }) }); S.ai.gistId = made.id; }
   S.ai.lastSync = Date.now(); persistAI(); counts(); renderPacks();
-  if (!["workbench", "today", "exam"].includes(S.tab)) showTab(S.tab);
+  if (!["workbench", "today", "exam"].includes(S.tab)) refreshAfterSync(view);
   return merged;
 }
 /* Saves a merged copy on this device. Shared by sync and by merging a backup file. */
@@ -144,7 +155,7 @@ function compareData(here, there) {
         if (goneThere.has(id)) continue;
         if (!cur) r.added.push(x);
         else if (JSON.stringify(cur) !== JSON.stringify(x)) {
-          const won = COMBINE[k] ? JSON.stringify(COMBINE[k](cur, x)) !== JSON.stringify(cur) : isNewer(x, cur) && !isNewer(cur, x);
+          const won = COMBINE[k] ? JSON.stringify(COMBINE[k](x, cur)) !== JSON.stringify(cur) : isNewer(x, cur) && !isNewer(cur, x);
           (won ? r.updated : r.kept).push(x);
         }
       }

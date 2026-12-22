@@ -20,6 +20,7 @@ core/lecture-checks.js
 core/exam-marking.js
 core/socratic-checks.js
 core/practice.js
+core/course-merge.js
 
 # Prompts: the wording of every AI request, in one place. Builders are called at run time.
 prompts/house-style.js

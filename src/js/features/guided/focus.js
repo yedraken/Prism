@@ -94,7 +94,7 @@ function focusRate(row,pass,reply){
  unit.focus={...unit.focus,[i]:{pass,at:now}};
  if(!last||now-last.at>=DAY)evidence(linked,"self",pass,pass?"":q.question,now);
  course.rev=(course.rev||0)+1;course.edited=now;
- if(!save(courseKey,list))throw Error("Unable to save progress.");
+ if(!saveCourses(list))throw Error("Unable to save progress.");
  if(!pass)reviewMiss(course,unit,{...q,reason:q.reason||unit.goal},linked);
 }
 actions["focus-step"]=(el,e)=>{

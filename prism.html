@@ -1972,6 +1972,89 @@ function edgeSentence(d, e) {
   const name = id => d.nodes.find(n => n.id === id)?.label || id;
   return `${name(e.from)} ${e.sign === "+" ? "raises" : e.sign === "-" ? "lowers" : "leads to"} ${name(e.to).toLowerCase()}`;
 }
+/* ---------- Guided courses that merge lesson by lesson ----------
+   A course is studied on more than one device, so its parts are merged separately: the lesson with more work done wins, then the
+   one edited last, and skill results from both sides are joined. Nothing finished on either device is lost.
+   Throughout, a is the other copy and b is this device's. On a tie, this device's copy is kept as it is. */
+const lessonKey = u => u.joined?.length ? "join:" + u.joined.map(lessonKey).join("+") : String(u.skills?.[0]?.id ?? `${u.name}#0`);
+function lessonMap(c) {
+  const m = new Map();
+  (c?.lessons || []).forEach(u => { let k = lessonKey(u), n = 1; while (m.has(k)) k = `${lessonKey(u)}~${++n}`; m.set(k, u); });
+  return m;
+}
+const lessonWork = u => u?.done ? 2 : u?.body ? 1 : 0;
+const sameJson = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+/* Only a real change is written, so an unchanged course stays identical and a preview doesn't call it updated. */
+const putIf = (o, k, v) => { if (v !== undefined && !sameJson(o[k], v)) o[k] = v; };
+const gapTime = g => g ? Math.max(+g.at || 0, +g.resolved || 0, +g.delayed?.at || 0) : -1;
+function mergeSkill(other, base) {
+  const out = { ...base }, id = h => `${h.at}|${h.kind}|${h.pass}`, mine = base.history || [], have = new Set(mine.map(id)), extra = (other.history || []).filter(h => !have.has(id(h)));
+  if (extra.length) out.history = [...mine, ...extra].sort((x, y) => x.at - y.at).slice(-24);
+  if ((other.errors || 0) > (base.errors || 0)) out.errors = other.errors;
+  if (gapTime(other.gap) > gapTime(base.gap)) out.gap = other.gap;
+  if ((other.lastRepair?.at || 0) > (base.lastRepair?.at || 0)) out.lastRepair = other.lastRepair;
+  return out;
+}
+const sameLecture = (x, y) => !!x.body && !!y.body && x.body.generation === y.body.generation && (x.body.generation != null || x.body.why === y.body.why);
+function mergeLesson(a, b, aNewer) {
+  const wa = lessonWork(a), wb = lessonWork(b), ea = +a.edited || 0, eb = +b.edited || 0;
+  const takeA = wa !== wb ? wa > wb : ea !== eb ? ea > eb : !ea && aNewer, base = takeA ? a : b, other = takeA ? b : a, out = { ...base };
+  if (base.skills) putIf(out, "skills", base.skills.map(s => { const o = other.skills?.find(x => x.id === s.id); return o ? mergeSkill(o, s) : s; }));
+  if (a.completedAt && b.completedAt) putIf(out, "completedAt", Math.min(a.completedAt, b.completedAt));
+  if ((other.attempts || 0) > (base.attempts || 0)) out.attempts = other.attempts;
+  if (sameLecture(a, b)) { // The same lecture on both devices, so answers to the same questions can be joined.
+    const sameQ = i => sameJson(base.body.sections?.[i]?.check?.question, other.body.sections?.[i]?.check?.question);
+    const responses = { ...base.responses }, recall = { ...base.recall }, focus = { ...base.focus };
+    Object.entries(other.responses || {}).forEach(([i, r]) => { if (sameQ(i) && (!responses[i] || r.rated && !responses[i].rated)) { responses[i] = r; if (other.recall?.[i] !== undefined) recall[i] = other.recall[i]; } });
+    Object.entries(other.focus || {}).forEach(([i, f]) => { if (sameQ(i) && (f.at || 0) > (focus[i]?.at || 0)) focus[i] = f; });
+    if (Object.keys(responses).length) putIf(out, "responses", responses);
+    if (Object.keys(recall).length) putIf(out, "recall", recall);
+    if (Object.keys(focus).length) putIf(out, "focus", focus);
+    if (!base.body.tasks?.length && other.body.tasks?.length && !base.phase) { out.body = { ...base.body, tasks:other.body.tasks }; putIf(out, "mixed", other.mixed); }
+    if (!base.dialogue?.length && other.dialogue?.length) out.dialogue = other.dialogue;
+    if (b.draft && !out.passed && (out.phase || 0) === (b.phase || 0)) putIf(out, "draft", b.draft); // What you're typing here stays.
+  }
+  if (Math.max(ea, eb)) putIf(out, "edited", Math.max(ea, eb));
+  return out;
+}
+function mergeCourse(a, b) {
+  const aNewer = (+a.edited || 0) > (+b.edited || 0), out = { ...(aNewer ? a : b) }, A = lessonMap(a), B = lessonMap(b), all = new Map();
+  [...new Set([...B.keys(), ...A.keys()])].forEach(k => all.set(k, A.has(k) && B.has(k) ? mergeLesson(A.get(k), B.get(k), aNewer) : B.get(k) || A.get(k)));
+  // The order comes from the side whose plan changed last. A lesson only the other side has goes after the one it followed there.
+  const pa = +a.planned || 0, pb = +b.planned || 0, planA = pa !== pb ? pa > pb : aNewer, plan = [...(planA ? A : B).keys()], rest = [...(planA ? B : A).keys()], first = new Set(plan);
+  let keys = [...plan];
+  rest.forEach((k, i) => { if (keys.includes(k)) return; let j = i - 1; while (j >= 0 && !keys.includes(rest[j])) j--; keys.splice(j < 0 ? 0 : keys.indexOf(rest[j]) + 1, 0, k); });
+  // Removed lessons stay removed, unless they were studied again after that.
+  const removed = new Map(); [...(a.removed || []), ...(b.removed || [])].forEach(r => { if (r.at > (removed.get(r.id) || 0)) removed.set(r.id, r.at); });
+  const left = keys.filter(k => !removed.has(k) || (+all.get(k).edited || 0) > removed.get(k)); if (left.length) keys = left;
+  // Two lessons combined on one device and kept apart on the other: whichever has been studied stays.
+  keys.filter(k => all.get(k).joined?.length).forEach(k => {
+    const parts = all.get(k).joined.map(lessonKey), here = parts.filter(p => keys.includes(p)); if (!here.length) return;
+    const studied = here.some(p => lessonWork(all.get(p)));
+    if (lessonWork(all.get(k))) keys = keys.filter(x => !here.includes(x) || lessonWork(all.get(x)));
+    else if (studied || !first.has(k)) { all.get(k).joined.forEach((u, i) => { if (!all.has(parts[i])) all.set(parts[i], u); }); keys = keys.filter(x => !parts.includes(x)); keys.splice(keys.indexOf(k), 1, ...parts); }
+    else keys = keys.filter(x => !here.includes(x));
+  });
+  const lessons = keys.map(k => all.get(k)); putIf(out, "lessons", lessons);
+  // You stay on the lesson you had open here, unless it has since been finished on the other device.
+  const cur = [...B.keys()][b.at], i = keys.indexOf(cur), next = lessons.findIndex(u => !u.done);
+  putIf(out, "at", i >= 0 && (!lessons[i].done || B.get(cur).done) ? i : next < 0 ? lessons.length : next);
+  const gone = [...removed].filter(([id]) => !keys.includes(id)).map(([id, at]) => ({ id, at })).sort((x, y) => x.at - y.at).slice(-100); if (gone.length || out.removed) putIf(out, "removed", gone);
+  if (Math.max(pa, pb)) putIf(out, "planned", Math.max(pa, pb));
+  if (a.edited || b.edited) putIf(out, "edited", Math.max(+a.edited || 0, +b.edited || 0));
+  if (a.rev || b.rev) putIf(out, "rev", Math.max(a.rev || 0, b.rev || 0));
+  return out;
+}
+/* Dates the lessons that changed since "old", so a merge knows which are newer. A half-typed answer or a change of view doesn't count. */
+function stampLessons(c, old, now) {
+  const sign = ({ edited, draft, viewMode, ...work }) => JSON.stringify(work), was = lessonMap(old), is = lessonMap(c);
+  is.forEach((u, k) => { if (!was.has(k) || sign(was.get(k)) !== sign(u)) u.edited = now; });
+  if (!old || !sameJson([...was.keys()], [...is.keys()])) c.planned = now;
+  const inside = new Set(c.lessons.flatMap(u => (u.joined || []).map(lessonKey)));
+  const removed = [...(c.removed || []).filter(r => !is.has(r.id)), ...[...was.keys()].filter(k => !is.has(k) && !inside.has(k) && !(c.removed || []).some(r => r.id === k)).map(id => ({ id, at:now }))];
+  if (removed.length || c.removed) c.removed = removed.slice(-100);
+  return c;
+}
 /* ---------- Prompts. The rules every prompt shares: sources only, and the house teaching style. ----------
    Each builder returns the text sent to the model. Code that calls the AI passes in what it knows; the wording lives here. */
 /* ---------- Actions ---------- */
@@ -3430,7 +3513,7 @@ function mergeStudied(a, b) {
   if (soc) out.socratic = soc; else delete out.socratic;
   delete out.rev; return out;
 }
-const COMBINE = { prism_studied:mergeStudied };
+const COMBINE = { prism_studied:mergeStudied, prism_guided_v3:mergeCourse };
 function mergeData(local, remote) {
   const all = tombs(local.prism_deleted); tombs(remote.prism_deleted).forEach((at, id) => { if (!all.has(id) || at > all.get(id)) all.set(id, at); });
   const kept = tombList(all), gone = new Set(kept.map(t => t.id)), out = {};
@@ -3472,6 +3555,15 @@ function syncNow() {
   S.syncing = runSync().finally(() => { S.syncing = null; });
   return S.syncing;
 }
+/* A sync can finish while you're reading or typing, so the page is redrawn only when what you're looking at changed. */
+function studyView() { const c = courses()[0], u = c?.lessons[c.at]; return { tab:S.tab, at:c ? `${c.id}|${u ? lessonKey(u) : ""}` : "", course:JSON.stringify(c || null) }; }
+const midAnswer = () => [...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some(x => x.offsetParent && x.value !== x.defaultValue);
+function keepFirst(merged, id) { const l = merged.prism_guided_v3, i = l?.findIndex(c => c.id === id); if (i > 0) l.unshift(...l.splice(i, 1)); }
+function refreshAfterSync(was) {
+  if (S.tab === "guided") { const now = studyView(); if (courseWorking || (was.tab === "guided" && (now.course === was.course || (now.at === was.at && midAnswer())))) return; }
+  else if (midAnswer()) return;
+  showTab(S.tab);
+}
 async function runSync() {
   if (!S.ai.p.github?.key || S.ai.syncOff) return null;
   if (navigator.onLine === false) throw new Error("You're offline, so nothing was synced.");
@@ -3488,16 +3580,18 @@ async function runSync() {
       }
       // Deletion records last 90 days. A device away for longer may bring back things deleted elsewhere, so it says so.
       if (S.ai.lastSync && Date.now() - S.ai.lastSync > TOMB_DAYS * 864e5) toast("This device hadn't synced for over 90 days. Check for anything you deleted on another device, as it may be back.", true);
+      SYNC_KEYS.forEach(k => { local[k] = load(k, null); }); // Read again, so work saved during the download isn't overwritten.
       merged = mergeData(local, remote);
     }
   }
+  const view = studyView(); if (S.tab === "guided") keepFirst(merged, courses()[0]?.id);
   await applyMerged(merged); merged.bodies = await bodies();
   merged.prism_reset = S.ai.resetSeen || 0;
   const body = JSON.stringify({ description:"PRISM sync", files:{ [SYNC_FILE]:{ content:JSON.stringify(merged) } } });
   if (S.ai.gistId) await ghFetch("/gists/" + S.ai.gistId, { method:"PATCH", body });
   else { const made = await ghFetch("/gists", { method:"POST", body:JSON.stringify({ description:"PRISM sync", public:false, files:{ [SYNC_FILE]:{ content:JSON.stringify(merged) } } }) }); S.ai.gistId = made.id; }
   S.ai.lastSync = Date.now(); persistAI(); counts(); renderPacks();
-  if (!["workbench", "today", "exam"].includes(S.tab)) showTab(S.tab);
+  if (!["workbench", "today", "exam"].includes(S.tab)) refreshAfterSync(view);
   return merged;
 }
 /* Saves a merged copy on this device. Shared by sync and by merging a backup file. */
@@ -3545,7 +3639,7 @@ function compareData(here, there) {
         if (goneThere.has(id)) continue;
         if (!cur) r.added.push(x);
         else if (JSON.stringify(cur) !== JSON.stringify(x)) {
-          const won = COMBINE[k] ? JSON.stringify(COMBINE[k](cur, x)) !== JSON.stringify(cur) : isNewer(x, cur) && !isNewer(cur, x);
+          const won = COMBINE[k] ? JSON.stringify(COMBINE[k](x, cur)) !== JSON.stringify(cur) : isNewer(x, cur) && !isNewer(cur, x);
           (won ? r.updated : r.kept).push(x);
         }
       }
@@ -8338,7 +8432,7 @@ function linkedReview(it,g,now){
   if(g<3&&!skill.gap)skill.gap={code:"forgotten",note:asText(it.scenario).slice(0,180),count:1,at:now};
   if(skill.gap){skill.gap.delayed={at:now,pass:g>=3};if(g<3)delete skill.gap.resolved;}
  }
- c.edited=now;c.rev=(c.rev||0)+1;save(courseKey,list);
+ c.edited=now;c.rev=(c.rev||0)+1;saveCourses(list);
 }
 function recommendedStudy(c){
  if(!c)return "";
@@ -8361,7 +8455,7 @@ function examRecovery(e,parts){
    }
   }
  });
- c.edited=Date.now();c.rev=(c.rev||0)+1;save(courseKey,list);
+ c.edited=Date.now();c.rev=(c.rev||0)+1;saveCourses(list);
  return [...plan];
 }
 function sourcePriority(label,kind,url,c,u){
@@ -9095,7 +9189,7 @@ actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
      Object.assign(target,u);
     }
     now.rev=(now.rev||0)+1;now.edited=Date.now();
-    if(!save(courseKey,list))throw Error("Unable to save prepared material.");
+    if(!saveCourses(list))throw Error("Unable to save prepared material.");
     return practice?"Practice ready":u.body.blocked?"Next draft needs review":"Next lecture ready";
    }finally{job.pending.delete(id);if(job.pending.size)updatePrep();}
   }));
@@ -9414,7 +9508,7 @@ function finishExtras(c,u,p,extras){
    body.timing.events=p.meter.events;
   }
   now.edited=Date.now();now.rev=(now.rev||0)+1;
-  if(!save(courseKey,list))return;
+  if(!saveCourses(list))return;
   if(S.tab!=="guided"||courseScreen==="new"||courses()[0]?.id!==c.id||now.lessons[now.at]!==unit||unit.phase)return;
   // Never replace a response or move a reader to the top of a new page.
   if(extras.quiz)body.sections.forEach((s,i)=>{
@@ -9679,7 +9773,7 @@ function focusRate(row,pass,reply){
  unit.focus={...unit.focus,[i]:{pass,at:now}};
  if(!last||now-last.at>=DAY)evidence(linked,"self",pass,pass?"":q.question,now);
  course.rev=(course.rev||0)+1;course.edited=now;
- if(!save(courseKey,list))throw Error("Unable to save progress.");
+ if(!saveCourses(list))throw Error("Unable to save progress.");
  if(!pass)reviewMiss(course,unit,{...q,reason:q.reason||unit.goal},linked);
 }
 actions["focus-step"]=(el,e)=>{
@@ -10272,11 +10366,27 @@ const courseKey="prism_guided_v3";
 const savedCourses=()=>load(courseKey,[]);
 const retiredSample=c=>c.local===true&&/^(reference-[0-4]|predicate-foundations)$/.test(c.id);
 const courses=()=>savedCourses().filter(c=>!retiredSample(c)).map(mapSkills);
-function rememberCourse(c){
+function rememberCourse(c,before=null){
  if(!c.id)throw Error("No course to save.");
+ const list=savedCourses(),latest=list.find(x=>x.id===c.id);
+ // Something else saved this course while a long request ran, such as a card review or a sync. Keep both.
+ if(before&&latest&&(latest.rev||0)!==(before.rev||0))c=mergeCourse(mapSkills(latest),stampLessons(c,before,Date.now()));
  c.edited=Date.now();c.rev=(c.rev||0)+1;revive(c.id);
- const list=savedCourses().filter(x=>x.id!==c.id);
- if(!save(courseKey,[c,...list]))throw Error("Could not save your lesson.");
+ if(!saveCourses([c,...list.filter(x=>x.id!==c.id)]))throw Error("Could not save your lesson.");
+}
+// Every change to a course is saved here, so changed lessons are dated and a sync follows.
+function saveCourses(list){
+ const old=new Map(savedCourses().map(c=>[c.id,c]));
+ for(const c of list){
+  const was=old.get(c.id);
+  if(!was||(was.rev||0)!==(c.rev||0))stampLessons(mapSkills(c),was&&mapSkills(was),Date.now());
+ }
+ if(!save(courseKey,list))return false;
+ syncSoon();return true;
+}
+// A half-typed answer is kept on this device without counting as progress.
+function saveDraft(c){
+ save(courseKey,savedCourses().map(x=>x.id===c.id?c:x));
 }
 const paths = {
  formal:"Compute or derive each step. Check every case, state domains and accept equivalent forms.",
@@ -11236,7 +11346,7 @@ actions["remove-guided"]=async el=>{
   c.edited=Date.now();c.rev=(c.rev||0)+1;
   list[list.findIndex(x=>x.id===id)]=c;
  }
- if(!save(courseKey,list.filter(x=>!removed.some(y=>y.id===x.id))))return toast("Unable to save changes.",true);
+ if(!saveCourses(list.filter(x=>!removed.some(y=>y.id===x.id))))return toast("Unable to save changes.",true);
  forget(removed);
  if(!courses().length)courseScreen="new";
  $("courseLibrary").innerHTML=courseLibrary();guidedRender();guidedHome();
@@ -11324,6 +11434,7 @@ async function guidedAction(el){
  if(courseWorking)return;
  const {step,index}=el.dataset, list=courses();
  let c=list[0],u=c?.lessons[c.at];
+ const before=JSON.parse(JSON.stringify(list));
  const open=()=>{courseScreen="resume";if(courseWorking&&S.tab!=="guided"){if(S.tab==="today")renderToday();return;}showTab("guided");window.scrollTo(0,0);};
  if(step==="new"){courseScreen="new";showTab("guided");return;}
  if(step==="resume"){open();return;}
@@ -11399,7 +11510,7 @@ async function guidedAction(el){
    const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),review:assessmentContext(x),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
    return setPaper(el,sel,30,c.id,c.level);
  }
- rememberCourse(c);open();
+ rememberCourse(c,before.find(x=>x.id===c.id));open();
  if(step==="repair"||step==="repair-compare")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
 }
 actions.guided=el=>{
@@ -11421,7 +11532,7 @@ $("guidedView").addEventListener("input",e=>{
  const c=courses()[0];if(!c||courseWorking)return;
  if(e.target.id==="courseAnswer")c.lessons[c.at].draft=e.target.value;
  else return;
- rememberCourse(c);
+ saveDraft(c);
 });
 let benchmarkLevel="";
 let trialBusy=false,trialReport=null,trialStatus="",trialStop=false,trialDeep=false,trialSelection=[0];

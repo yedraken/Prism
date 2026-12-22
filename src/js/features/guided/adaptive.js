@@ -68,7 +68,7 @@ function linkedReview(it,g,now){
   if(g<3&&!skill.gap)skill.gap={code:"forgotten",note:asText(it.scenario).slice(0,180),count:1,at:now};
   if(skill.gap){skill.gap.delayed={at:now,pass:g>=3};if(g<3)delete skill.gap.resolved;}
  }
- c.edited=now;c.rev=(c.rev||0)+1;save(courseKey,list);
+ c.edited=now;c.rev=(c.rev||0)+1;saveCourses(list);
 }
 function recommendedStudy(c){
  if(!c)return "";
@@ -91,6 +91,6 @@ function examRecovery(e,parts){
    }
   }
  });
- c.edited=Date.now();c.rev=(c.rev||0)+1;save(courseKey,list);
+ c.edited=Date.now();c.rev=(c.rev||0)+1;saveCourses(list);
  return [...plan];
 }

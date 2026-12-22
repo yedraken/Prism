@@ -62,6 +62,7 @@ async function guidedAction(el){
  if(courseWorking)return;
  const {step,index}=el.dataset, list=courses();
  let c=list[0],u=c?.lessons[c.at];
+ const before=JSON.parse(JSON.stringify(list));
  const open=()=>{courseScreen="resume";if(courseWorking&&S.tab!=="guided"){if(S.tab==="today")renderToday();return;}showTab("guided");window.scrollTo(0,0);};
  if(step==="new"){courseScreen="new";showTab("guided");return;}
  if(step==="resume"){open();return;}
@@ -137,7 +138,7 @@ async function guidedAction(el){
    const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),review:assessmentContext(x),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
    return setPaper(el,sel,30,c.id,c.level);
  }
- rememberCourse(c);open();
+ rememberCourse(c,before.find(x=>x.id===c.id));open();
  if(step==="repair"||step==="repair-compare")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
 }
 actions.guided=el=>{
@@ -159,5 +160,5 @@ $("guidedView").addEventListener("input",e=>{
  const c=courses()[0];if(!c||courseWorking)return;
  if(e.target.id==="courseAnswer")c.lessons[c.at].draft=e.target.value;
  else return;
- rememberCourse(c);
+ saveDraft(c);
 });
