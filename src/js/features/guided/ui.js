@@ -6,11 +6,12 @@ function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
  $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
  ${S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:""}
- ${askCard()}
+ ${c?"":askCard()}
  <div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Longer study"}</span>
  <h2>${u?esc(u.name):c?"Ready for assessment":"Study a whole subject"}</h2>
- <p>${u?esc(u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
+ <p>${u?esc(u.use||u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
+ ${c?askCard():""}
  
  ${focusView()}${recommendedStudy(c)}${longTermPlan()}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
@@ -34,14 +35,14 @@ function courseSetup(){
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
 }
 function courseLesson(c,u){
  const b=u.body;
  if(!b)return courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+lecturerTools(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),true))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${typeset(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}

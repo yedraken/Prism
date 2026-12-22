@@ -76,7 +76,7 @@ function lectureContext(c,u,refs){
  const p=paceFor(c,u);
  return `You are teaching ${DISCIPLINES[c.discipline].name}. ${SOURCE_RULE}
 Subject: ${JSON.stringify(c.title)}. Today's lecture: ${JSON.stringify(u.name)}. Intellectual focus: ${JSON.stringify(u.goal)}.
-${LEVEL_TEXT[p.level||c.level]} ${breadthGuide[p.breadth]} ${depthGuide[p.depth]||depthGuide.standard} ${p.adjustment}
+${LEVEL_TEXT[p.level||c.level]} ${breadthGuide[p.breadth]} ${depthGuide[p.depth]||depthGuide.standard} ${p.adjustment}${u.use?"\nWhat this lesson is for: "+JSON.stringify(u.use)+". Teach towards that use. Let the opening come from a situation like it, make the theory answer a need that situation creates, and return to it with the finished idea. Show the steps of turning something ordinary into the form the idea works on, and what that leaves out. Keep the full theory.":""}
 Learner and skill map: ${learningContext(c,u)}. Bridge weak prerequisites before using them. Use textbook explanations first. Keep specialist debates out of foundational teaching unless central to the goal.
 Earlier work: ${JSON.stringify(c.lessons.filter(x=>x.done&&x!==u).map(x=>x.name))}.
 Consider these related ideas where they illuminate the subject: ${JSON.stringify(u.concepts||[])}.

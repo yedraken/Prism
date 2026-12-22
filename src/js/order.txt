@@ -20,6 +20,7 @@ core/lecture-checks.js
 core/exam-marking.js
 core/socratic-checks.js
 core/practice.js
+core/use-it.js
 core/course-merge.js
 core/question-loop.js
 
@@ -38,6 +39,7 @@ prompts/red-team-and-plan.js
 prompts/series.js
 prompts/prereqs.js
 prompts/question.js
+prompts/use-it.js
 
 # Services: storage, the AI providers, speech, sync, and app state.
 services/helpers.js
@@ -151,4 +153,5 @@ features/guided/ui.js
 features/guided/benchmark.js
 features/guided/exam.js
 features/ask/ask.js
+features/guided/use.js
 start.js

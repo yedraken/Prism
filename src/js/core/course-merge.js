@@ -26,6 +26,7 @@ function mergeLesson(a, b, aNewer) {
   const wa = lessonWork(a), wb = lessonWork(b), ea = +a.edited || 0, eb = +b.edited || 0;
   const takeA = wa !== wb ? wa > wb : ea !== eb ? ea > eb : !ea && aNewer, base = takeA ? a : b, other = takeA ? b : a, out = { ...base };
   if (base.skills) putIf(out, "skills", base.skills.map(s => { const o = other.skills?.find(x => x.id === s.id); return o ? mergeSkill(o, s) : s; }));
+  putIf(out, "uses", mergeUses(other.uses, base.uses));
   if (a.completedAt && b.completedAt) putIf(out, "completedAt", Math.min(a.completedAt, b.completedAt));
   if ((other.attempts || 0) > (base.attempts || 0)) out.attempts = other.attempts;
   if (sameLecture(a, b)) { // The same lecture on both devices, so answers to the same questions can be joined.

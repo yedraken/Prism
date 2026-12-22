@@ -603,3 +603,8 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 .ask-trail > div { padding: 10px 0; border-top: 1px solid var(--line); gap: 4px; justify-items: start; }
 .ask-trail > div > .link { text-align: left; }
 #askView textarea { min-height: 76px; }
+
+/* Use it: a lesson applied to something real */
+.use-panel { gap: 14px; } .use-panel h3 { font-size: 1.2rem; }
+.use-material { margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--field); display: grid; gap: 8px; }
+.use-good { color: var(--good); } .use-again { color: var(--warn); }
