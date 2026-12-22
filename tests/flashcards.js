@@ -24,7 +24,7 @@ console.log('  vague kept',list.some(l=>/this|disagree on/i.test(l[1])));
 await p.waitForTimeout(80);await p.screenshot({path:'f0.png'});
 await p.locator('#cardPick [data-pick]').nth(1).uncheck();await p.click('[data-act=cards-add]');await p.waitForFunction(()=>!document.getElementById('cardDlg').open);await p.waitForTimeout(100);
 console.log('3 queue',await p.evaluate(()=>queue().map(c=>c.kind)),'pack saved',await p.evaluate(async()=>(await packs()).map(x=>x.topic)));
-const n=log.length;await p.click('.tab[data-tab=queue]');await p.waitForSelector('.flash');console.log('4 tabs',await p.$$eval('#revTabs button',x=>x.map(e=>e.textContent)));
+const n=log.length;await p.evaluate(()=>showTab('queue'));await p.waitForSelector('.flash');console.log('4 tabs',await p.$$eval('#revTabs button',x=>x.map(e=>e.textContent)));
 console.log('  front',await p.textContent('.flash-q'));await p.click('[data-act=flash-show]');await p.waitForSelector('.flash-a');await p.screenshot({path:'f1.png'});
 console.log('  back',await p.textContent('.flash-a'),'|',(await p.textContent('.card-from')).slice(0,120));
 await p.locator('[data-act=flash-grade][data-g="1"]').click();await p.waitForTimeout(50);console.log('5 again comes back, left',await p.textContent('#queueList .small.muted'));

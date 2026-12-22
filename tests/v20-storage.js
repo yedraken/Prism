@@ -4,7 +4,8 @@ const APP=require('./_app');const {chromium}=require('playwright');
 const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
 (async()=>{const b=await chromium.launch();const c=await b.newContext();await c.route(/^https?:/,r=>r.abort());const errs=[];
 // An install from before 2.0, with its data in localStorage.
-await c.addInitScript(()=>{if(localStorage.getItem('seeded'))return;localStorage.setItem('seeded','1');
+// Planted on the first visit only. A headless browser can drop localStorage on a quick reload, so a flag kept there isn't enough.
+await c.addInitScript(()=>{if(performance.getEntriesByType('navigation')[0]?.type==='reload'||localStorage.getItem('seeded'))return;localStorage.setItem('seeded','1');
  localStorage.setItem('prism_spaced_queue',JSON.stringify([{id:'c1',kind:'fact',topic:'Rome',scenario:'When did Rome fall?',expertKey:'476',dueAt:1}]));
  localStorage.setItem('prism_vault',JSON.stringify([{id:'v1',title:'Old note',content:'kept'}]));
  localStorage.setItem('prism_ai',JSON.stringify({active:'deepseek',remember:true,budget:24000,p:{}}));localStorage.setItem('prism_theme','"dark"')});

@@ -24,7 +24,7 @@ await p.evaluate(()=>{const now=Date.now(),D=864e5;
  counts();showTab('today')});
 await p.waitForTimeout(100);
 console.log('3 plan',await p.$$eval('.plan strong',x=>x.map(e=>e.textContent)));console.log('  statuses',await p.evaluate(()=>topicStats().map(t=>t.topic+':'+t.status)));await p.screenshot({path:'n2.png',fullPage:true});
-await p.click('.plan button');await p.waitForTimeout(100);console.log('4 goes to flashcards',await p.evaluate(()=>S.tab+S.revMode),await p.isVisible('.flash'));
+await p.click('summary:has-text("More study tools")');await p.click('.plan button');await p.waitForTimeout(100);console.log('4 goes to flashcards',await p.evaluate(()=>S.tab+S.revMode),await p.isVisible('.flash'));
 await p.evaluate(()=>showTab('calibration'));await p.waitForTimeout(100);console.log('5 progress rows',await p.$$eval('#topicProgress .item',x=>x.length));await p.screenshot({path:'n3.png'});
 await p.evaluate(()=>showTab('queue'));await p.waitForTimeout(100);
 console.log('6 anki',JSON.stringify(await p.evaluate(()=>ankiText(queue().filter(isFact)))));
@@ -54,6 +54,6 @@ await p.evaluate(()=>{S.ai.syncOff=true});console.log('15 paused',await p.evalua
 // quick start
 const c3=await mk({viewport:{width:320,height:640},isMobile:true,hasTouch:true});const z=await c3.newPage();await z.goto(APP);await z.waitForFunction(()=>window.prismReady===true);
 console.log('16 320 overflow',await z.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'labels',await z.evaluate(()=>[...document.querySelectorAll('.tab span')].every(x=>x.scrollWidth<=x.parentElement.clientWidth+1)));
-await z.fill('#qsTopic','Stoicism');await z.fill('#qsKey','abc');await z.evaluate(()=>{window.fetchSources2=1});await z.click('#qsGo');await z.waitForTimeout(600);
+await z.click('summary:has-text("More study tools")');await z.fill('#qsTopic','Stoicism');await z.fill('#qsKey','abc');await z.evaluate(()=>{window.fetchSources2=1});await z.click('#qsGo');await z.waitForTimeout(600);
 console.log('17 start',await z.evaluate(()=>[S.ai.active,S.ai.p.deepseek.key,S.ai.strong?.model,S.tab,$('topic').value]));
 await b.close();console.log('errs',errs)})().catch(e=>{console.log('FAIL',e.message.slice(0,400));process.exit(1)});

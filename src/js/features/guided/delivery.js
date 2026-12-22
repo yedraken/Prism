@@ -25,7 +25,7 @@ function timedCall(meter,stage){
   }finally{
    event.ms=Math.round(performance.now()-start);
    event.tokens=opt.meta?.inTok||estTokens(prompt);
-   event.tokens+=estTokens(JSON.stringify(result||""));
+   event.tokens+=outputTokens(opt.meta,JSON.stringify(result||""));
   }
  };
 }

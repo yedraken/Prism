@@ -1,8 +1,8 @@
 // Runs every test against the built app, several at a time. A test that fails is tried once more on its own.
 // Usage: node tests/run.js [name ...]
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
-const skip = new Set(['run.js', 'replay.js', '_app.js']);
-const all = fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && !skip.has(f)).map(f => f.slice(0, -3));
+const skip = new Set(['run.js', 'replay.js']);
+const all = fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && !f.startsWith('_') && !skip.has(f)).map(f => f.slice(0, -3));
 const wanted = process.argv.slice(2), tests = wanted.length ? all.filter(t => wanted.includes(t)) : all;
 const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
 const run = name => new Promise(done => {

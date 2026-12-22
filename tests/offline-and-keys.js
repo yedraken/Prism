@@ -50,8 +50,8 @@ const before=log.length;await p.evaluate(()=>{S.ai.dailyCap=1;persistAI()});awai
 // fsrs
 console.log('11 fsrs',await p.evaluate(()=>{const g=fsrsNext({},3);const later=fsrsNext({st:g.st,d:g.d,last:Date.now()-g.days*DAY},3);const again=fsrsNext({st:later.st,d:later.d,last:Date.now()-later.days*DAY},1);return {first:[1,2,3,4].map(x=>fsrsNext({},x).days),good2:later.days,afterFail:again.days,st:+later.st.toFixed(2)}}));
 // old queue item still renders
-await p.evaluate(()=>{const q=queue();q.push({id:1,topic:'Old',disciplineName:'History',scenario:'Old item',expertKey:'k',createdAt:'x'});save('prism_spaced_queue',q)});await p.click('.tab[data-tab=queue]');await p.click('[data-m=long]');await p.locator('[data-act=reveal]').last().click();console.log('12 review btns',await p.$$eval('[data-act=grade-q]',x=>x.slice(0,4).map(e=>e.textContent)));await p.screenshot({path:'all-review.png'});
-await p.click('.tab[data-tab=calibration]');await p.waitForTimeout(50);console.log('13 mistakes shown',await p.$$eval('#mistakeList .item',x=>x.length));
+await p.evaluate(()=>{const q=queue();q.push({id:1,topic:'Old',disciplineName:'History',scenario:'Old item',expertKey:'k',createdAt:'x'});save('prism_spaced_queue',q)});await p.evaluate(()=>showTab('queue'));await p.click('[data-m=long]');await p.locator('[data-act=reveal]').last().click();console.log('12 review btns',await p.$$eval('[data-act=grade-q]',x=>x.slice(0,4).map(e=>e.textContent)));await p.screenshot({path:'all-review.png'});
+await p.evaluate(()=>showTab('calibration'));await p.waitForTimeout(50);console.log('13 mistakes shown',await p.$$eval('#mistakeList .item',x=>x.length));
 await p.evaluate(()=>showTab('graph'));await p.waitForTimeout(300);console.log('14 claims shown',await p.$$eval('#claimsBox .chip',x=>x.map(e=>e.textContent)));
 console.log('overflow',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errs',errs);await c.close();
 // retraction + secure keys on fake native

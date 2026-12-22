@@ -61,7 +61,7 @@ const ep=calls.slice(c3).find(t=>/one short lecture on "Electrochemical gradient
 const E=await p.evaluate(()=>({ft:S.lecture.forTarget,down:downstreamOf(S.lecture),line:downstreamLine(S.lecture),after:S.forTarget}));
 ok('the prerequisite lecture is told what it is for, and its drills and workouts aim back at it',/prerequisite for "Action potentials"/.test(ep)&&E.ft?.parent==='Action potentials'&&E.down[0]==='Action potentials'&&/Above all, they need it for "Action potentials"/.test(E.line)&&E.after===null,JSON.stringify(E));
 await p.evaluate(()=>showTab('today'));ok('once studied, Today offers to go back',/Back to Action potentials/.test(await p.textContent('#todayView')));
-await p.click('[data-act=wait-resume]');await p.waitForFunction(()=>S.lecture?.topic==='Action potentials',null,{timeout:8000});
+await p.click('summary:has-text("More study tools")');await p.click('[data-act=wait-resume]');await p.waitForFunction(()=>S.lecture?.topic==='Action potentials',null,{timeout:8000});
 ok('going back reopens the waiting topic, bridge and all, and clears it from Today',await p.evaluate(()=>S.lecture.sections[0].bridge&&load('prism_waiting',[])[0].done&&!waitingPlan().length));
 // 5. Credit both ways, and the drill's pointer.
 const I=await p.evaluate(()=>{const before=prereqStatus(findItem(S.lecture,'Ion channels')).s;const n=implyPrereqs('Action potentials');return {before,n,after:prereqStatus(findItem(S.lecture,'Ion channels')).label,eg:prereqStatus(findItem(S.lecture,'Electrochemical gradients')).label}});

@@ -25,7 +25,7 @@ await p.evaluate(()=>{S.cards=[];S.visuals=[];S.lecture=null;S.lecKey=null;docum
 await c.setOffline(true);await p.waitForTimeout(100);console.log('7 bar',await p.isVisible('#offlineBar'));
 const before=log.length;await p.click('#panes [data-p=sources]');await p.click('#fetchBtn');await p.waitForSelector('.lec');console.log('8 offline search opened pack',await p.$$eval('.card',x=>x.length),await p.evaluate(()=>S.visuals[0].url.slice(0,10)),'calls',log.length-before);
 await p.click('.tab[data-tab=vault]');await p.waitForTimeout(150);await p.screenshot({path:'o2.png'});console.log('9 list',await p.textContent('#packList .small'));
-await p.click('.tab[data-tab=workbench]');await p.click('[data-act=simplify][data-l="0"]');
+await p.evaluate(()=>showTab('workbench'));await p.click('[data-act=simplify][data-l="0"]');
 const offErr=await p.evaluate(()=>ai('fresh offline prompt').then(()=>'ok',e=>e.message));console.log('10 ai offline',offErr,'calls',log.length-before);
 const cached=await p.evaluate(()=>S.lecture.sections[0].simple?1:0);console.log('11 simplified kept offline',cached);
 await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);await p.waitForTimeout(100);await c.setOffline(false);

@@ -70,9 +70,9 @@ async function ai(prompt, opt = {}) {
   } catch (e) { if (e.name !== "AbortError") { record({ ok:false, error:String(e.message || e) }); noteError(`AI call (${job})`, e); } throw e; }
   finally { activeRequests--; }
   opt.onStage?.("reply", c);
-  const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0);
-  logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok:estTokens(text) });
-  const used = inTok + estTokens(text);
+  const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0), outTok = outputTokens(meta, text);
+  logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok });
+  const used = inTok + outTok;
   // Another concurrent request may have completed since this one started.
   const latest=usage();
   latest.calls++; latest.tokens+=used;

@@ -26,7 +26,7 @@ ok('deletion records from either side still delete',JSON.stringify(sy.vault)==='
 // ---------- 2. Formula checker and essay boundaries ----------
 const fm=await p.evaluate(()=>[sameFormula('y=sqrt(x-10)','sqrt(x-10)'),sameFormula('sqrt(x-10)','sqrt(x-9)'),sameFormula('1/(x-1.37)','1/(x-1.37)'),sameFormula('2x+2','2(x+1)'),sameFormula('ln(x)','log(x)')]);
 ok('formula checker: skips undefined points, still catches differences',JSON.stringify(fm)==='[true,false,true,true,false]',JSON.stringify(fm));
-const ex=await p.evaluate(()=>{const pr=examPrompt([{topic:'Minimum wage',discipline:'socsci',material:'m'}],['socsci'],15,'advanced');const mk=examMarkPrompt({disciplines:['socsci'],questions:[{number:'1',marks:15,marking:'reasoned',text:'q',_markScheme:{boundaries:{thesis:'Pass states a side; a first states a side and its scope.'}}}],answers:['a']});return [/"boundaries":\{"thesis"/.test(pr),/fixed "boundaries"/.test(mk)&&/Pass states a side/.test(mk)]});
+const ex=await p.evaluate(async()=>{const pr=await(async()=>{const real=ai;let all='';ai=async t=>{all+=t;if(/^Design/.test(t))return {parts:[{ids:[1],objective:'o',difficulty:'d',level:4,marking:'reasoned',marks:8},{ids:[1],objective:'o2',difficulty:'d',level:4,marking:'reasoned',marks:7}]};throw Error('stop')};try{await verifiedPaper([{topic:'Minimum wage',discipline:'socsci',material:'m'}],15,'advanced',()=>{})}catch{}finally{ai=real}return all})();const mk=examMarkPrompt({disciplines:['socsci'],questions:[{number:'1',marks:15,marking:'reasoned',text:'q',_markScheme:{boundaries:{thesis:'Pass states a side; a first states a side and its scope.'}}}],answers:['a']});return [/boundaries for thesis, evidence, validity, objection, resolution/.test(pr),/fixed "boundaries"/.test(mk)&&/Pass states a side/.test(mk)]});
 ok('essay boundaries written with the paper and used in marking',JSON.stringify(ex)==='[true,true]',JSON.stringify(ex));
 reply={ok:true};await p.evaluate(async()=>{S.ai.think={strong:'off'};await clearCache();await ai('strict JSON marking '+Math.random(),{strong:true,fresh:true,temp:0});S.ai.think={}});
 ok('marking asks for temperature 0',sent.at(-1).temperature===0,JSON.stringify(sent.at(-1)).slice(0,160));
@@ -97,7 +97,7 @@ ok('the lecture offers the debate when it has disputes',await p.evaluate(()=>{tr
 
 // ---------- 8. Plan a field ----------
 reply={_plan:'p',goal:'Undergraduate thermodynamics',topics:[{name:'Temperature',discipline:'physsci',why:'a',prereqs:[]},{name:'First law of thermodynamics',discipline:'physsci',why:'b',prereqs:['Temperature']},{name:'Entropy',discipline:'physsci',why:'c',prereqs:['First law of thermodynamics','Carnot cycle']},{name:'Carnot cycle',discipline:'physsci',why:'d',prereqs:['Entropy']},{name:'temperature',discipline:'nonsense',why:'dup',prereqs:[]}]};
-await p.evaluate(()=>{save('prism_kg',{nodes:[],edges:[]});showTab('today')});await p.fill('#planIn','Undergraduate thermodynamics');await p.click('[data-act=plan-make]');
+await p.evaluate(()=>{save('prism_kg',{nodes:[],edges:[]});showTab('today')});await p.click('summary:has-text("More study tools")');await p.fill('#planIn','Undergraduate thermodynamics');await p.click('[data-act=plan-make]');
 await p.waitForFunction(()=>kg().nodes.length===4);
 const pl=await p.evaluate(()=>{const g=kg();return {queued:g.nodes.filter(n=>n.data.queued).length,edges:g.edges.map(e=>e.data.source+'>'+e.data.target).sort(),next:nextInPlan()?.node.data.label}});
 ok('plan: topics queued, duplicates dropped, prerequisites only from earlier, so no loops',pl.queued===4&&JSON.stringify(pl.edges)==='["entropy>carnot cycle","first law of thermodynamics>entropy","temperature>first law of thermodynamics"]',JSON.stringify(pl));
@@ -105,7 +105,7 @@ ok('plan: Today offers the first topic',pl.next==='Temperature'&&/Next in your p
 await p.evaluate(()=>{saveToGraph('Temperature','physsci','Studied it.',[],[]);renderToday()});
 ok('studying a planned topic makes it real, and the next one comes up',await p.evaluate(()=>!kg().nodes.find(n=>n.data.id==='temperature').data.queued&&nextInPlan().node.data.label==='First law of thermodynamics'));
 ok('queued topics don\'t count as studied',await p.evaluate(()=>!kg().nodes.filter(n=>!isStub(n)).some(n=>n.data.label==='Entropy')));
-await p.evaluate(()=>document.querySelector('#todayView details').open=true);await p.click('[data-act=plan-clear]');await p.click('#askYes');await p.waitForTimeout(200);
+await p.evaluate(()=>document.querySelector('#todayView details').open=true);await p.evaluate(()=>document.querySelectorAll('#todayView details').forEach(d=>d.open=true));await p.click('[data-act=plan-clear]');await p.click('#askYes');await p.waitForTimeout(200);
 ok('removing a plan keeps what you studied',await p.evaluate(()=>kg().nodes.map(n=>n.data.label).join()==='Temperature'));
 
 // ---------- 9. Android second voice ----------

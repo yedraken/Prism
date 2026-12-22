@@ -51,9 +51,9 @@ const cl=await p.evaluate(()=>{save('prism_claims',[]);S.discipline='maths';S.le
 ok('claims skip slips and name the winner',JSON.stringify(cl)==='[["Does the effect exist","Widely doubted"]]',JSON.stringify(cl));
 
 // 8. Exams: criteria in the setting prompt, credit rules in the marking prompt, anchor check on parts.
-const ex=await p.evaluate(()=>{const pr=examPrompt([{topic:'Minimum wage employment effects',discipline:'socsci',material:'m'}],['socsci'],15,'advanced');
+const ex=await p.evaluate(async()=>{const pr=await(async()=>{const real=ai;let all='';ai=async t=>{all+=t;if(/^Design/.test(t))return {parts:[{ids:[1],objective:'o',difficulty:'d',level:4,marking:'reasoned',marks:8},{ids:[1],objective:'o2',difficulty:'d',level:4,marking:'reasoned',marks:7}]};throw Error('stop')};try{await verifiedPaper([{topic:'Minimum wage employment effects',discipline:'socsci',material:'m'}],15,'advanced',()=>{})}catch{}finally{ai=real}return all})();
  const mk=examMarkPrompt({disciplines:['socsci'],questions:[{number:'1',marks:15,marking:'reasoned',text:'q',_markScheme:{}}],answers:['a']});
  const bad=checkPaper([{number:'1(a)',marks:15,marking:'reasoned',text:'Evaluate whether this policy would help the workers it targets more than it harms them.',_markScheme:{defensiblePositions:['a','b']}}],['socsci'],15,'');
- return [/Checks for every Social Sci[a-z ]* part/.test(pr)&&/monopsony/.test(pr)&&/"_check"/.test(pr),/What earns credit in Social Sci/.test(mk),bad.some(x=>/name the specific/.test(x))]});
+ return [/"criteria":"[^"]{20}/.test(pr)&&/"assessment":"[^"]{20}/.test(pr),/What earns credit in Social Sci/.test(mk),bad.some(x=>/name the specific/.test(x))]});
 ok('exam prompts carry the criteria',JSON.stringify(ex)==='[true,true,true]',JSON.stringify(ex));
 console.log('errs',errs);await b.close()})();

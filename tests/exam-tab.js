@@ -1,11 +1,12 @@
 const APP=require('./_app');
 const {chromium,devices}=require('playwright');
-const paper={title:'Fluids and the kidney',instructions:'Answer all parts.',questions:[{number:'1(a)',_markScheme:{mustInclude:['SCHEMEPOINT osmosis'],firstClassAnswer:'Links osmolality to ADH',commonWeakness:'Lists facts'},marks:10,topics:['Fluid compartments'],text:'A patient loses 2 L of sweat. Predict the change in each compartment.'},{number:'1(b)',_markScheme:{mustInclude:['ADH'],firstClassAnswer:'Orders responses',commonWeakness:'Timing'},marks:15,topics:['Renal physiology'],text:'Explain how the kidney responds over 24 hours.'},{number:'1(c)',_markScheme:{mustInclude:['synthesis'],firstClassAnswer:'Integrates both',commonWeakness:'Separate accounts'},marks:25,topics:['Fluid compartments','Renal physiology'],text:'Evaluate why rapid saline can be dangerous, using both topics.'}]};
+const mock=require('./_exam')();
+const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
 (async()=>{const b=await chromium.launch();const log=[],bodies=[];
 const c=await b.newContext({...devices['Pixel 7'],colorScheme:'dark'});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
 await c.route('**/*',async r=>{const u=r.request().url();if(u.startsWith('file:'))return r.continue();if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:cors});
- if(u.includes('deepseek')){const j=JSON.parse(r.request().postData());const body=j.messages[0].content;bodies.push(body);let o,k;if(/senior university examiner setting/.test(body)){k='paper';o=paper}else if(/marking a paper/.test(body)){k='mark';o={parts:[{number:'1(a)',mark:8,feedback:'Good',improve:'More'},{number:'1(b)',mark:99,feedback:'Too high from model',improve:''},{number:'1(c)',mark:2,feedback:'Weak',improve:'Synthesise'}],overall:'Decent.',misconceptions:[{concept:'ADH timing',mistake:'Too early'}]}}else{k='other';o={}}log.push(k+':'+j.model);return r.fulfill({json:{choices:[{message:{content:JSON.stringify(o)}}]},headers:cors})}return r.abort()});
+ if(u.includes('deepseek')){const j=JSON.parse(r.request().postData());const body=j.messages[0].content;bodies.push(body);let o=mock.reply(body),k;if(o)k=mock.seen.at(-1);else if(/marking a paper/.test(body)){k='mark';o={parts:[1,2,3,4,5].map(n=>({number:String(n),mark:n===2?99:n===5?2:12,feedback:'Good',improve:'More'})),overall:'Decent.',misconceptions:[{concept:'ADH timing',mistake:'Too early'}]}}else{k='other';o={}}log.push(k+':'+j.model);return r.fulfill({json:{choices:[{message:{content:JSON.stringify(o)}}]},headers:cors})}return r.abort()});
 await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
 await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.strong={provider:'deepseek',model:'deepseek-v4-pro'};persistAI();renderAIQuick();save('prism_studied',[{key:'lifesci|fluid compartments',topic:'Fluid compartments',discipline:'lifesci',material:'Water follows solutes.',date:1},{key:'lifesci|renal physiology',topic:'Renal physiology',discipline:'lifesci',material:'The kidney handles sodium.',date:1},{key:'physsci|thermodynamics',topic:'Thermodynamics',discipline:'physsci',material:'Energy is conserved.',date:1},{key:'philosophy|stoicism',topic:'Stoicism',discipline:'philosophy',material:'Virtue is the good.',date:1}])});
 await p.evaluate(()=>showTab('exam'));await p.waitForSelector('[data-ex-topic]');
@@ -17,8 +18,10 @@ await p.evaluate(()=>{S.ai.interleave=true;persistAI();renderExam()});await p.wa
 await p.evaluate(()=>{S.ai.interleave=false;persistAI();renderExam()});await p.waitForTimeout(80);
 await p.check('[data-ex-topic="lifesci|renal physiology"]');await p.waitForTimeout(60);await p.click('[data-m="90"]');await p.waitForTimeout(60);console.log('4 btn',await p.textContent('#exCreate'));
 await p.click('#exCreate');await p.waitForSelector('.ex-text');
-console.log('5 prompt: both topics',/Fluid compartments/.test(bodies[0])&&/Renal physiology/.test(bodies[0]),'format',/clinical or experimental vignette/.test(bodies[0]),'100 marks',/exactly 100 marks/.test(bodies[0]),'synthesis rule',/can't be answered from one topic/.test(bodies[0]),'model',log,'scheme first',bodies[0].indexOf('_markScheme')<bodies[0].indexOf('"text":"the question"'));
-console.log('6 scheme hidden',!/SCHEMEPOINT|Links osmolality/.test(await p.evaluate(()=>document.body.innerText)));
+ok('the paper is planned, written, solved without the key, then reviewed',mock.seen.join()==='plan,write,solve,review',mock.seen.join());
+ok('the plan covers both topics, for the marks this length needs',/Fluid compartments/.test(bodies[0])&&/Renal physiology/.test(bodies[0])&&/Exactly 5 parts totalling 100/.test(bodies[0]));
+ok('the solver never sees the mark scheme',!/SCHEMEPOINT/.test(bodies[2]));
+ok('nor do you, until it is marked',!/SCHEMEPOINT/.test(await p.evaluate(()=>document.body.innerText)));
 await p.click('[data-act=ex-start]');await p.waitForSelector('#exClock');await p.waitForTimeout(1200);console.log('7 clock',await p.textContent('#exClock'));
 await p.fill('#ex-a-0','Plasma osmolality rises so water leaves cells.');console.log('  words',await p.textContent('#exw-0'));
 await p.locator('#ex-a-0').evaluate(e=>e.scrollIntoView({block:'center'}));await p.screenshot({path:'e2.png'});
@@ -26,6 +29,7 @@ await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{})
 await p.evaluate(()=>{const e=document.getElementById('exConf');e.value=80;e.dispatchEvent(new Event('input',{bubbles:true}))});
 await p.locator('#exSubmit').evaluate(e=>e.scrollIntoView({block:'center'}));await p.click('#exSubmit');await p.waitForSelector('.ex-bar .score');
 console.log('9 result',await p.textContent('.ex-bar .score'),'clamped',await p.evaluate(()=>S.exam.result.parts.map(x=>x.mark)),'scheme now shown',await p.locator('details:has-text("Mark scheme")').count(),'calls',log);
+ok('a mark above the maximum is capped',await p.evaluate(()=>S.exam.result.parts[0].mark===12&&S.exam.result.parts[1].mark===0));
 console.log('10 calib',await p.evaluate(()=>load('prism_calibration',[])[0]),'mistake',await p.evaluate(()=>mistakes().map(m=>m.concept)));
 await p.locator('[data-act=ex-cards]').evaluate(e=>e.scrollIntoView({block:'center'}));await p.click('[data-act=ex-cards]');console.log('11 cards',await p.evaluate(()=>queue().length));await p.screenshot({path:'e3.png',fullPage:false});
 await p.click('[data-act=ex-close]');await p.waitForSelector('[data-act=ex-past]');await p.click('[data-act=ex-past]');await p.waitForSelector('.ex-bar .score');console.log('12 past review ok, calls',log.length);await p.click('[data-act=ex-close]');

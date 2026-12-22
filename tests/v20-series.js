@@ -51,12 +51,12 @@ const b2=prompts.length;await p.click('[data-act=series-start]');await p.waitFor
 const lp2=prompts.slice(b2).find(t=>/lecturer preparing/.test(t))||'',rp2=prompts.slice(b2).find(t=>/file its material/.test(t))||'';
 ok('lecture 2 knows its place: what came before, what comes later, its own part',/This is lecture 2 of 5 in a series on "Propositional logic"/.test(lp2)&&/1\. Propositions and translation/.test(lp2)&&/Later lectures, so leave their material for then/.test(lp2)&&/"ledger":\{"notation"/.test(lp2),lp2.slice(lp2.indexOf('This is lecture'),lp2.indexOf('This is lecture')+300));
 ok('a lecture inside a series uses the series\' sources and isn\'t asked about scope again',/A truth table lists every assignment/.test(lp2)&&rp2&&!/"scope"/.test(rp2));
-const S2=await p.evaluate(()=>{const s=seriesAll()[0];return {led:s.ledger,st:s.lectures.map(x=>x.status),bar:$('lectureView').textContent.match(/Lecture 2 of 5 in your series on Propositional logic/)?.[0],next:document.querySelector('.series-next .btn')?.textContent}});
+const S2=await p.evaluate(()=>{const s=seriesAll()[0];return {led:s.ledger,st:s.lectures.map(x=>x.status),bar:$('lectureView').textContent.match(/Lecture 2 of 5 in your series on Propositional logic/)?.[0],next:document.querySelector('.series-next [data-act=series-open]')?.textContent}});
 ok('the ledger records the notation, terms and running example lecture 2 added',JSON.stringify(S2.led.notation)==='["→: if-then","¬: not"]'&&S2.led.terms[0]==='truth table'&&/rains/.test(S2.led.examples[0]),JSON.stringify(S2.led));
 ok('the lecture shows where you are in the series and what comes next',JSON.stringify(S2.st)==='["placed","built","","",""]'&&!!S2.bar&&/Lecture 3: Entailment and countermodels/.test(S2.next),JSON.stringify(S2));
 
 // 6. Lecture 3 builds on lecture 2: same notation, terms not defined again, the running example reused.
-const b3=prompts.length;await p.click('.series-next .btn');await p.waitForFunction(()=>S.lecture?.series?.k===2,null,{timeout:15000});
+const b3=prompts.length;await p.click('.series-next [data-act=series-open]');await p.waitForFunction(()=>S.lecture?.series?.k===2,null,{timeout:15000});
 const lp3=prompts.slice(b3).find(t=>/lecturer preparing/.test(t))||'';
 ok('lecture 3 gets the ledger: notation kept, terms not re-defined, example reused',/Keep this notation exactly/.test(lp3)&&/Notation: →: if-then; ¬: not/.test(lp3)&&/Terms already defined: truth table/.test(lp3)&&/If it rains, the street is wet/.test(lp3));
 const ST=await p.evaluate(()=>load('prism_studied',[]).find(x=>x.topic==='Entailment and countermodels')?.prereqs);

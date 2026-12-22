@@ -169,7 +169,14 @@ $("pinForm").addEventListener("submit", e => {
   m.pins.push({ ...S.pinPending, label:$("pinText").value.trim() || `Pin ${m.pins.length + 1}` }); m.sel = true; S.pinPending = null; renderPins();
 });
 
-/* ---------- Start ---------- */
+/* ---------- Start ----------
+   Each part of the page is drawn on its own. If one saved record can't be drawn, that part is skipped and noted for diagnostics,
+   and the rest of the app still opens. */
+const startFaults = [];
+function safely(what, fn) {
+  try { return fn(); }
+  catch (e) { startFaults.push(what); noteError(`start: ${what}`, `${e?.message || e} · ${stackTop(e)}`); console.warn(`PRISM couldn't load ${what}`, e); }
+}
 function start() {
   const t = load("prism_theme", null); if (t) document.documentElement.dataset.theme = t;
   loadAI();
@@ -178,7 +185,9 @@ function start() {
   $("pDisc").innerHTML = Object.entries(DISCIPLINES).map(([k, d]) => `<option value="${k}">${esc(d.name)}</option>`).join("");
   $("topic").value = session.topic || ""; $("notes").value = session.notes || "";
   if (S.answers && !Array.isArray(S.answers)) S.answers = [];
-  setDiscipline(S.discipline);
+  safely("the lecture", renderLecture); // First, because the sidebar draws it again and would stop half way if it failed there.
+  if (startFaults.includes("the lecture")) $("lectureView").innerHTML = `<div class="empty">This lecture couldn't be shown. It's still saved, and you can build it again or start another.</div>`;
+  safely("the study sidebar", () => setDiscipline(S.discipline));
   document.querySelectorAll("#modeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
 
   // Bookmarklet: the clipped text travels in the #fragment, so it never reaches a server.
@@ -194,7 +203,8 @@ function start() {
     PROVIDERS.lmstudio.hint = "No key needed. Enter your computer's network address, such as http://192.168.1.20:1234/v1, and turn on Serve on Local Network in LM Studio.";
     NATIVE.setBars(getComputedStyle(document.documentElement).colorScheme.includes("dark"));
   }
-  setPane((S.cartridge && !S.isSample) || S.lecture ? "workout" : "sources"); setView(S.view === "workout" && S.cartridge ? "workout" : S.view === "socratic" && S.lecture ? "socratic" : "lecture"); modeLabel(); renderRedTeam(); renderPreMap();
+  safely("the study view", () => { setPane((S.cartridge && !S.isSample) || S.lecture ? "workout" : "sources"); setView(S.view === "workout" && S.cartridge ? "workout" : S.view === "socratic" && S.lecture ? "socratic" : "lecture"); modeLabel(); });
+  safely("the red team", renderRedTeam); safely("the prerequisite map", renderPreMap);
   const p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1)), clip = p.get("clip"), top = p.get("topic");
   if (clip || top) {
     if (top) $("topic").value = top.slice(0, 90);
@@ -202,12 +212,15 @@ function start() {
     history.replaceState(null, "", location.pathname);
   }
 
-  $("level").value = S.ai.level; renderLevel(); renderUsage();
+  safely("the level", () => { $("level").value = S.ai.level; renderLevel(); }); safely("AI usage", renderUsage);
   migrate().catch(e => noteError("migrate", e));
-  renderOnline(); renderReturn(); upgradeOldCards(); setTimeout(() => literatureWatch().catch(() => {}), 4000);
+  safely("the connection status", renderOnline); safely("the way back", renderReturn); safely("older cards", upgradeOldCards); setTimeout(() => literatureWatch().catch(() => {}), 4000);
   if (S.ai.p.github?.key && !S.ai.syncOff) setTimeout(() => syncNow().catch(() => {}), 1500);
-  renderAIQuick(); renderCards(); renderGallery(); renderCartridge(); renderLecture(); counts();
-  showTab(["today","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today");
+  safely("the AI menu", renderAIQuick); safely("your sources", renderCards); safely("your pictures", renderGallery); safely("the workout", renderCartridge); safely("the lecture", renderLecture); safely("the counts", counts);
+  const tab = ["today","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
+  safely("the last page you had open", () => showTab(tab));
+  if (startFaults.length > before) safely("another page", () => showTab(tab === "today" ? "guided" : "today"));
+  if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Diagnostics has the details.`, true);
 }
 /* Starts once stored study data is in memory. Tests and the Android app can wait for window.prismReady. */
-storeReady.then(() => { session = load("prism_session", {}); Object.assign(S, sessionState(session)); start(); window.prismReady = true; dispatchEvent(new Event("prismready")); });
+storeReady.then(() => { session = load("prism_session", {}); Object.assign(S, sessionState(session)); safely("everything on start-up", start); window.prismReady = true; dispatchEvent(new Event("prismready")); });

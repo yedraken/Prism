@@ -9,7 +9,7 @@ const p=await (async x=>{const pg=await x.newPage(),g=pg.goto.bind(pg);pg.goto=a
 await c.route('**/*',async r=>{const u=r.request().url();const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
  if(u.startsWith('file:'))return r.continue();
  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:cors});
- if(u.includes('cytoscape.min.js'))return r.fulfill({path:'/opt/npm-tools/node_modules/cytoscape/dist/cytoscape.min.js'});
+ if(u.includes('cytoscape.min.js'))return r.fulfill({path:require.resolve('cytoscape/dist/cytoscape.min.js')});
  if(u.includes('pdf.min.js'))return r.fulfill({path:__dirname+'/node_modules/pdfjs-dist/build/pdf.min.js'});
  if(u.includes('fonts.g'))return r.abort();
  const body=r.request().postData()||'';
@@ -46,8 +46,8 @@ await p.click('.thumb');await p.waitForSelector('#pinDlg[open]');await p.evaluat
 await p.evaluate(()=>typeof flushStore==='function'&&flushStore()).catch(()=>{});await p.reload();await p.waitForFunction(()=>window.prismReady===true);console.log('after reload',await p.inputValue('#topic'),await p.$$eval('.step',x=>x.length),await p.inputValue('#notes'));
 await p.evaluate(()=>showTab('graph'));await p.waitForTimeout(800);await p.screenshot({path:'4-graph.png'});
 const pos=await p.evaluate(()=>{const n=S.cy.nodes()[0].renderedPosition();const r=document.getElementById('cy').getBoundingClientRect();return{x:n.x+r.x,y:n.y+r.y}});await p.mouse.click(pos.x,pos.y);console.log('sel',await p.textContent('#nSel'));
-await p.click('.tab[data-tab=queue]');console.log('review',(await p.textContent('#queueList')).slice(0,80).trim(),'navdue',await p.textContent('#nQueue'));
-await p.click('.tab[data-tab=calibration]');await p.screenshot({path:'5-cal.png'});
+await p.evaluate(()=>showTab('queue'));console.log('review',(await p.textContent('#queueList')).slice(0,80).trim(),'navdue',await p.textContent('#nQueue'));
+await p.evaluate(()=>showTab('calibration'));await p.screenshot({path:'5-cal.png'});
 await p.click('.tab[data-tab=vault]');await p.fill('#vTitle',"<b>t'");await p.fill('#vBody','stoic body');await p.click('#vaultForm button');await p.click('[data-act=explore]');await p.waitForFunction(()=>/Done/.test(document.getElementById('log').textContent));console.log('cards',await p.$$eval('.card',x=>x.length));
 await p.click('[data-act=theme]');await p.screenshot({path:'6-light.png'});
 await c.close();

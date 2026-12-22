@@ -21,10 +21,14 @@ function anthropicBlocks(prompt) {
   const parts = String(prompt).split(CACHE_MARK), last = parts.length - 1;
   return parts.map((text, i) => ({ type:"text", text:i === last ? `${text}\n\nReply with the JSON object only, with no other text.` : text, ...(i < last && i < 4 ? { cache_control:{ type:"ephemeral" } } : {}) /* A breakpoint caches everything before it, so a short block after a long one still counts. */ })).filter(b => b.text);
 }
-/* What the provider says about the prompt: real input tokens, and how many came from its cache. */
+/* What the provider says it used: real input tokens, how many came from its cache, and output tokens, which include any thinking.
+   DeepSeek, OpenAI and Anthropic count thinking inside the output figure. Gemini reports it separately. */
+const outputTokens = (meta, text) => meta?.outTok || estTokens(text) + estTokens(meta?.reasoning || ""); // Estimated only when the provider doesn't say.
 function noteUsage(meta, u) {
   if (!meta || !u) return;
   const inTok = +u.prompt_tokens || +u.promptTokenCount || ((+u.input_tokens || 0) + (+u.cache_read_input_tokens || 0) + (+u.cache_creation_input_tokens || 0)) || 0;
   const cached = +u.prompt_cache_hit_tokens || +u.prompt_tokens_details?.cached_tokens || +u.cachedContentTokenCount || +u.cache_read_input_tokens || 0;
+  const outTok = +u.completion_tokens || ((+u.candidatesTokenCount || 0) + (+u.thoughtsTokenCount || 0)) || +u.output_tokens || 0;
+  if (outTok) meta.outTok = Math.max(meta.outTok || 0, outTok);
   if (inTok) meta.inTok = Math.max(meta.inTok || 0, inTok); if (cached) meta.cachedTok = Math.max(meta.cachedTok || 0, cached);
 }
