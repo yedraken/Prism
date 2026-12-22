@@ -17,6 +17,8 @@ const run = name => new Promise(done => {
   for (const r of results.filter(r => !r.ok)) { const again = await run(r.name); r.ok = again.ok; r.retried = true; }
   results.sort((a, b) => a.name.localeCompare(b.name)).forEach(r => console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.retried ? '  (second try)' : ''}`));
   const bad = results.filter(r => !r.ok);
+  // The end of each failed log is shown here, so a failure on GitHub can be read without downloading anything.
+  for (const r of bad) console.log(`\n--- ${r.name}\n${fs.readFileSync(path.join(out, r.name + '.log'), 'utf8').replace(/\x1b\[\d+m/g, '').slice(-2500)}`);
   console.log(`\n${results.length - bad.length} of ${results.length} passed.${bad.length ? ' Logs are in tests/out.' : ''}`);
   process.exit(bad.length ? 1 : 0);
 })();
