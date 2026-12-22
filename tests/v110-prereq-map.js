@@ -81,4 +81,5 @@ const QA=await p.evaluate(()=>{const l={topic:'T',prerequisites:[{concept:'Alpha
 ok('a terse "Section 2" never hides the fuller explanation; any route back clears Today',QA.a==='Why ions move at all is a mystery'&&/whole second half/.test(QA.b)&&QA.n===1&&QA.left===0,JSON.stringify(QA));
 ok('waiting topics sync',SY==='ab'&&await p.evaluate(()=>SYNC_KEYS.includes('prism_waiting')));
 await p.setViewportSize({width:380,height:800});await p.evaluate(()=>{S.lecKey=null;renderLecture()});ok('the map fits a phone',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+await p.addStyleTag({content:'*{letter-spacing:.06em!important}'});ok('and still fits with wider text',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 console.log('errs',errs);await b.close()})();

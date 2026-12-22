@@ -92,6 +92,7 @@ input:focus, select:focus, textarea:focus { outline: 0; box-shadow: 0 0 0 2px va
 .seg button { border: 0; background: none; border-radius: 99px; padding: 7px 10px; font-weight: 550; font-size: .88rem; color: var(--muted); transition: color .15s, background .15s; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(20, 20, 40, .14); }
 .chip { display: inline-flex; align-items: center; font-size: .75rem; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; color: var(--muted); background: color-mix(in srgb, currentColor 13%, transparent); }
+.lec-block .chip { white-space: normal; } /* A long label wraps, so larger text can't push the lecture off a phone. */
 .chip.good { color: var(--good); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); } .chip.cool { color: var(--cool); }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
