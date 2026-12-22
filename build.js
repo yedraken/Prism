@@ -20,6 +20,10 @@ const impure = order.filter(f => f.startsWith('core/')).flatMap(f => read(path.j
 if (impure.length) fail('core/ must be pure logic, but these lines touch the page, storage or network:\n  ' + impure.join('\n  '));
 const broken = order.flatMap(f => { try { new Function(read(path.join(JS, f))); return []; } catch (e) { return [`${f}: ${e.message}`]; } });
 if (broken.length) fail('Each script must parse on its own, so a file never ends half way through a statement:\n  ' + broken.join('\n  '));
+// A function defined in two files is silently replaced by the later one, for every script on the page.
+const owner = new Map(), clash = [];
+order.forEach(f => { for (const [, name] of read(path.join(JS, f)).matchAll(/^(?:async )?function\*? ([\w$]+)/gm)) { if (owner.has(name)) clash.push(`${name}: ${owner.get(name)} and ${f}`); owner.set(name, f); } });
+if (clash.length) fail('Each function name must be used once, because the scripts share one page and the later one wins:\n  ' + clash.join('\n  '));
 const js = order.map(f => read(path.join(JS, f))).join('\n'), css = read(at('src/styles.css'));
 const html = fs.readFileSync(at('src/index.html'), 'utf8').replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
 try { new Function(js); } catch (e) { fail('The combined script has a syntax error: ' + e.message); }

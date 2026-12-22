@@ -100,7 +100,7 @@ function placeFigures(l, visuals = S.visuals) {
   });
   return n;
 }
-function figureHtml(x) {
+function sectionFigureHtml(x) {
   const f = x.figure; if (!f?.url) return "";
   const local = (S.visuals || []).find(v => v.sourceUrl === f.url && /^data:/.test(v.url || "")); // A copy saved for offline, if there is one.
   return `<figure class="lec-fig"><img src="${esc(safeUrl(local?.url || f.url))}" alt="${esc(f.title)}" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption class="small muted">${esc(f.title)}${[f.by, f.from, f.license].filter(Boolean).length ? ` · ${esc([f.by, f.from, f.license].filter(Boolean).join(", "))}` : ""}${f.link ? ` · <a href="${esc(safeUrl(f.link))}" target="_blank" rel="noopener">Source</a>` : ""}</figcaption></figure>`;
