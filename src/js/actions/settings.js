@@ -59,7 +59,7 @@ Object.assign(actions, {
     drop("prism_session"); drop("prism_exam"); await flushStore(); location.reload();
   },
   "reset-progress": async () => {
-    if (!await ask("Delete your guided courses, topic list, scores, confidence log and recorded mistakes? Your notes, review cards, past papers and saved packs stay.", "Delete progress")) return;
+    if (!await ask("Delete your guided courses, topic list, scores, confidence log and recorded mistakes? Your questions, notes, review cards, past papers and saved packs stay.", "Delete progress")) return;
     load("prism_studied", []).forEach(x => kv.del("material:" + x.key));
     const keys = [courseKey,"prism_studied", "prism_calibration", "prism_misconceptions", "prism_metacog", "prism_redteam"]; keys.forEach(k => { forget(load(k, [])); drop(k); });
     if ($("setDlg").open) $("setDlg").close();

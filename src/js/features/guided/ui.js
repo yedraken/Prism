@@ -6,8 +6,9 @@ function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
  $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
  ${S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:""}
- <div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Guided study"}</span>
- <h2>${u?esc(u.name):c?"Ready for assessment":"What would you like to learn?"}</h2>
+ ${askCard()}
+ <div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Longer study"}</span>
+ <h2>${u?esc(u.name):c?"Ready for assessment":"Study a whole subject"}</h2>
  <p>${u?esc(u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
  

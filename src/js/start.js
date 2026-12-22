@@ -217,7 +217,7 @@ function start() {
   safely("the connection status", renderOnline); safely("the way back", renderReturn); safely("older cards", upgradeOldCards); setTimeout(() => literatureWatch().catch(() => {}), 4000);
   if (S.ai.p.github?.key && !S.ai.syncOff) setTimeout(() => syncNow().catch(() => {}), 1500);
   safely("the AI menu", renderAIQuick); safely("your sources", renderCards); safely("your pictures", renderGallery); safely("the workout", renderCartridge); safely("the lecture", renderLecture); safely("the counts", counts);
-  const tab = ["today","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
+  const tab = ["today","ask","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
   safely("the last page you had open", () => showTab(tab));
   if (startFaults.length > before) safely("another page", () => showTab(tab === "today" ? "guided" : "today"));
   if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Diagnostics has the details.`, true);

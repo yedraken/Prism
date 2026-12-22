@@ -40,10 +40,11 @@ async function send(c, url, opts, timeout = 120000) {
   let res;
   try { res = await aiFetch(url, timeout, opts); }
   catch (e) {
+    if (opts.signal?.aborted) throw aborted();
     if (e.name === "AbortError") throw new AIError(`${c.def.name} took too long to answer. Try again or use a faster model.`);
     throw noResponse(c, url, e);
   }
-  const text = await res.text(); let data = null;
+  const text = res.body?.getReader ? await readSSE(res, () => {}, opts.signal, () => STALL.start, c) : await res.text(); let data = null;
   try { data = JSON.parse(text); } catch {}
   if (!res.ok) throw Object.assign(new AIError(friendly(c, res.status, errorText(text))), { status: res.status });
   return data;
@@ -81,17 +82,24 @@ function geminiRequest(c, prompt, opt) {
     body:{ contents:[{ role:"user", parts:[{ text:plainPrompt(prompt) }] }], systemInstruction:{ parts:[{ text:"Reply with one valid JSON object and nothing else." }] },
       generationConfig:{ temperature:level || opt?.temp == null ? 1 : opt.temp, maxOutputTokens:GEMINI_MAX_OUT, responseMimeType:"application/json", ...(level ? { thinkingConfig:{ thinkingLevel:level } } : {}) } } };
 }
+/* How long a reply may go quiet. Some models think in silence before the first word, so that wait is longer.
+   Anything at all arriving, even a keep-alive, starts the clock again. */
+const STALL = { start:180000, mid:60000 };
 /* Reads a server-sent event stream line by line, including a last line with no newline after it. Returns the raw text too. */
-async function readSSE(res, onData, signal) {
+async function readSSE(res, onData, signal, quiet = () => STALL.start, c = null) {
   const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "", raw = "";
   const line = l => { if (!l.startsWith("data:")) return; const d = l.slice(5).trim(); if (!d || d === "[DONE]") return; let j; try { j = JSON.parse(d); } catch { return; } onData(j); };
   for (;;) {
     if (signal?.aborted) { try { reader.cancel(); } catch {} throw aborted(); }
-    const { done, value } = await reader.read(); if (done) break;
-    const piece = dec.decode(value, { stream:true }); buf += piece; if (raw.length < 400000) raw += piece;
+    let timer; const next = reader.read(), stalled = new Promise((_, no) => { timer = setTimeout(() => no(new AIError(`${c?.def.name || "The AI"} stopped sending part way through. Try again.`)), quiet()); });
+    let step; try { step = await Promise.race([next, stalled]); }
+    catch (e) { next.catch(() => {}); try { reader.cancel().catch(() => {}); } catch {} throw signal?.aborted ? aborted() : e; }
+    finally { clearTimeout(timer); }
+    const { done, value } = step; if (done) break;
+    const piece = dec.decode(value, { stream:true }); buf += piece; if (raw.length < 4000000) raw += piece;
     const lines = buf.split("\n"); buf = lines.pop(); lines.forEach(line);
   }
-  const tail = dec.decode(); buf += tail; if (raw.length < 400000) raw += tail; // Only the decoder's last bytes are new: the rest of buf is already in raw.
+  const tail = dec.decode(); buf += tail; if (raw.length < 4000000) raw += tail; // Only the decoder's last bytes are new: the rest of buf is already in raw.
   if (buf) line(buf);
   return raw;
 }
@@ -116,7 +124,7 @@ async function geminiCall(c, prompt, onText, opt = {}) {
     }
     if (cand.finishReason) finish = cand.finishReason;
   };
-  const raw = await readSSE(res, take, opt.signal);
+  const raw = await readSSE(res, take, opt.signal, () => text ? STALL.mid : STALL.start, c);
   // The stream setting was ignored, and one JSON reply or a list of them came back instead.
   if (!text && !err && /^[[{]/.test(raw.trim())) { try { [].concat(JSON.parse(raw)).forEach(take); } catch {} }
   if (err) throw Object.assign(new AIError(friendly(c, +err.code || 500, err.message)), { status:+err.code || 500 });
@@ -137,14 +145,14 @@ async function rawCall(c, prompt, opt) {
   if (c.def.kind === "gemini") return geminiCall(c, prompt, () => {}, opt);
   if (c.def.kind === "anthropic") {
     const d = await send(c, "https://api.anthropic.com/v1/messages", {
-      method:"POST", headers:headers(c),
+      method:"POST", headers:headers(c), signal:opt?.signal,
       body: JSON.stringify({ model:c.model, max_tokens:16000, ...(opt?.temp != null ? { temperature:opt.temp } : {}), messages:[{ role:"user", content:anthropicBlocks(prompt) }] }) });
     if (d.stop_reason === "max_tokens" && opt?.meta) opt.meta.cut = true;
     noteUsage(opt?.meta, d.usage);
     return (d.content || []).filter(p => !p.type || p.type === "text").map(p => p.text || "").join("");
   }
   const body = { model:c.model, messages:[{ role:"user", content:plainPrompt(prompt) }], response_format:{ type:"json_object" }, ...thinkFor(c, opt), ...(opt?.temp != null ? { temperature:opt.temp } : {}) };
-  const post = b => send(c, c.base + "/chat/completions", { method:"POST", headers:headers(c), body:JSON.stringify(b) });
+  const post = b => send(c, c.base + "/chat/completions", { method:"POST", headers:headers(c), body:JSON.stringify(b), signal:opt?.signal });
   let d;
   try { d = await post(body); }
   catch (e) { // Some servers and models don't support JSON mode.

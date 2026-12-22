@@ -6,7 +6,8 @@ JSON {"items":[{"number":1,"flash":{"front":"","back":""},"micro":{"idea":"","pr
 ${JSON.stringify(data)}`,{fresh:!!p.trial,job:p.academic?"workout":"lecture",formal:u.mode==="formal",background:true,noRetry:true});
 }
 async function reviewAndQuiz(b,refs,u,p){
- const reviewed=reviewLecture(b,refs,u,p);
+ // One lost or unreadable review shouldn't block a lecture, so it is asked for once more.
+ const reviewed=reviewLecture(b,refs,u,p).catch(e=>{if(e.quiet||e.capped||e.name==="AbortError"||p.background||navigator.onLine===false)throw e;return reviewLecture(b,refs,u,p);});
  const quiz=p.fast?null:requestQuiz(b,u,p).catch(()=>null);
  await reviewed;
  if(!quiz||b.blocked)return;

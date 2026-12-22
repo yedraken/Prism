@@ -1,5 +1,5 @@
 /* ---------- Private sync through a secret GitHub Gist ---------- */
-const SYNC_KEYS = ["prism_activity","prism_guided_v3","prism_series", "prism_series_offers", "prism_redteam", "prism_waiting", "prism_revlog", "prism_updates", "prism_metacog", "prism_vault", "prism_kg", "prism_calibration", "prism_spaced_queue", "prism_custom_prompts", "prism_misconceptions", "prism_claims", "prism_known", "prism_studied", "prism_exams", "prism_flags", "prism_deleted"];
+const SYNC_KEYS = ["prism_questions", "prism_activity","prism_guided_v3","prism_series", "prism_series_offers", "prism_redteam", "prism_waiting", "prism_revlog", "prism_updates", "prism_metacog", "prism_vault", "prism_kg", "prism_calibration", "prism_spaced_queue", "prism_custom_prompts", "prism_misconceptions", "prism_claims", "prism_known", "prism_studied", "prism_exams", "prism_flags", "prism_deleted"];
 const SYNC_FILE = "prism-sync.json", GH = "https://api.github.com";
 const ghHeaders = () => ({ Authorization:"Bearer " + S.ai.p.github.key, Accept:"application/vnd.github+json", "Content-Type":"application/json" });
 /* Deletion records say what was deleted and when. After 90 days a record is dropped, so the list can't grow forever.
@@ -29,7 +29,7 @@ function mergeStudied(a, b) {
   if (soc) out.socratic = soc; else delete out.socratic;
   delete out.rev; return out;
 }
-const COMBINE = { prism_studied:mergeStudied, prism_guided_v3:mergeCourse };
+const COMBINE = { prism_studied:mergeStudied, prism_guided_v3:mergeCourse, prism_questions:mergeQuestion };
 function mergeData(local, remote) {
   const all = tombs(local.prism_deleted); tombs(remote.prism_deleted).forEach((at, id) => { if (!all.has(id) || at > all.get(id)) all.set(id, at); });
   const kept = tombList(all), gone = new Set(kept.map(t => t.id)), out = {};
@@ -76,6 +76,7 @@ function studyView() { const c = courses()[0], u = c?.lessons[c.at]; return { ta
 const midAnswer = () => [...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some(x => x.offsetParent && x.value !== x.defaultValue);
 function keepFirst(merged, id) { const l = merged.prism_guided_v3, i = l?.findIndex(c => c.id === id); if (i > 0) l.unshift(...l.splice(i, 1)); }
 function refreshAfterSync(was) {
+  if (S.tab === "ask" && askWork) return; // An answer is being written. The page is redrawn when it arrives.
   if (S.tab === "guided") { const now = studyView(); if (courseWorking || (was.tab === "guided" && (now.course === was.course || (now.at === was.at && midAnswer())))) return; }
   else if (midAnswer()) return;
   showTab(S.tab);
@@ -129,7 +130,7 @@ async function applyMerged(merged) {
    Restoring compares the file with what's here, shows what would change, and by default merges item by item:
    new things are added, newer versions replace older ones, and nothing only on this device is lost. */
 const BACKUP_KEYS = [...SYNC_KEYS, "prism_scores", "prism_pace"];
-const DATA_NAMES = { prism_activity:"Study activity", prism_guided_v3:"Guided courses", prism_waiting:"Topics waiting on a prerequisite", prism_vault:"Notes", prism_kg:"Knowledge graph topics", prism_spaced_queue:"Review cards", prism_misconceptions:"Recorded mistakes", prism_claims:"Disputes you're watching", prism_studied:"Studied topics", prism_exams:"Exams", prism_flags:"Flagged errors", prism_calibration:"Confidence log", prism_metacog:"Answer confidence ratings", prism_known:"Things you know", prism_updates:"Literature updates", prism_custom_prompts:"Custom prompts", prism_scores:"Model scores", prism_pace:"Study pace", prism_revlog:"Review history", prism_redteam:"Red team results", prism_series:"Lecture series", prism_series_offers:"Planned series", packs:"Saved lectures" };
+const DATA_NAMES = { prism_questions:"Questions", prism_activity:"Study activity", prism_guided_v3:"Guided courses", prism_waiting:"Topics waiting on a prerequisite", prism_vault:"Notes", prism_kg:"Knowledge graph topics", prism_spaced_queue:"Review cards", prism_misconceptions:"Recorded mistakes", prism_claims:"Disputes you're watching", prism_studied:"Studied topics", prism_exams:"Exams", prism_flags:"Flagged errors", prism_calibration:"Confidence log", prism_metacog:"Answer confidence ratings", prism_known:"Things you know", prism_updates:"Literature updates", prism_custom_prompts:"Custom prompts", prism_scores:"Model scores", prism_pace:"Study pace", prism_revlog:"Review history", prism_redteam:"Red team results", prism_series:"Lecture series", prism_series_offers:"Planned series", packs:"Saved lectures" };
 const itemName = x => String(x?.title || x?.topic || x?.front || x?.issue || x?.concept || x?.data?.label || x?.label || x?.name || x?.q || (x?.at ? new Date(+x.at).toLocaleDateString() : "") || idOf(x)).replace(/\s+/g, " ").slice(0, 70);
 async function backupBundle() {
   const d = Object.fromEntries(BACKUP_KEYS.map(k => [k, load(k, null)]));

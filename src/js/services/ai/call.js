@@ -23,6 +23,8 @@ const SHAPES = [
   ["socratic audit", /^Audit a Socratic drill/, { items:"list?" }],
   ["gap fill", /sources miss important material/, { sections:"list?" }],
   ["wrong-answer check", /may be wrong\. /, { verdict:"text" }],
+  ["question step", /^Teach one curious person/, { answer:"text", key:"text" }],
+  ["question reply", /^Reply to one curious person/, { feedback:"text" }],
   ["student quiz", /^Play a student/, { questions:"list" }]
 ];
 const shapeOf = prompt => { const t = taskOf(prompt); return SHAPES.find(([, when]) => when.test(t)); };
@@ -88,7 +90,8 @@ async function ai(prompt, opt = {}) {
     const e = meta.cut ? new AIError(`${c.def.name}'s reply was cut off at its output limit before the JSON was finished. Try again, or use a lower thinking level or a shorter source budget.`) : e0;
     modelStat(c.model, m => { m.bad++; }); record({ ok:false, error:e.message });
     const up = strongCfg();
-    if (!opt.noRetry && !opt.cfg && !opt._retried && up && (up.model !== c.model || !opt.strong)) { modelStat(c.model, m => { m.stepped++; }); return again(); }
+    // One more try, on the stronger model if there is one. A reply that hit the output limit would only hit it again on the same model.
+    if (!opt.noRetry && !opt.cfg && !opt._retried && (!meta.cut || (up && up.model !== c.model))) { modelStat(c.model, m => { m.stepped++; }); return again(); }
     throw e;
   }
   const problems = shapeProblems(shape, value); record({ ok:!problems.length, problems });
@@ -128,7 +131,7 @@ async function streamCall(c, prompt, onText, opt) {
     if (j.choices?.[0]?.delta?.reasoning_content) { opt?.onStage?.("think", c); if (opt?.meta) opt.meta.reasoning = (opt.meta.reasoning || "") + j.choices[0].delta.reasoning_content; }
     if (j.choices?.[0]?.finish_reason === "length" || j.delta?.stop_reason === "max_tokens") { if (opt?.meta) opt.meta.cut = true; }
     const piece = pick(j); if (piece) { text += piece; onText(text); }
-  }, opt?.signal);
+  }, opt?.signal, () => text ? STALL.mid : STALL.start, c);
   if (err && !text) throw new AIError(friendly(c, +err.code || 500, err.message || err.type));
   if (text) return text;
   // The provider ignored streaming and sent a normal reply. Read it, because asking again would be charged twice.

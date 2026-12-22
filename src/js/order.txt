@@ -21,6 +21,7 @@ core/exam-marking.js
 core/socratic-checks.js
 core/practice.js
 core/course-merge.js
+core/question-loop.js
 
 # Prompts: the wording of every AI request, in one place. Builders are called at run time.
 prompts/house-style.js
@@ -36,6 +37,7 @@ prompts/socratic.js
 prompts/red-team-and-plan.js
 prompts/series.js
 prompts/prereqs.js
+prompts/question.js
 
 # Services: storage, the AI providers, speech, sync, and app state.
 services/helpers.js
@@ -148,4 +150,5 @@ features/guided/teach.js
 features/guided/ui.js
 features/guided/benchmark.js
 features/guided/exam.js
+features/ask/ask.js
 start.js

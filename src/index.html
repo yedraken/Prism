@@ -44,6 +44,7 @@
 <main>
   <!-- WORKBENCH -->
   <section data-view="today" hidden style="max-width:820px;margin:0 auto"><div id="todayView" class="stack" style="gap:24px"></div></section>
+<section data-view="ask" hidden style="max-width:680px;margin:auto"><div class="stack" id="askView" style="gap:18px"></div></section>
 <section data-view="guided" hidden style="max-width:760px;margin:auto"><div class="stack" id="guidedView"></div></section>
   <section data-view="workbench" hidden>
     <div class="seg" id="panes" role="group" aria-label="Workbench section">
@@ -415,12 +416,12 @@
       <div class="stack lec-block">
         <h3>Reset</h3>
         <div class="item plan"><div class="grow"><strong>Current study</strong><p class="small muted">Clears your topic, sources, lecture, workout and any unfinished exam. Everything saved stays.</p></div><button class="btn" data-act="reset-study">Clear</button></div>
-        <div class="item plan"><div class="grow"><strong>Progress</strong><p class="small muted">Deletes your topic list, workout scores, confidence log and recorded mistakes. Your notes, review cards, past papers and saved packs stay.</p></div><button class="btn" data-act="reset-progress">Clear</button></div>
+        <div class="item plan"><div class="grow"><strong>Progress</strong><p class="small muted">Deletes your topic list, workout scores, confidence log and recorded mistakes. Your questions, notes, review cards, past papers and saved packs stay.</p></div><button class="btn" data-act="reset-progress">Clear</button></div>
         <div class="item plan"><div class="grow"><strong>Exams</strong><p class="small muted">Deletes any unfinished exam, your past papers and their scores.</p></div><button class="btn" data-act="reset-exams">Clear</button></div>
       </div>
       <div class="stack lec-block">
         <h3>Reset everything</h3>
-        <p class="small muted">Permanently deletes your exams, reviews, notes, knowledge graph, offline packs, topics, progress, flagged answers, saved disagreements, custom prompts and scorecard. If sync is on, your synced copy is cleared too, and your other devices clear when they next sync. Files in a connected Obsidian folder aren't touched. Download a backup first if you might want them back.</p>
+        <p class="small muted">Permanently deletes your questions, exams, reviews, notes, knowledge graph, offline packs, topics, progress, flagged answers, saved disagreements, custom prompts and scorecard. If sync is on, your synced copy is cleared too, and your other devices clear when they next sync. Files in a connected Obsidian folder aren't touched. Download a backup first if you might want them back.</p>
         <label class="check"><input id="resetKeys" type="checkbox"><span>Also remove my API keys and settings.</span></label>
         <label class="field"><span>Type RESET to confirm</span><input id="resetWord" type="text" autocomplete="off" spellcheck="false"></label>
         <div class="row"><button class="btn danger" id="resetAll" data-act="reset-all" disabled>Reset everything</button></div>

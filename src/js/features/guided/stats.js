@@ -15,7 +15,7 @@ function trackStudy(now=Date.now()){
  save(activityKey,rows.filter(r=>r.at>now-366*DAY));
 }
 for(const name of ["pointerdown","keydown","wheel","touchmove"])document.addEventListener(name,()=>{
- const studying=["guided","queue","exam","workbench","practice","socratic","workout"].includes(S.tab)||S.tab==="today"&&$("focusPanel");
+ const studying=["ask","guided","queue","exam","workbench","practice","socratic","workout"].includes(S.tab)||S.tab==="today"&&$("focusPanel");
  if(!studying||document.hidden||document.querySelector("dialog[open]"))return;
  const now=Date.now();if(now-lastStudyInput>90000)lastTick=now;lastStudyInput=now;
 },{passive:true});
