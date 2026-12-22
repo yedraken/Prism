@@ -17,12 +17,12 @@ async function useCall(label, prompt, opt, done) {
   const work = useWork = { key:`${c.id}|${key}`, label, ctrl:new AbortController() }; useDraw();
   try { const raw = await ai(prompt(c, u, x), { ...opt, signal:work.ctrl.signal }); if (!work.ctrl.signal.aborted) done(raw, c.id, key, x?.id); }
   catch (e) { if (e.name !== "AbortError" && !e.quiet) toast(e.message, true); }
-  finally { useWork = null; useDraw(true); }
+  finally { useWork = null; useDraw("nearest"); }
 }
 /* Only this panel is redrawn, so your place in the lesson stays where it is. */
-function useDraw(show = false) {
+function useDraw(show = "") {
   const box = $("usePanel"); if (!box || S.tab !== "guided" || courseWorking) return;
-  const { c, u } = useHere(); if (!u) return; box.outerHTML = usePanel(c, u); if (show) $("usePanel")?.scrollIntoView({ block:"nearest" });
+  const { c, u } = useHere(); if (!u) return; box.outerHTML = usePanel(c, u); if (show) $("usePanel")?.scrollIntoView({ block:show });
 }
 const useBtn = (act, label, primary = false, extra = "") => `<button class="btn${primary ? " primary" : ""}" data-act="${act}" ${extra}>${label}</button>`;
 function useCaseHtml(x) {
@@ -52,9 +52,9 @@ Object.assign(actions, {
   "use-own": () => {
     const t = $("useMaterial").value.trim(), { c, u, key } = useHere(); if (!t) return $("useMaterial").focus();
     const id = uid(); changeLesson(c.id, key, x => { x.uses = [...(x.uses || []), { id, at:Date.now(), edited:Date.now(), own:true, where:t.replace(/\s+/g, " ").slice(0, 60) + (t.length > 60 ? "…" : ""), material:t, task:`Use “${u.name}” on this. What does it let you see, decide or fix? If it doesn't fit, say why.`, worked:"", covers:[] }]; });
-    useOpen = id; useDraw(true);
+    useOpen = id; useDraw("start");
   },
-  "use-open": el => { useOpen = el.dataset.id; useDraw(true); }, "use-close": () => { useOpen = ""; useDraw(true); }, "use-cancel": () => useWork?.ctrl.abort(),
+  "use-open": el => { useOpen = el.dataset.id; useDraw("start"); }, "use-close": () => { useOpen = ""; useDraw("start"); }, "use-cancel": () => useWork?.ctrl.abort(),
   "use-check": () => {
     const t = $("useAnswer").value.trim(), { c, key, x } = useHere(); if (!t) return $("useAnswer").focus();
     changeUse(c.id, key, x.id, y => { y.answer = y.draft = t; });

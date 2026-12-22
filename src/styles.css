@@ -605,6 +605,6 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 #askView textarea { min-height: 76px; }
 
 /* Use it: a lesson applied to something real */
-.use-panel { gap: 14px; } .use-panel h3 { font-size: 1.2rem; }
+.use-panel { gap: 14px; scroll-margin: 84px 0 110px; } .use-panel h3 { font-size: 1.2rem; }
 .use-material { margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--field); display: grid; gap: 8px; }
 .use-good { color: var(--good); } .use-again { color: var(--warn); }
