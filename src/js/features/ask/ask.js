@@ -123,7 +123,7 @@ function askBody(q, s) {
   if (s.stage === "guess") return `<p class="muted">Before you read anything, what's your best guess? A wrong one helps: the answer starts from it.</p>
     <textarea id="askGuess" rows="3" maxlength="1500" aria-label="Your guess" data-draft="guess" data-focus placeholder="I think it's because…">${esc(s.draft || s.guess)}</textarea>${askSure(s.sure)}
     <div class="stack">${askBtn("ask-guess", "See the answer", true)}<button class="link" data-act="ask-noidea">I have no idea</button></div>`;
-  if (s.stage === "learn") return `${s.reaction ? `<p class="ask-react">${typeset(s.reaction)}</p>` : ""}${askParas(s.answer)}<p class="ask-key"><span class="eyebrow">The idea</span>${typeset(s.key)}</p>${askSupport(s)}${askBtn("ask-try", s.case ? "Try it on a new case" : "Say what you think now", true, "data-focus")}`;
+  if (s.stage === "learn") return `${s.reaction ? `<p class="ask-react">${typeset(s.reaction)}</p>` : ""}${askParas(s.answer)}${seeSlot(askSee(q, s), s.see, 1)}<p class="ask-key"><span class="eyebrow">The idea</span>${typeset(s.key)}</p>${askSupport(s)}${seePanel(askSee(q, s), s.see, true)}${askBtn("ask-try", s.case ? "Try it on a new case" : "Say what you think now", true, "data-focus")}`;
   if (s.stage === "case") return `<p class="lessonCopy">${typeset(s.case.question)}</p>
     <div class="ask-opts" role="group" aria-label="Your answer">${s.case.options.map((o, i) => `<button class="ask-opt" data-act="ask-pick" data-i="${i}" aria-pressed="${s.pick === i}">${typeset(o)}</button>`).join("")}</div>
     <label class="field"><span>Why? One line is enough</span><textarea id="askReason" rows="2" maxlength="1000" data-draft="reason">${esc(s.draft || "")}</textarea></label>
@@ -164,7 +164,7 @@ function renderAsk() {
   box.innerHTML = `<div class="spread"><button class="link" data-act="ask-home">All questions</button>${askDepth(s.depth)}</div>
     <article class="learning stack">${s.question === q.title ? "" : `<span class="small muted">${esc(q.title)}</span>`}<h2>${esc(s.question)}</h2>${s.stage === "done" ? "" : askSteps(s)}${askBody(q, s)}</article>${askTrail(q, s)}
     ${studied ? `<div class="item spread"><div class="grow"><strong>Want the whole subject?</strong><p class="small muted">Turn this into a course that starts from what you've already worked out.</p></div>${askBtn("ask-course", "Plan a course")}</div>` : ""}`;
-  askStream();
+  askStream(); if (s.stage === "learn" && !askWork) seeStart(askSee(q, s));
 }
 
 /* ---------- Buttons ---------- */

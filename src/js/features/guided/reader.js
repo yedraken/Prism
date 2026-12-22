@@ -13,7 +13,7 @@ function readingPage(c,u){
  ${disclosures("Source passages",s.evidence||[],item=>{
    const ref=refs.find(r=>r.id===item.source);
    return `<blockquote>${esc(item.quote)}<br>${ref?studyAnchor(ref.url,ref.label)||esc(ref.label):""}</blockquote>`;
- })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
+ })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${b.blocked?"":seeSlot(lessonSee(c,u),b.see,i+1)}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
  ${b.bigPicture?`<aside class="item">${lessonText(b.bigPicture)}</aside>`:""}
  ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
  ${disclosures("Where views differ",b.debates,x=>`<p><b>${esc(x.issue)}</b> ${esc(x.summary)}</p>`)}

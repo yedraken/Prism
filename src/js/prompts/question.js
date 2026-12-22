@@ -14,8 +14,9 @@ Write like a brilliant friend who knows the subject: direct, concrete and exact.
 - "key": the one idea worth remembering in a year, in one plain sentence.
 - "case": a new situation, not mentioned in the answer, that can only be settled by using the key idea. Work it out before you write the options. Give three options that sound equally reasonable and are about equally long. Exactly one is defensible. Each wrong one follows from a real misunderstanding, named in its "trap". If the main question is open, ask something that still has a defensible answer, such as what a particular view would have to say here. Everything needed to decide must be in the case. "answer" is the number of the right option, counting from 1. "why" explains it in two or three sentences without mentioning option numbers.
 - "evidence": up to 3 passages from the reference material that support the answer, each copied exactly, 8 to 40 words. The references were found automatically and may be irrelevant, so use none if none fits.
+- "look": ${LOOK_BRIEF}. Here, at most 2 pictures and 1 video.
 - "discipline": the closest of ${Object.keys(DISCIPLINES).join(", ")}.
-Return JSON in this order: {"reaction":"","answer":"","key":"","case":{"question":"","options":[{"text":"","trap":"empty for the right one"}],"answer":1,"why":""},"evidence":[{"source":"S1","quote":""}],"discipline":""}
+Return JSON in this order: {"reaction":"","answer":"","key":"","case":{"question":"","options":[{"text":"","trap":"empty for the right one"}],"answer":1,"why":""},"evidence":[{"source":"S1","quote":""}],${LOOK_SHAPE},"discipline":""}
 
 Reference material:
 ${refs.map(s => `[${s.id} · ${s.label}]\n${s.text}`).join("\n\n") || "(none found, so use well-established knowledge and leave evidence empty)"}`;

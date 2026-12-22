@@ -151,8 +151,8 @@ main { position: relative; max-width: 1400px; margin: 0 auto; padding-block: 24p
 .thumb img, .thumb .ph { display: block; height: 88px; width: 100%; object-fit: contain; background: #fff; border-radius: var(--r-sm); transition: filter .15s; }
 .thumb:hover img { filter: brightness(.96); }
 .thumb img.cover { object-fit: cover; background: #000; }
-.thumb .play { position: absolute; left: 8px; top: 8px; z-index: 1; width: 26px; height: 26px; border-radius: 50%; background: rgba(15, 15, 25, .72); }
-.thumb .play::after { content: ""; position: absolute; left: 10px; top: 7px; border-left: 9px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.thumb .play, .see-thumb .play { position: absolute; left: 8px; top: 8px; z-index: 1; width: 26px; height: 26px; border-radius: 50%; background: rgba(15, 15, 25, .72); }
+.thumb .play::after, .see-thumb .play::after { content: ""; position: absolute; left: 10px; top: 7px; border-left: 9px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 .thumb .len { position: absolute; right: 5px; top: 66px; z-index: 1; background: rgba(15, 15, 25, .78); color: #fff; font-size: .68rem; font-weight: 600; padding: 0 5px; border-radius: 5px; }
 .by { font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; line-height: 1.3; }
 .by a { color: inherit; }
@@ -618,6 +618,19 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 .use-panel { gap: 14px; scroll-margin: 84px 0 110px; } .use-panel h3 { font-size: 1.2rem; }
 .use-material { margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--field); display: grid; gap: 8px; }
 .use-good { color: var(--good); } .use-again { color: var(--warn); }
+.see-slot:empty { display: none; }
+.see-pic { margin: 18px 0; }
+.see-pic a { color: inherit; }
+.see-pic img { display: block; width: auto; height: auto; max-width: 100%; max-height: 460px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 8px; }
+.see-pic figcaption { padding-top: 10px; }
+.see-pic figcaption p, .see-vid p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.see-play { display: flex; gap: 14px; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.see-play .grow { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.see-thumb { position: relative; flex: 0 0 min(180px, 42%); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #1c1c22; }
+.see-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.see-vid iframe, .see-vid video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
+.see-thumb .len { position: absolute; right: 6px; bottom: 6px; background: rgba(15, 15, 25, .78); color: #fff; font-size: .72rem; font-weight: 600; padding: 1px 6px; border-radius: 5px; }
+.stack > .see-slot .see-pic { margin: 0; }
 </style>
 </head>
 <body>
@@ -966,6 +979,7 @@ progress{accent-color:var(--hue);width:100%;height:8px}
       <label class="check"><input id="autoPack" type="checkbox"><span>Save every search for offline automatically.</span></label>
       <label class="check"><input id="verify" type="checkbox"><span>Check lectures, workouts and review cards against your sources. This adds 1 AI call to each, using your faster model. Lecture checks run in the background.</span></label>
       <label class="check"><input id="aiPassages" type="checkbox"><span>Let the AI help choose passages from long sources. When a source is too long to send whole, PRISM picks its best passages by keyword for free. This adds 1 short AI call to each lecture that needs it, and the sources' words are never rewritten.</span></label>
+      <label class="check"><input data-flag="visuals" type="checkbox"><span>Find pictures and videos for new lessons and questions. PRISM searches Wikipedia, Wikimedia Commons, Openverse and YouTube, then one short AI call keeps only what fits and says what to look for. Off, you can still ask for them in any lesson.</span></label>
       <label class="check"><input data-flag="screen" type="checkbox"><span>Screen what the search finds. One very short AI call reads each title and opening, unticks sources that aren't about your topic, such as the same word used in another field, and gives less room to ones that only touch it. Your own notes, PDFs and clippings are never screened, and you can tick anything back.</span></label>
       <label class="check"><input id="relatedSearch" type="checkbox"><span>Search related names too. A topic can be filed under another title, so one very short AI call suggests those titles, and they're searched as well. Related sources are labelled, and you can untick them.</span></label>
       <label class="check"><input id="reader" type="checkbox"><span>Read full pages with outside services. Encyclopedia pages and YouTube links go through r.jina.ai, with api.codetabs.com as a fallback, so those services see which pages you open. Wikipedia, Crossref, OpenAlex and Europe PMC work without this.</span></label>
@@ -2030,6 +2044,81 @@ function mergeUses(a, b) {
   a.forEach(x => { const mine = map.get(x.id); if (!mine || useRank(x) > useRank(mine) || (useRank(x) === useRank(mine) && (+x.edited || 0) > (+mine.edited || 0))) map.set(x.id, x); });
   return [...map.values()].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
 }
+/* ---------- See it: choosing pictures and videos for one idea ----------
+   A "look" names one specific thing worth seeing and what it would make clear. Results are matched to that, not to the subject in general. */
+const LOOK_MAX = { image:3, video:2 };
+const SEE_KIND = new Set("diagram diagrams picture image photo photograph photographs illustration drawing schematic infographic figure video videos clip explained explainer lecture animation animated introduction intro tutorial lesson overview visualisation visualization".split(" "));
+const SEE_SMALL = new Set("a an the of in on to is it its as at by or be do we vs not can has had was and for with from".split(" "));
+/* Words joined together in file names are split, so "TruthTable2.svg" matches "truth table". */
+const seeText = t => norm(String(t ?? "").replace(/([a-z])([A-Z0-9])/g, "$1 $2"));
+const seeWords = t => seeText(t).split(" ").filter(w => w && !SEE_SMALL.has(w) && !STOP.has(w));
+/* The words that decide relevance. Short ones such as "war", "DNA" and "set" count. "Diagram" and "video" don't, unless nothing else is left. */
+function seeTerms(t) {
+  const all = seeWords(t), main = all.filter(w => !SEE_KIND.has(w));
+  return [...new Set((main.length ? main : all).map(stem2))];
+}
+const plainFind = t => String(t || "").split(/\s+/).filter(w => !SEE_KIND.has(norm(w))).join(" ").trim();
+function readLooks(raw) {
+  const n = { image:0, video:0 }, seen = new Set();
+  return (Array.isArray(raw) ? raw : []).map(x => ({ kind:x?.kind === "video" ? "video" : "image", find:typeof x?.find === "string" ? x.find.replace(/\s+/g, " ").trim().slice(0, 90) : "", shows:typeof x?.shows === "string" ? x.shows.trim().slice(0, 240) : "" }))
+    .filter(x => { const k = x.kind + "|" + norm(x.find); if (!seeTerms(x.find).length || seen.has(k) || n[x.kind] >= LOOK_MAX[x.kind]) return false; seen.add(k); n[x.kind]++; return true; });
+}
+const BAD_IMAGE = /\b(icon|logo|flag|coat of arms|emblem|stamp|coin|banner|button|seal|wikipedia|commons-logo|padlock|ambox|symbol|signature|barnstar|nuvola|gnome|oojs|question book|edit-clear|disambig|portal|stub)\b/i;
+/* How much of what was asked for a result's own title and caption mention, from 0 to 1. */
+function seeFit(it, find) {
+  const want = seeTerms(find), head = new Set(seeWords(it.title).map(stem2)), body = new Set(seeWords([it.caption, it.about, it.tags, it.by].filter(Boolean).join(" ")).map(stem2));
+  return want.length ? want.reduce((n, w) => n + (head.has(w) ? 1 : body.has(w) ? .85 : 0), 0) / want.length : 0;
+}
+/* A score for sorting. Zero or less means it isn't about the thing at all. */
+function seeScore(it, find, topic = "") {
+  const fit = it.fit = seeFit(it, find), near = topic && norm(topic) !== norm(find) ? seeFit(it, topic) : fit;
+  if (!(fit >= .6 || fit >= .3 && near >= .5)) return 0;
+  const name = String(it.title || ""); let n = fit * 10 + near * 3 + (it.article ? 2 : 0) - Math.min(3, (it.rank || 0) * .15);
+  if (/diagram|schematic|chart|graph|map|anatomy|pathway|mechanism|model|table|plot|cross section/i.test(name + " " + (it.caption || ""))) n += 2;
+  if (/\.svg|image\/svg/.test(it.full || it.url || "")) n += 1;
+  if (BAD_IMAGE.test(name) && !BAD_IMAGE.test(find)) n -= 14;
+  if (it.w && it.h) { const big = Math.max(it.w, it.h); if (big < 200) return 0; if (big < 300) n -= 9; if (it.w / it.h > 4 || it.h / it.w > 4) n -= 6; }
+  return n;
+}
+/* Only results that were really found can be chosen, each once, with something said about why. */
+function readPicks(raw, pics, vids, sections = 1) {
+  const take = (list, from, max, text) => { const used = new Set(); return (Array.isArray(list) ? list : []).map(x => ({ x, it:from.find(y => y.id === x?.id) }))
+    .filter(({ x, it }) => it && typeof x[text] === "string" && x[text].trim() && !used.has(it.id) && used.add(it.id)).slice(0, max).map(({ x, it }) => ({ it, note:x[text].trim().slice(0, 320), section:Math.max(1, Math.min(sections, Math.round(+x.section) || 1)) })); };
+  return { pics:take(raw?.pictures, pics, LOOK_MAX.image, "look"), vids:take(raw?.videos, vids, LOOK_MAX.video, "why") };
+}
+/* Of two copies of what was found, the one changed last, so a picture you removed stays removed. */
+const newerSee = (x, y) => !x ? y : !y ? x : (+x.edited || +x.at || 0) > (+y.edited || +y.at || 0) ? x : y;
+/* Wikimedia only serves thumbnails at set widths, and refuses a direct link to any other. */
+const WIKI_WIDTHS = [20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840];
+function wikiThumb(url) {
+  const m = /^(https:\/\/upload\.wikimedia\.org\/.+\/thumb\/.+\/(?:[a-z][\w-]*-)?)(\d+)(px-[^/]+)$/.exec(url || ""); if (!m || WIKI_WIDTHS.includes(+m[2])) return url;
+  return m[1] + (WIKI_WIDTHS.find(w => w >= +m[2]) || 3840) + m[3];
+}
+/* The JSON object that starts at the first brace from "from", or null. Braces inside strings are skipped. */
+function jsonAt(text, from) {
+  const start = text.indexOf("{", from); if (start < 0) return null;
+  for (let i = start, deep = 0, str = false; i < text.length; i++) {
+    const c = text[i];
+    if (str) { if (c === "\\") i++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true; else if (c === "{") deep++; else if (c === "}" && !--deep) { try { return JSON.parse(text.slice(start, i + 1)); } catch { return null; } }
+  }
+  return null;
+}
+/* Reads the videos out of a YouTube results page: from its data if that can be read, by pattern if not. */
+function parseYouTube(text) {
+  const out = new Map(), say = x => x?.simpleText || x?.content || (x?.runs || []).map(r => r.text).join("") || "";
+  const add = v => { if (/^[\w-]{11}$/.test(v.id || "") && v.title && !out.has(v.id)) out.set(v.id, { by:"", len:"", about:"", views:0, ...v }); };
+  const at = text.indexOf("ytInitialData"), data = at >= 0 ? jsonAt(text, at) : null, todo = data ? [data] : [];
+  while (todo.length) {
+    const x = todo.pop(), v = x.videoRenderer, l = x.lockupViewModel;
+    if (v) add({ id:v.videoId, title:say(v.title), by:say(v.ownerText || v.longBylineText), len:say(v.lengthText), views:+say(v.viewCountText).replace(/\D/g, "") || 0, about:(v.detailedMetadataSnippets || []).map(s => say(s.snippetText)).join(" ").slice(0, 400) });
+    else if (l && /VIDEO$/.test(l.contentType || "")) { const m = l.metadata?.lockupMetadataViewModel; add({ id:l.contentId, title:say(m?.title), by:say(m?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text), len:(JSON.stringify(l.contentImage || {}).match(/"text":"(\d+(?::\d\d)+)"/) || [])[1] || "" }); }
+    else for (const k of Object.keys(x).reverse()) if (x[k] && typeof x[k] === "object") todo.push(x[k]);
+  }
+  if (!out.size) for (const m of text.matchAll(/"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1800}?"title":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"\}\][\s\S]{0,1500}?"ownerText":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"[\s\S]{0,2500}?"lengthText":\{[\s\S]{0,300}?"simpleText":"([\d:]+)"/g)) add({ id:m[1], title:m[2].replace(/\\(.)/g, "$1"), by:m[3].replace(/\\(.)/g, "$1"), len:m[4] });
+  if (!out.size) for (const m of text.matchAll(/\[([^\]\n]{8,160})\]\(https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})[^)]*\)/g)) if (!/^!|^image/i.test(m[1])) add({ id:m[2], title:m[1].trim() });
+  return [...out.values()];
+}
 /* ---------- Guided courses that merge lesson by lesson ----------
    A course is studied on more than one device, so its parts are merged separately: the lesson with more work done wins, then the
    one edited last, and skill results from both sides are joined. Nothing finished on either device is lost.
@@ -2070,6 +2159,7 @@ function mergeLesson(a, b, aNewer) {
     if (Object.keys(recall).length) putIf(out, "recall", recall);
     if (Object.keys(focus).length) putIf(out, "focus", focus);
     if (!base.body.tasks?.length && other.body.tasks?.length && !base.phase) { out.body = { ...base.body, tasks:other.body.tasks }; putIf(out, "mixed", other.mixed); }
+    const see = newerSee(other.body.see, base.body.see); if (see !== base.body.see) out.body = { ...out.body, see };
     if (!base.dialogue?.length && other.dialogue?.length) out.dialogue = other.dialogue;
     if (b.draft && !out.passed && (out.phase || 0) === (b.phase || 0)) putIf(out, "draft", b.draft); // What you're typing here stays.
   }
@@ -2149,7 +2239,7 @@ function readTeaching(raw, refs = []) {
     const s = refs.find(r => r.id === e?.source), quote = clean(e?.quote, 350);
     if (s && quote.length >= 16 && quoteFound(quote, s.text) && !support.some(x => x.quote === quote)) support.push({ label:s.label, url:s.url, quote });
   });
-  return { reaction:clean(raw.reaction, 700), answer, key, support:support.slice(0, 4), case:readCase(raw.case) };
+  return { reaction:clean(raw.reaction, 700), answer, key, support:support.slice(0, 4), look:readLooks(raw.look), case:readCase(raw.case) };
 }
 const NEXT_KINDS = ["fix", "deeper", "challenge", "across"];
 function readReply(raw, step) {
@@ -2167,7 +2257,8 @@ const deepest = q => Math.max(1, ...(q.steps || []).filter(s => s.stage === "don
 /* Steps are joined one by one: the copy that got further wins, then the one edited last. b is this device's copy, kept on a tie. */
 function mergeQuestion(a, b) {
   const newer = (+a.edited || 0) > (+b.edited || 0) ? a : b, out = { ...newer }, map = new Map((b.steps || []).map(s => [s.id, s]));
-  (a.steps || []).forEach(s => { const mine = map.get(s.id); if (!mine || stepStage(s) > stepStage(mine) || (stepStage(s) === stepStage(mine) && (+s.edited || 0) > (+mine.edited || 0))) map.set(s.id, s); });
+  (a.steps || []).forEach(s => { const mine = map.get(s.id); if (!mine || stepStage(s) > stepStage(mine) || (stepStage(s) === stepStage(mine) && (+s.edited || 0) > (+mine.edited || 0))) map.set(s.id, s);
+    const win = map.get(s.id), see = mine && s.answer === mine.answer ? newerSee(s.see, mine.see) : win.see; if (see !== win.see) map.set(s.id, { ...win, see }); });
   out.steps = [...map.values()].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
   out.at = Math.min(+a.at || Infinity, +b.at || Infinity); out.edited = Math.max(+a.edited || 0, +b.edited || 0); out.rev = Math.max(a.rev || 0, b.rev || 0);
   return out;
@@ -2916,8 +3007,9 @@ Write like a brilliant friend who knows the subject: direct, concrete and exact.
 - "key": the one idea worth remembering in a year, in one plain sentence.
 - "case": a new situation, not mentioned in the answer, that can only be settled by using the key idea. Work it out before you write the options. Give three options that sound equally reasonable and are about equally long. Exactly one is defensible. Each wrong one follows from a real misunderstanding, named in its "trap". If the main question is open, ask something that still has a defensible answer, such as what a particular view would have to say here. Everything needed to decide must be in the case. "answer" is the number of the right option, counting from 1. "why" explains it in two or three sentences without mentioning option numbers.
 - "evidence": up to 3 passages from the reference material that support the answer, each copied exactly, 8 to 40 words. The references were found automatically and may be irrelevant, so use none if none fits.
+- "look": ${LOOK_BRIEF}. Here, at most 2 pictures and 1 video.
 - "discipline": the closest of ${Object.keys(DISCIPLINES).join(", ")}.
-Return JSON in this order: {"reaction":"","answer":"","key":"","case":{"question":"","options":[{"text":"","trap":"empty for the right one"}],"answer":1,"why":""},"evidence":[{"source":"S1","quote":""}],"discipline":""}
+Return JSON in this order: {"reaction":"","answer":"","key":"","case":{"question":"","options":[{"text":"","trap":"empty for the right one"}],"answer":1,"why":""},"evidence":[{"source":"S1","quote":""}],${LOOK_SHAPE},"discipline":""}
 
 Reference material:
 ${refs.map(s => `[${s.id} · ${s.label}]\n${s.text}`).join("\n\n") || "(none found, so use well-established knowledge and leave evidence empty)"}`;
@@ -2988,6 +3080,26 @@ Return JSON {"sound":true,"fits":true,"feedback":"","redo":"","shows":"","doubt"
 The lesson they read:
 ${taughtText(u.body).slice(0, 7000)}`;
 }
+/* ---------- Prompts for pictures and videos ---------- */
+const LOOK_BRIEF = `up to 3 pictures and 2 videos worth searching free libraries for, because seeing the thing makes the idea clearer than words do: a structure, a process, a map, a real object or document, a worked diagram, a demonstration. "find" is 2 to 5 words that would really appear in the title or caption of the right result. Name the specific thing in the field's own terms, so the same word in another field isn't found: "truth table implication", not "logic". For a video you may add a channel's name if you're confident it covers this. "shows" says what seeing it would make clear. Leave out portraits, book covers and anything decorative. Use an empty list if nothing is worth seeing`;
+const LOOK_SHAPE = `"look":[{"kind":"image or video","find":"","shows":""}]`;
+const seeLesson = x => JSON.stringify({ subject:x.subject, about:x.title, idea:x.idea, sections:x.sections.map((s, i) => ({ number:i + 1, heading:s.title, text:s.text.slice(0, 1600) })) });
+const lookPrompt = (x, tried) => `Suggest what to look up so that someone can see this idea as well as read about it. ${SOURCE_RULE}
+"look" is ${LOOK_BRIEF}.${tried?.length ? `\nThese searches found nothing good enough, so think of different things to see, and use plainer or more common names: ${JSON.stringify(tried)}` : ""}
+Return JSON {${LOOK_SHAPE}}
+What they are reading: ${seeLesson(x)}`;
+function pickPrompt(x, looks, pics, vids) {
+  return `Choose pictures and videos to go beside what someone is reading. ${SOURCE_RULE}
+You're given search results as titles, captions and descriptions. You can't see or play them, so judge only from those words, and never claim a detail they don't state.
+- Be strict. Choose a result only if it clearly shows the very thing the text is about, at a level this reader can follow. Reject the same word used in another field, a different case that would confuse, and anything merely related, decorative or in another language. Choosing nothing is better than choosing something loose.
+- "pictures": at most ${x.short ? 1 : 3}, no two showing the same thing. "section" is the number of the section it belongs beside. "look" is one or two sentences to the reader: what to look at in it, and how that connects to the point being made there.
+- "videos": at most ${x.short ? 1 : 2}. Prefer a clear explanation from someone who knows the subject over a popular one, and ${x.short ? "one under 12 minutes" : "a focused one over a full-length course"}. "why" is one sentence: what it adds that the text doesn't.
+Return JSON {"pictures":[{"id":"P1","section":1,"look":""}],"videos":[{"id":"V1","why":""}]}
+What they are reading: ${seeLesson(x)}
+What was searched for: ${JSON.stringify(looks)}
+Pictures found: ${JSON.stringify(pics.map(p => ({ id:p.id, title:p.title, caption:(p.caption || p.about || "").slice(0, 260) || undefined, from:p.article ? `the Wikipedia article "${p.article}"` : p.from })))}
+Videos found: ${JSON.stringify(vids.map(v => ({ id:v.id, title:v.title, channel:v.by || undefined, minutes:v.secs ? Math.max(1, Math.round(v.secs / 60)) : undefined, views:v.views || undefined, description:(v.about || "").slice(0, 220) || undefined })))}`;
+}
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
 /* ---------- Storage (2.0) ----------
@@ -3044,7 +3156,7 @@ const storeReady = (async () => {
     navigator.storage?.persist?.().catch(() => {}); // Asks the browser not to clear it under storage pressure.
   } catch (e) { storeOk = false; noteError("storage", `IndexedDB unavailable, using localStorage: ${e?.message || e}`); }
 })();
-const APP_VERSION = "4.4.0";
+const APP_VERSION = "4.5.0";
 /* A short record of things that went wrong quietly, for the diagnostics file. Never includes keys. */
 function noteError(where, e) {
   try { const list = JSON.parse(localStorage.getItem("prism_errors") || "[]"); list.unshift({ at:Date.now(), where, msg:String(e?.message || e).slice(0, 500) }); localStorage.setItem("prism_errors", JSON.stringify(list.slice(0, 50))); } catch {}
@@ -3177,7 +3289,7 @@ function loadAI() {
   if (!a.budgetMoved) { a.budgetMoved = true; if (+a.budget === 12000) a.budget = 24000; } // 2.0: 12,000 characters left about one paragraph and a half per source. Once, so a later choice of 12,000 sticks.
   a.verify ??= true;
   if (!a.logMoved) { a.logMoved = true; a.logAI = true; } /* 2.2: replies are recorded by default, so a problem can be traced. Off in Diagnostics. */
-  a.gate ??= true; a.warmup ??= true; a.variants ??= true; a.aiPassages ??= false; a.relatedSearch ??= true; a.screen ??= true; a.splitCards ??= true; a.depth ??= 3; a.level ??= "auto"; a.dailyCap ??= 75; if (!a.capMoved && a.dailyCap === 30) a.dailyCap = 75; a.capMoved = true; // 1.9 raised the default from 30, since tokens, not calls, are the real cost.
+  a.gate ??= true; a.warmup ??= true; a.variants ??= true; a.aiPassages ??= false; a.relatedSearch ??= true; a.screen ??= true; a.visuals ??= true; a.splitCards ??= true; a.depth ??= 3; a.level ??= "auto"; a.dailyCap ??= 75; if (!a.capMoved && a.dailyCap === 30) a.dailyCap = 75; a.capMoved = true; // 1.9 raised the default from 30, since tokens, not calls, are the real cost.
   if (!a.thinkMoved) { a.thinkMoved = true; if (a.think?.workout === "off") a.think.workout = "low"; } // Workouts and drill questions now always think a little. a.price ??= 0;
   if (NATIVE?.secureGet) { try { Object.entries(JSON.parse(NATIVE.secureGet() || "{}")).forEach(([k, v]) => { (a.p[k] ||= {}).key = v; }); } catch {} }
   S.ai = a; persistAI();
@@ -3474,6 +3586,8 @@ const SHAPES = [
   ["gap fill", /sources miss important material/, { sections:"list?" }],
   ["wrong-answer check", /may be wrong\. /, { verdict:"text" }],
   ["question step", /^Teach one curious person/, { answer:"text", key:"text" }],
+  ["things to see", /^Suggest what to look up/, { look:"list?" }],
+  ["picture choice", /^Choose pictures and videos/, { pictures:"list?", videos:"list?" }],
   ["use cases", /^Find places where someone would really use/, { uses:"list", "uses.material":"text", "uses.task":"text" }],
   ["use reply", /^Reply to someone who has just used/, { feedback:"text" }],
   ["question reply", /^Reply to one curious person/, { feedback:"text" }],
@@ -3962,9 +4076,9 @@ function renderProv() {
   $("aiStatus").textContent = ""; $("aiStatus").className = "status";
 }
 const PRESETS = {
-  fast:{ note:"About 1 to 2 calls a lecture. No accuracy checks, so read with more care.", think:{ lecture:"off", workout:"low", check:"off", strong:"low" }, verify:false, splitCards:true, relatedSearch:false, screen:false, aiPassages:false, warmup:false, variants:false, depth:1, budget:12000 },
-  balanced:{ note:"About 3 to 5 calls a lecture. The recommended set-up.", think:{ lecture:"low", workout:"low", check:"low", strong:"high" }, verify:true, splitCards:true, relatedSearch:true, screen:true, aiPassages:false, warmup:true, variants:true, depth:3, budget:24000 },
-  thorough:{ note:"About 5 to 7 calls a lecture, with more thinking and twice the source text. Slowest.", think:{ lecture:"high", workout:"low", check:"high", strong:"max" }, verify:true, splitCards:true, relatedSearch:true, screen:true, aiPassages:true, warmup:true, variants:true, depth:3, budget:48000 }
+  fast:{ note:"About 1 to 2 calls a lecture. No accuracy checks, so read with more care.", think:{ lecture:"off", workout:"low", check:"off", strong:"low" }, verify:false, splitCards:true, relatedSearch:false, screen:false, visuals:false, aiPassages:false, warmup:false, variants:false, depth:1, budget:12000 },
+  balanced:{ note:"About 3 to 5 calls a lecture. The recommended set-up.", think:{ lecture:"low", workout:"low", check:"low", strong:"high" }, verify:true, splitCards:true, relatedSearch:true, screen:true, visuals:true, aiPassages:false, warmup:true, variants:true, depth:3, budget:24000 },
+  thorough:{ note:"About 5 to 7 calls a lecture, with more thinking and twice the source text. Slowest.", think:{ lecture:"high", workout:"low", check:"high", strong:"max" }, verify:true, splitCards:true, relatedSearch:true, screen:true, visuals:true, aiPassages:true, warmup:true, variants:true, depth:3, budget:48000 }
 };
 const presetNow = () => Object.keys(PRESETS).find(k => Object.entries(PRESETS[k]).every(([f, v]) => f === "note" || (f === "think" ? Object.entries(v).every(([j, e]) => ({ ...THINK_DEFAULT, ...S.ai.think })[j] === e) : f === "depth" || f === "budget" ? +S.ai[f] === v : !!S.ai[f] === v)));
 function showPreset() { const p = presetNow(); document.querySelectorAll("#presetSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p)); $("presetLine").textContent = p ? PRESETS[p].note : "Custom: you've changed individual options."; }
@@ -4421,6 +4535,7 @@ function renderGallery() {
     const meta = [m.by, m.from !== "YouTube" ? m.from : "", m.license].filter(Boolean).join(", ");
     return `<div class="thumb-w ${m.sel ? "sel" : ""}">
       <button class="thumb" data-act="${m.type === "image" ? "pinboard" : "yt"}" data-i="${i}" title="${esc(m.title)}">${m.type !== "image" ? `<span class="play" aria-hidden="true"></span>` : ""}${m.secs ? `<span class="len">${fmtLen(m.secs)}</span>` : ""}${m.pins?.length ? `<span class="c">${m.pins.length} pin${m.pins.length > 1 ? "s" : ""}</span>` : ""}${media}<span class="t">${esc(m.title)}</span></button>
+      ${m.caption ? `<span class="small">${esc(m.caption.slice(0, 160))}</span>` : ""}
       ${meta ? `<span class="by">${m.link ? `<a href="${esc(safeUrl(m.link))}" target="_blank" rel="noopener">${esc(meta)}</a>` : esc(meta)}</span>` : ""}
       ${m.trusted ? `<span class="chip good">Known educational channel</span>` : ""}
       <div class="thumb-bar"><label class="small"><input type="checkbox" data-vis="${i}" ${m.sel ? "checked" : ""} aria-label="Use ${esc(m.title)}"> Use</label><button class="link" data-act="vis-del" data-i="${i}" aria-label="Remove ${esc(m.title)}">Remove</button></div>
@@ -4664,7 +4779,7 @@ function extraSources(key, topic, push, note = log, only = null) {
 const VISUAL_TERMS = {
   lifesci:["diagram", "anatomy", "pathway"], physsci:["diagram", "schematic", "graph"], maths:["diagram", "graph", "proof"], psychology:["diagram", "model", "brain"],
   wellbeing:["diagram", "model", "infographic"], socsci:["chart", "graph", "map"], geography:["map", "satellite", "diagram"], history:["map", "manuscript", "photograph"],
-  philosophy:["diagram", "manuscript", "portrait"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
+  philosophy:["diagram", "illustration"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
 };
 const VIDEO_TERMS = { lifesci:"physiology explained", physsci:"explained lecture", maths:"intuition explained", psychology:"lecture explained", wellbeing:"evidence explained", socsci:"explained lecture", geography:"explained", history:"lecture history", philosophy:"philosophy lecture", literature:"analysis lecture", artmedia:"art history", religion:"lecture" };
 const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn"];
@@ -4673,39 +4788,52 @@ const TRUSTED = {
   psychology:["Andrew Huberman", "Psych2Go"], wellbeing:["Therapy in a Nutshell"], socsci:["Marginal Revolution University", "Economics Explained"], geography:["Wendover Productions", "RealLifeLore"],
   history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
 };
-const BAD_IMAGE = /\b(icon|logo|flag|coat of arms|emblem|stamp|coin|banner|button|seal|wikipedia|commons-logo|padlock|ambox|symbol|signature|barnstar)\b/i;
 const cleanTitle = t => String(t || "").replace(/^File:/, "").replace(/\.(png|jpe?g|svg|gif|tiff?|webm|ogv)$/i, "").replace(/[_-]+/g, " ").trim();
-function imageScore(it, topic, term) {
-  const t = norm(it.title), words = topicWords(topic);
-  let n = words.filter(w => t.includes(w.slice(0, Math.max(4, w.length - 2)))).length * 4;
-  if (term && t.includes(norm(term))) n += 4;
-  if (/diagram|schematic|chart|graph|map|anatomy|pathway|mechanism|model/.test(t)) n += 3;
-  if (/\.svg|image\/svg/.test(it.full || it.url)) n += 2;
-  if (BAD_IMAGE.test(it.title)) n -= 12;
-  if (it.w && it.h) { if (Math.max(it.w, it.h) < 300) n -= 8; if (it.w / it.h > 4 || it.h / it.w > 4) n -= 6; }
-  return n;
-}
+const imageScore = (it, topic, term) => { const n = seeScore(it, topic); return n > 0 && term && seeText(it.title + " " + (it.caption || "")).includes(norm(term)) ? n + 3 : n; };
 const stripTags = t => String(t || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-async function commonsImages(q, offset, topic, term) {
-  const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&iiextmetadatafilter=LicenseShortName|Artist&format=json&origin=*`;
-  const d = await (await fetchT(u, 8000)).json();
-  return Object.values(d.query?.pages || {}).filter(p => /^image\/(png|jpeg|gif|svg)/.test(p.imageinfo?.[0]?.mime || "")).map(p => {
-    const i = p.imageinfo[0], meta = i.extmetadata || {};
-    const it = { type:"image", url:i.thumburl || i.url, full:i.url, title:cleanTitle(p.title), w:i.width, h:i.height, from:"Wikimedia Commons", license:meta.LicenseShortName?.value || "", by:stripTags(meta.Artist?.value).slice(0, 60), link:i.descriptionurl || "", pins:[] };
-    it.score = imageScore(it, topic, term); return it;
+const usableFile = p => { const i = p.imageinfo?.[0]; return /^image\/(png|jpeg|gif|svg)/.test(i?.mime || "") && !/fair use|non-free/i.test(i.extmetadata?.LicenseShortName?.value || ""); };
+function wikiFile(p) {
+  const i = p.imageinfo[0], meta = i.extmetadata || {};
+  return { type:"image", url:i.thumburl || i.url, full:i.url, title:cleanTitle(p.title), about:stripTags(meta.ImageDescription?.value).slice(0, 400), tags:String(meta.Categories?.value || "").replace(/\|/g, " ").slice(0, 300), w:i.width, h:i.height, license:meta.LicenseShortName?.value || "", by:stripTags(meta.Artist?.value).slice(0, 60), link:i.descriptionurl || "", pins:[] };
+}
+/* The figures in a Wikipedia article, with the captions its editors wrote. Those captions say what each one shows, which file names rarely do. */
+function articleFigures(html, article) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), out = [], seen = new Set(); let part = "";
+  doc.querySelectorAll("h2,h3,a[href*='File:']").forEach(el => {
+    if (/^H/.test(el.tagName)) { part = el.textContent.replace(/\[.*?\]/g, "").trim(); return; }
+    const box = el.closest("figure,.tsingle,.gallerybox,.thumbinner,.infobox-image"), img = el.querySelector("img"); if (!box || !img || +img.getAttribute("width") < 80) return;
+    if (/see also|references|external links|further reading|notes/i.test(part)) return;
+    let file = el.getAttribute("href").split("File:").pop().split(/[?#]/)[0]; try { file = decodeURIComponent(file); } catch {}
+    file = file.replace(/_/g, " "); if (seen.has(file)) return; seen.add(file);
+    const cap = box.querySelector("figcaption,.thumbcaption,.gallerytext,.infobox-caption"); cap?.querySelectorAll("style,script,sup.reference").forEach(x => x.remove());
+    out.push({ file, title:cleanTitle(file), caption:(cap?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400), about:part, article, rank:out.length });
   });
+  return out;
+}
+const articlePage = async title => (await (await fetchT(`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(title)}&prop=text&redirects=1&format=json&origin=*`, 9000)).json()).parse;
+/* Adds the address, size, author and licence of each figure. One that can't be reused freely is left out. */
+async function withFiles(figs) {
+  if (!figs.length) return [];
+  const d = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(figs.map(f => "File:" + f.file).join("|"))}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=960&iiextmetadatafilter=LicenseShortName|Artist|ImageDescription&format=json&origin=*`, 8000)).json();
+  const by = new Map(Object.values(d.query?.pages || {}).filter(usableFile).map(p => [norm(p.title.replace(/^[^:]+:/, "")), wikiFile(p)]));
+  return figs.flatMap(f => { const x = by.get(norm(f.file)); return x ? [{ ...x, caption:f.caption, article:f.article, rank:f.rank, from:"Wikipedia" }] : []; });
+}
+async function commonsImages(q, offset, topic, term) {
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=960&iiextmetadatafilter=LicenseShortName|Artist|ImageDescription|Categories&format=json&origin=*`;
+  const d = await (await fetchT(u, 8000)).json();
+  return Object.values(d.query?.pages || {}).filter(usableFile).map(p => { const it = { ...wikiFile(p), rank:Math.max(0, (p.index || 1) - 1 - offset), from:"Wikimedia Commons" }; it.score = imageScore(it, topic, term); return it; });
 }
 async function openverseImages(q, page, topic, term) {
   const d = await (await fetchT(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=12&mature=false`, 8000)).json();
   return (d.results || []).map(r => {
-    const it = { type:"image", url:r.thumbnail || r.url, full:r.url, title:cleanTitle(r.title) || q, w:r.width, h:r.height, from:"Openverse", license:[r.license?.toUpperCase(), r.license_version].filter(Boolean).join(" "), by:String(r.creator || "").slice(0, 60), link:r.foreign_landing_url || "", pins:[] };
-    it.score = imageScore(it, topic, term) - 1; return it;
+    const it = { type:"image", url:r.thumbnail || r.url, full:r.url, title:cleanTitle(r.title) || "Untitled", w:r.width, h:r.height, from:"Openverse", about:(r.tags || []).map(t => t.name).join(" ").slice(0, 300), license:[r.license?.toUpperCase(), r.license_version].filter(Boolean).join(" "), by:String(r.creator || "").slice(0, 60), link:r.foreign_landing_url || "", pins:[] };
+    it.score = imageScore(it, topic, term); if (it.score > 1) it.score -= 1; return it;
   });
 }
 async function nasaImages(q, page, topic) {
   const d = await (await fetchT(`https://images-api.nasa.gov/search?q=${encodeURIComponent(q)}&media_type=image&page=${page}&page_size=6`, 8000)).json();
   return (d.collection?.items || []).map(x => {
-    const it = { type:"image", url:x.links?.[0]?.href || "", title:cleanTitle(x.data?.[0]?.title) || q, from:"NASA", license:"Public domain", by:"NASA", link:x.href || "", pins:[] };
+    const it = { type:"image", url:x.links?.[0]?.href || "", title:cleanTitle(x.data?.[0]?.title) || "NASA image", about:String(x.data?.[0]?.description || "").slice(0, 400), from:"NASA", license:"Public domain", by:"NASA", link:x.href || "", pins:[] };
     it.score = imageScore(it, topic); return it;
   }).filter(x => x.url);
 }
@@ -4714,18 +4842,20 @@ async function commonsVideos(q, topic) {
   const d = await (await fetchT(u, 8000)).json();
   return Object.values(d.query?.pages || {}).filter(p => /^video\//.test(p.imageinfo?.[0]?.mime || "")).map(p => {
     const i = p.imageinfo[0], it = { type:"clip", url:i.url, thumb:i.thumburl || "", title:cleanTitle(p.title), from:"Wikimedia Commons", link:i.descriptionurl || "", pins:[] };
-    it.score = imageScore(it, topic) - 2; return it;
+    it.score = imageScore(it, topic); if (it.score > 2) it.score -= 2; return it;
   });
 }
 const videoItem = (id, title, by, from, extra = {}) => ({ type:"youtube", url:`https://www.youtube.com/watch?v=${id}`, embedUrl:`https://www.youtube-nocookie.com/embed/${id}`, thumb:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, title, by, from, pins:[], ...extra });
 const isoSecs = t => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t || ""); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const fmtLen = n => n ? `${n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor(n / 60) % 60).padStart(2, "0") : Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}` : "";
 function videoScore(v, topic, key) {
-  const who = norm(v.by), t = norm(v.title), trust = [...TRUSTED_ALL, ...(TRUSTED[key] || [])].some(c => who.includes(norm(c)));
+  const who = norm(v.by), t = seeText(v.title), trust = [...TRUSTED_ALL, ...(TRUSTED[key] || [])].some(c => who.includes(norm(c)));
   v.trusted = trust;
-  let n = topicWords(topic).filter(w => t.includes(w.slice(0, Math.max(4, w.length - 2)))).length * 4 + (trust ? 8 : 0);
+  // A channel you can trust still has to be talking about this, so relevance comes first.
+  v.fit = Math.max(seeFit({ title:v.title }, topic), .8 * seeFit(v, topic)); if (v.fit < .5) return 0;
+  let n = v.fit * 10 + (trust ? 4 : 0);
   if (/lecture|explained|introduction|tutorial|course|animation/.test(t)) n += 2;
-  if (/\b(reaction|prank|shorts|meme|asmr|compilation|top 10)\b/.test(t)) n -= 10;
+  const junk = t.match(/\b(reaction|prank|shorts|meme|asmr|compilation|top 10|music video|official trailer|podcast ep)\b/); if (junk && !seeText(topic).includes(junk[1])) return 0; // "Reaction" is junk, unless the topic is a chemical one.
   if (v.secs && v.secs < 120) n -= 8;
   if (v.secs > 240 && v.secs < 3000) n += 2;
   if (v.views) n += Math.min(4, Math.log10(v.views + 1) / 2);
@@ -4741,19 +4871,13 @@ async function youtubeApi(q, key, topic, disc) {
   const info = Object.fromEntries((more.items || []).map(x => [x.id, x]));
   return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, stripTags(x.snippet.title).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"'), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
 }
-function parseYouTube(text) {
-  const out = new Map();
-  for (const m of text.matchAll(/"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1800}?"title":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"\}\][\s\S]{0,1500}?"ownerText":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"[\s\S]{0,2500}?"lengthText":\{[\s\S]{0,300}?"simpleText":"([\d:]+)"/g)) out.set(m[1], { id:m[1], title:m[2].replace(/\\(.)/g, "$1"), by:m[3].replace(/\\(.)/g, "$1"), len:m[4] });
-  if (!out.size) for (const m of text.matchAll(/\[([^\]\n]{8,160})\]\(https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})[^)]*\)/g)) { if (!out.has(m[2]) && !/^!|^image/i.test(m[1])) out.set(m[2], { id:m[2], title:m[1].trim(), by:"", len:"" }); }
-  return [...out.values()];
-}
 async function youtubePage(q, topic, disc) {
   const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   if (!NATIVE && !S.ai.reader) return [];
   const r = await fetchT(NATIVE ? page : "https://r.jina.ai/" + page, 11000);
   if (!r.ok) throw new Error("no results page");
   return parseYouTube(await r.text()).slice(0, 15).map(x => {
-    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs });
+    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
     v.score = videoScore(v, topic, disc); return v;
   });
 }
@@ -4791,10 +4915,14 @@ async function fetchVisuals(topic, wikiTitle) {
   S.visuals = S.visuals.filter(v => v.mine || v.sel || v.pins?.length);
   const add = (url, title, full) => { if (url && !S.visuals.some(v => v.url === url)) S.visuals.push({ type:"image", url, full, title, from:"Wikipedia", score:6, pins:[] }); };
   try {
-    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=images&titles=${encodeURIComponent(wikiTitle)}&gimlimit=30&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=900&format=json&origin=*`;
+    const page = await articlePage(wikiTitle), figs = page ? await withFiles(articleFigures(page.text["*"], page.title).slice(0, 12)) : [];
+    figs.filter(f => !BAD_IMAGE.test(f.title) && !(f.w < 200)).slice(0, 6).forEach(f => { if (!S.visuals.some(v => v.url === f.url)) S.visuals.push({ ...f, score:6 }); });
+    if (!figs.length) {
+    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=images&titles=${encodeURIComponent(wikiTitle)}&gimlimit=30&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=960&format=json&origin=*`;
     const d = await (await fetchT(u, 7000)).json();
     Object.values(d.query?.pages || {}).filter(p => /image\/(png|jpeg|gif|svg)/.test(p.imageinfo?.[0]?.mime || "") && !BAD_IMAGE.test(p.title) && !/\b(edit|question|wiki)\b/i.test(p.title) && !(p.imageinfo[0].width && p.imageinfo[0].width < 200)).slice(0, 6)
       .forEach(p => add(p.imageinfo[0].thumburl || p.imageinfo[0].url, cleanTitle(p.title), p.imageinfo[0].url));
+    }
   } catch {}
   $("visQ").value = topic; renderGallery();
   S.visSearch = null;
@@ -4931,8 +5059,8 @@ function playVideo(v) {
   const b = $("video"); b.hidden = false; S.playing = v;
   if (v.type === "clip") { b.innerHTML = `<div class="spread small"><span>${esc(v.title)}</span><button class="link" data-act="close-video">Close video</button></div><video controls src="${esc(safeUrl(v.url))}"></video>`; return; }
   const paste = `<details><summary>Add a transcript yourself</summary><p class="small muted">On YouTube, open the description, tap Show transcript, then copy it here.</p><textarea id="trIn" rows="4" aria-label="Transcript"></textarea><button class="btn" data-act="tr-add">Add to sources</button></details>`;
-  if (NATIVE) { b.innerHTML = `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Watch on YouTube</a>${paste}`; return; }
-  b.innerHTML = `<div class="spread small"><a href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube</a><button class="link" data-act="close-video">Close video</button></div><iframe src="${esc(v.embedUrl)}" title="${esc(v.title)}" allowfullscreen></iframe>${paste}`;
+  if (!canEmbed()) { b.innerHTML = `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Watch on YouTube</a>${paste}`; return; }
+  b.innerHTML = `<div class="spread small"><a href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube</a><button class="link" data-act="close-video">Close video</button></div><iframe src="${esc(v.embedUrl)}" title="${esc(v.title)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>${paste}`;
 }
 async function addMedia(url) {
   if (!safeUrl(url)) return toast("That link doesn't look right. Use a full https:// address.", true);
@@ -4956,6 +5084,149 @@ async function videoContext(v) {
     addCard(await r.text()); log("Added the video's page text as a source");
   } catch { if (v.about) addCard(v.about); log("Couldn't read the video page. Paste the transcript into your notes.", false); }
 }
+/* ---------- See it: pictures and videos beside what you're reading ----------
+   A lesson or answer comes with a list of things worth seeing. The free libraries are searched for each one, the best matches are
+   kept by their titles and captions, and one short AI call chooses from those, or chooses none. */
+const seeJobs = new Map(), seeFailed = new Map(), articleCache = new Map();
+const seeOn = () => S.ai.visuals !== false && isReady(provCfg(S.ai.active));
+/* YouTube refuses to play inside a page opened from a file, and the Android app sends you to YouTube, so both get a link. */
+const canEmbed = () => !NATIVE && /^https?:$/.test(location.protocol);
+
+/* ---------- Finding ---------- */
+async function figuresFor(find) {
+  const j = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=4&srsearch=${encodeURIComponent(plainFind(find) || find)}&format=json&origin=*`, 7000)).json();
+  const titles = (j.query?.search || []).map(x => x.title).filter(t => !/disambiguation|^List of/i.test(t)).slice(0, 2);
+  const all = await Promise.allSettled(titles.map(t => { if (!articleCache.has(t)) articleCache.set(t, articlePage(t).then(p => p ? articleFigures(p.text["*"], p.title) : []).catch(e => { articleCache.delete(t); throw e; })); return articleCache.get(t); }));
+  if (titles.length && all.every(r => r.status === "rejected")) throw all[0].reason;
+  return all.flatMap(r => r.value || []);
+}
+const bestFirst = (list, find, topic) => { list.forEach(x => { x.score = seeScore(x, find, topic); }); return list.filter(x => x.score > 0).sort((a, b) => b.score - a.score); };
+async function picturesFor(look, topic) {
+  const short = plainFind(look.find), missed = [], safe = (name, p) => p.catch(() => { missed.push(name); return []; });
+  const [figs, commons] = await Promise.all([
+    safe("Wikipedia", figuresFor(look.find).then(f => withFiles(bestFirst(f.map(x => ({ ...x })), look.find, topic).slice(0, 8)))),
+    safe("Wikimedia Commons", commonsImages(look.find, 0, look.find).then(async a => a.length >= 5 || !short || norm(short) === norm(look.find) ? a : [...a, ...await commonsImages(short, 0, look.find)]))
+  ]);
+  let found = bestFirst([...figs, ...commons], look.find, topic);
+  if (found.length < 4) found = bestFirst([...found, ...await safe("Openverse", openverseImages(short || look.find, 1, look.find))], look.find, topic);
+  return { found:found.slice(0, 6), missed };
+}
+async function videosFor(look, topic, disc) {
+  const key = S.ai.p.youtube?.key, missed = []; let found = [];
+  try { found = key ? await youtubeApi(look.find, key, look.find, disc) : await youtubePage(look.find, look.find, disc); } catch { missed.push("YouTube"); }
+  found = found.filter(v => v.score > 0 && !(v.secs && (v.secs < 60 || v.secs > 7200))).sort((a, b) => b.score - a.score).slice(0, 7);
+  if (!found.length) try { found = bestFirst(await commonsVideos(look.find, look.find), look.find, topic).slice(0, 3); } catch { missed.push("Wikimedia Commons"); }
+  return { found, missed };
+}
+async function gatherSeen(x, looks, skip) {
+  const gone = new Set(skip), all = await Promise.all(looks.map(l => l.kind === "video" ? videosFor(l, x.subject, x.discipline) : picturesFor(l, x.subject)));
+  const spread = kind => { // Takes turns between searches, so one good search can't crowd out the others.
+    const lists = all.filter((_, i) => looks[i].kind === kind).map(r => [...r.found]), out = [], seen = new Set(), names = new Set();
+    while (lists.some(l => l.length)) lists.forEach(l => { const it = l.shift(); if (!it) return; const u = it.full || it.url, n = norm(it.title); if (gone.has(u) || seen.has(u) || names.has(n)) return; seen.add(u); names.add(n); out.push(it); });
+    return out.slice(0, 14);
+  };
+  return { pics:spread("image").map((p, i) => ({ ...p, id:`P${i + 1}` })), vids:spread("video").map((v, i) => ({ ...v, id:`V${i + 1}` })), missed:[...new Set(all.flatMap(r => r.missed))] };
+}
+
+/* ---------- Choosing ---------- */
+const keepPic = (p, note, section) => ({ url:p.url, full:p.full || p.url, title:p.title, caption:p.caption || "", w:p.w || 0, h:p.h || 0, by:p.by || "", from:p.from, license:p.license || "", link:p.link || "", section, note });
+const keepVid = (v, note) => ({ type:v.type, url:v.url, embedUrl:v.embedUrl || "", thumb:v.thumb || "", title:v.title, by:v.by || "", from:v.from, link:v.link || "", secs:v.secs || 0, note });
+/* x describes what's being read. Returns what to show beside it, which may be nothing. */
+async function findSeen(x, { looks = [], tried = [], skip = [], signal, fresh = false } = {}) {
+  const opt = { job:"judge", signal, fresh };
+  if (!looks.length) looks = readLooks((await ai(lookPrompt(x, tried), opt))?.look);
+  if (x.short) looks = [...looks.filter(l => l.kind === "image").slice(0, 2), ...looks.filter(l => l.kind === "video").slice(0, 1)];
+  const done = { at:Date.now(), looks, skip, pics:[], vids:[] }; if (!looks.length) return done;
+  const { pics, vids, missed } = await gatherSeen(x, looks, skip); if (signal?.aborted) throw aborted();
+  if (!pics.length && !vids.length) { if (missed.length) throw new AIError(`${missed.join(" and ")} didn't respond.`); return done; }
+  let got = null;
+  try { got = readPicks(await ai(pickPrompt(x, looks, pics, vids), opt), pics, vids, x.sections.length); }
+  catch (e) {
+    if (e.name === "AbortError") throw e;
+    // Without the check, only matches that mention every word searched for are shown, and they're marked as unchecked.
+    done.unchecked = true; got = { pics:pics.filter(p => p.fit >= .85).slice(0, 1).map(it => ({ it, note:"", section:1 })), vids:vids.filter(v => v.trusted && v.fit >= .85).slice(0, 1).map(it => ({ it, note:"" })) };
+    if (!got.pics.length && !got.vids.length) throw e;
+  }
+  done.pics = got.pics.map(({ it, note, section }) => keepPic(it, note, section)).slice(0, x.short ? 1 : 3); done.vids = got.vids.map(({ it, note }) => keepVid(it, note)).slice(0, x.short ? 1 : 2);
+  return done;
+}
+
+/* ---------- Lessons and questions, treated alike ---------- */
+function seeTarget(id) {
+  const [kind, a, b] = id.split("|");
+  if (kind === "ask") {
+    const q = questions().find(x => x.id === a), s = q?.steps.find(x => x.id === b); if (!s?.answer) return null;
+    return { id, see:s.see, look:s.look, x:{ short:true, subject:q.title, discipline:q.discipline, title:s.question, idea:s.key, sections:[{ title:s.question, text:s.answer }] }, save:fn => changeStep(a, b, y => { y.see = fn(y.see); }) };
+  }
+  const { c, u } = findUnit(a, b); if (!u?.body?.sections?.length) return null;
+  const gen = u.body.generation;
+  return { id, see:u.body.see, look:u.body.look, x:{ subject:c.title, discipline:c.discipline, title:u.name, idea:u.goal, sections:u.body.sections },
+    save:fn => changeLesson(a, b, y => { if (y.body?.generation === gen) y.body.see = fn(y.body.see); }) }; // A rewritten lecture looks for its own.
+}
+const lessonSee = (c, u) => `lesson|${c.id}|${lessonKey(u)}`, askSee = (q, s) => `ask|${q.id}|${s.id}`;
+async function seeRun(id, again = false) {
+  if (seeJobs.has(id)) return; const t = seeTarget(id); if (!t) return;
+  const ctrl = new AbortController(); seeJobs.set(id, ctrl); seeFailed.delete(id); seeDraw(id);
+  const old = t.see, tried = again ? [...(old?.tried || []), ...(old?.looks || t.look || []).map(l => l.find)].slice(-15) : [], skip = again ? [...(old?.skip || []), ...(old?.pics || []).map(p => p.full), ...(old?.vids || []).map(v => v.url)].slice(-60) : [];
+  try {
+    const see = await findSeen(t.x, { looks:again ? [] : t.look || [], tried, skip, signal:ctrl.signal, fresh:again });
+    if (ctrl.signal.aborted) return;
+    // A new search that finds nothing leaves what you had.
+    t.save(was => again && !see.pics.length && !see.vids.length && (was?.pics.length || was?.vids.length) ? { ...was, tried:[...tried, ...see.looks.map(l => l.find)].slice(-15), same:true } : { ...see, tried });
+  } catch (e) { if (e.name !== "AbortError") seeFailed.set(id, e.quiet ? "" : e.message || "The search didn't finish."); }
+  finally { seeJobs.delete(id); seeDraw(id); }
+}
+/* Starts by itself once for something newly written. Older lessons wait to be asked. */
+function seeStart(id) {
+  const t = seeTarget(id); if (!t || t.see || !t.look || seeJobs.has(id) || seeFailed.has(id) || !seeOn() || navigator.onLine === false) return;
+  if (!t.look.length) return; seeRun(id);
+}
+
+/* ---------- Showing ---------- */
+const seeCredit = p => [p.by, p.from, p.license].filter(Boolean).join(" · ");
+function seePicHtml(p) {
+  const page = safeUrl(p.link) || safeUrl(p.full);
+  return `<figure class="see-pic"><a href="${esc(safeUrl(p.full))}" target="_blank" rel="noopener" aria-label="Open the full picture: ${esc(p.title)}"><img src="${esc(safeUrl(wikiThumb(p.url)))}" alt="${esc(p.caption || p.title)}" loading="lazy"${p.w && p.h ? ` width="${+p.w}" height="${+p.h}"` : ""}></a>
+    <figcaption>${p.note ? `<p>${typeset(p.note)}</p>` : `<p>${esc(p.caption || p.title)}</p>`}<p class="small muted"><a href="${esc(page)}" target="_blank" rel="noopener">${esc(seeCredit(p) || "Source")}</a> · <button class="link" data-act="see-drop" data-url="${esc(p.full)}">Not useful</button></p></figcaption></figure>`;
+}
+function seeVidHtml(v) {
+  const face = `<span class="see-thumb">${v.thumb ? `<img src="${esc(safeUrl(v.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span>${v.secs ? `<span class="len">${fmtLen(v.secs)}</span>` : ""}</span><span class="grow"><strong>${esc(v.title)}</strong><span class="small muted">${esc([v.by, v.from !== "YouTube" ? v.from : canEmbed() ? "" : "opens YouTube"].filter(Boolean).join(" · "))}</span></span>`;
+  const inline = v.type === "clip" || canEmbed();
+  return `<div class="see-vid">${inline ? `<button class="see-play" data-act="see-play" data-url="${esc(v.url)}">${face}</button>` : `<a class="see-play" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${face}</a>`}
+    ${v.note ? `<p>${typeset(v.note)}</p>` : ""}<p class="small muted"><button class="link" data-act="see-drop" data-url="${esc(v.url)}">Not useful</button></p></div>`;
+}
+const seeSlot = (id, see, n) => `<div class="see-slot" data-see="${esc(id)}" data-n="${n}">${(see?.pics || []).filter(p => p.section === n).map(seePicHtml).join("")}</div>`;
+function seePanel(id, see, short = false) {
+  const btn = (act, label) => `<button class="btn" data-act="${act}">${label}</button>`, n = (see?.pics.length || 0) + (see?.vids.length || 0), why = seeFailed.get(id);
+  const key = S.ai.p.youtube?.key ? "" : `<p class="small muted">Video search is far more reliable with a free YouTube key. <button class="link" data-act="see-key">Add one in Settings</button></p>`;
+  let body;
+  if (seeJobs.has(id)) body = `<div class="spread"><p class="muted" role="status">Looking for pictures and videos that fit…</p>${btn("see-stop", "Cancel")}</div>`;
+  else if (seeFailed.has(id)) body = `<p>${esc(why || "The search didn't finish.")}</p><div>${btn("see-find", "Try again")}</div>`;
+  else if (!see) body = `<div>${btn("see-find", "Find pictures and videos")}</div><p class="small muted">Searches free libraries, then uses ${seeTarget(id)?.look?.length ? "one short AI call" : "two short AI calls"} to keep only what fits.</p>`;
+  else body = `${see.vids.map(seeVidHtml).join("")}${n ? "" : `<p class="muted">Nothing found was good enough to put here.</p>`}${see.unchecked ? `<p class="small sample-tag">Matched by title only. The AI check didn't finish.</p>` : ""}${see.same ? `<p class="small muted">The last search found nothing better, so these stayed.</p>` : ""}
+    <div><button class="link" data-act="see-again">${n ? "Look for different ones" : "Search again another way"}</button></div>${see.vids.length ? "" : key}`;
+  return `<section class="see-panel stack${short ? "" : " item"}" data-see-panel="${esc(id)}" aria-label="Pictures and videos">${short ? "" : `<h3>${see?.vids.length ? "Watch" : "Pictures and videos"}</h3>`}${body}</section>`;
+}
+/* Fills in only the pictures and this panel, so your place and anything you're typing stay as they are. */
+function seeDraw(id) {
+  const box = document.querySelector(`[data-see-panel="${CSS.escape(id)}"]`); if (!box) return;
+  const t = seeTarget(id); if (!t) return;
+  document.querySelectorAll(`.see-slot[data-see="${CSS.escape(id)}"]`).forEach(s => { s.outerHTML = seeSlot(id, t.see, +s.dataset.n); });
+  box.outerHTML = seePanel(id, t.see, !!t.x.short);
+}
+const seeId = el => (el.closest("[data-see-panel]")?.dataset.seePanel) || el.closest("[data-see]")?.dataset.see || "";
+Object.assign(actions, {
+  "see-find":el => seeRun(seeId(el)), "see-again":el => seeRun(seeId(el), true), "see-stop":el => { const id = seeId(el); seeJobs.get(id)?.abort(); seeFailed.set(id, "Search cancelled."); },
+  "see-drop":el => { const id = seeId(el), url = el.dataset.url; seeTarget(id)?.save(s => ({ ...s, edited:Date.now(), pics:s.pics.filter(p => p.full !== url), vids:s.vids.filter(v => v.url !== url), skip:[...(s.skip || []), url].slice(-60) })); seeDraw(id); },
+  "see-play":el => { const v = seeTarget(seeId(el))?.see?.vids.find(x => x.url === el.dataset.url); if (v) el.outerHTML = v.type === "clip" ? `<video controls autoplay src="${esc(safeUrl(v.url))}"></video>` : `<iframe src="${esc(safeUrl(v.embedUrl))}" title="${esc(v.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; },
+  "see-key":() => { openSettings("sources"); const k = $("ytKey"); k?.closest("details")?.setAttribute("open", ""); setTimeout(() => { k?.scrollIntoView({ block:"center" }); k?.focus(); }, 80); }
+});
+/* A picture that won't load gets one more try at a width Wikimedia serves. If that fails too, the picture beside a lesson is hidden. */
+document.addEventListener("error", e => {
+  const img = e.target; if (img?.tagName !== "IMG") return;
+  const next = wikiThumb(img.src); if (next !== img.src && !img.dataset.retried) { img.dataset.retried = "1"; img.src = next; return; }
+  const fig = img.closest(".see-pic"); if (fig) fig.hidden = true;
+}, true);
 /* ---------- Lecture: collate, cross-check, teach ---------- */
 function sourceSig() {
   const t = `${S.discipline}|${$("topic").value.trim()}|${packet()}`; let h = 5381;
@@ -5862,7 +6133,7 @@ const packKey = () => `${S.discipline}|${norm($("topic").value)}`;
 async function storeImage(v) {
   if (!/^https?:/.test(v.url || "")) return v;
   try {
-    const blob = await (await fetchT(v.url, 9000)).blob();
+    const blob = await (await fetchT(wikiThumb(v.url), 9000)).blob();
     if (!blob.type.startsWith("image/") || blob.size > 1500000) return v;
     const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
     return { ...v, url, sourceUrl:v.url };
@@ -7355,10 +7626,10 @@ function placeFigures(l, visuals = S.visuals) {
   want.sort((a, b) => !!a.x.diagram - !!b.x.diagram).forEach(({ x, w }) => {
     if (n >= 3) return;
     let best = null, top = 0;
-    pool.forEach(v => { if (used.has(v.sourceUrl || v.url)) return; const t = stemsOf([v.title || ""]).filter(s => !topic.has(s)); const hit = t.filter(s => w.has(s)).length; const sc = hit / Math.sqrt(Math.max(1, t.length)) + (v.sel ? .3 : 0); if (hit >= 1 && sc > top) { top = sc; best = v; } });
+    pool.forEach(v => { if (used.has(v.sourceUrl || v.url)) return; const t = stemsOf([v.title || "", v.caption || ""]).filter(s => !topic.has(s)); const hit = t.filter(s => w.has(s)).length; const sc = hit / Math.sqrt(Math.max(1, t.length)) + (v.sel ? .3 : 0); if (hit >= 1 && sc > top) { top = sc; best = v; } });
     if (!best) return;
     used.add(best.sourceUrl || best.url); n++;
-    x.figure = { url:best.sourceUrl || best.url, title:String(best.title || "").slice(0, 120), from:best.from || "", license:best.license || "", by:best.by || "", link:best.link || "" };
+    x.figure = { url:best.sourceUrl || best.url, title:String(best.caption || best.title || "").slice(0, 200), from:best.from || "", license:best.license || "", by:best.by || "", link:best.link || "" };
   });
   return n;
 }
@@ -10756,7 +11027,8 @@ Teach the actual reasoning in full. In a formal or quantitative subject carry a 
 For attributed claims give a supporting extract in evidence. Only report genuine disagreements. Never invent quotations, authors or citations. Omit inapplicable extras.
 ${c.mode==="academic"?"Cross-check the principal conclusion against the best available evidence. Explain limitations and contrast a rival interpretation when supported.":""}
 State exactly what the learner should master now versus ideas introduced for later. For formal subjects display the actual symbolic form on its own line and a short justified derivation before requiring notation. Omit optional empty fields. Keep each glossary definition to one sentence.
-Return JSON {"title":"","overview":"short concrete opening in everyday words","sections":[{"heading":"","teaching":"","evidence":[{"source":"S1","quote":"short exact excerpt"}]}],"keyTerms":[{"term":"","meaning":""}],"debates":[{"issue":"","summary":""}],"gaps":[],"bigPicture":"","unlocks":[]}
+Return JSON {"title":"","overview":"short concrete opening in everyday words","sections":[{"heading":"","teaching":"","evidence":[{"source":"S1","quote":"short exact excerpt"}]}],"keyTerms":[{"term":"","meaning":""}],"debates":[{"issue":"","summary":""}],"gaps":[],"bigPicture":"","unlocks":[],${LOOK_SHAPE}}
+"look" is ${LOOK_BRIEF}.
 Reference material:
 ${sourcePacket(refs)}`;
 }
@@ -10771,7 +11043,7 @@ function readLecture(raw,refs){
  });
  if(!sections.length||!hasText(raw?.overview))throw Error("No readable lecture was returned. Please retry.");
  const pairs=(a,k,v)=>Array.isArray(a)?a.filter(z=>hasText(z?.[k])&&hasText(z?.[v])).map(z=>({[k]:z[k],[v]:z[v]})):[];
- return {edition:35,proposal:raw.diagram,title:asText(raw.title),overview:raw.overview,sections,why:sections.map(s=>s.title+"\n"+s.text).join("\n\n"),keyTerms:pairs(raw.keyTerms,"term","meaning"),debates:pairs(raw.debates,"issue","summary"),bigPicture:asText(raw.bigPicture),gaps:strings(raw.gaps),unlocks:strings(raw.unlocks),tasks:[]};
+ return {edition:35,proposal:raw.diagram,title:asText(raw.title),overview:raw.overview,sections,why:sections.map(s=>s.title+"\n"+s.text).join("\n\n"),keyTerms:pairs(raw.keyTerms,"term","meaning"),debates:pairs(raw.debates,"issue","summary"),bigPicture:asText(raw.bigPicture),gaps:strings(raw.gaps),unlocks:strings(raw.unlocks),look:readLooks(raw.look),tasks:[]};
 }
 function taughtText(b){
  return [b.overview,b.problem,b.why,b.example,b.contrast,b.bigPicture,...(b.debates||[]).map(x=>x.issue+" "+x.summary)].filter(hasText).join("\n\n");
@@ -10815,7 +11087,7 @@ async function teachCourse(c,u,button,trace=null,background=false){
  if(!background&&!trace)await reserveCalls(fast?2:3,"Lecture, consistency review and knowledge checks");
  const p={...paceFor(c,u),...checkContext(c,u),fast,academic,background,trial:!!trace,meter,late:{},interactive:!background&&!trace&&!!button.isConnected};
  button.textContent="Finding readings…";
- const videos=lessonVideos(c,u).catch(()=>[]);
+ const videos=S.ai.visuals===false?lessonVideos(c,u).catch(()=>[]):Promise.resolve([]); // Otherwise the lesson finds its own once it is written.
  const refs=compactSources(await readingCache(c,u,!!trace||!!u.body),c.mode);
  const timing={mode:c.mode||"balanced",provider:S.ai.active,background:background||!!trace,search:elapsed(meter)-started};
  const preview=p.interactive?draftStream(button):null;
@@ -11138,7 +11410,7 @@ function readingPage(c,u){
  ${disclosures("Source passages",s.evidence||[],item=>{
    const ref=refs.find(r=>r.id===item.source);
    return `<blockquote>${esc(item.quote)}<br>${ref?studyAnchor(ref.url,ref.label)||esc(ref.label):""}</blockquote>`;
- })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
+ })}${f?.section===i+1?figureHtml(f):""}${b.logicLab&&i===Math.min(1,b.sections.length-1)?logicBuilder():""}${b.blocked?"":seeSlot(lessonSee(c,u),b.see,i+1)}${!u.phase&&!b.blocked?retrieval(s,u,i,c):""}</section>`).join("")}
  ${b.bigPicture?`<aside class="item">${lessonText(b.bigPicture)}</aside>`:""}
  ${disclosures("Terms",b.keyTerms,(x,i)=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>${!b.blocked&&!u.phase?studyLinks(i,"term"):""}`)}
  ${disclosures("Where views differ",b.debates,x=>`<p><b>${esc(x.issue)}</b> ${esc(x.summary)}</p>`)}
@@ -11662,7 +11934,7 @@ function courseSetup(){
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
  ${tempoLink()}${studySetup()}${authorPanel(null)}
  <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks, plus one short one to choose pictures and videos. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
@@ -11673,7 +11945,7 @@ function courseLesson(c,u){
  if(!b)return courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${typeset(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
@@ -11687,6 +11959,7 @@ function guidedRender(){
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div><div class="row">${removeControl(c,c.at)}</div>`:""}${authorPanel(c)}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
  resumeStream(c,u);
+ if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
  addCards([{courseId:c.id,skillIds:skills.map(s=>s.id),assignedAt:Date.now(),flash:acceptFlash(t.flash),kind:"card",topic:c.title,lectureTitle:u.name,disciplineName:DISCIPLINES[c.discipline].name,scenario:`${c.title} · ${t.question}`,expertKey:t.answer||t.reason}]);
@@ -12096,7 +12369,7 @@ function askBody(q, s) {
   if (s.stage === "guess") return `<p class="muted">Before you read anything, what's your best guess? A wrong one helps: the answer starts from it.</p>
     <textarea id="askGuess" rows="3" maxlength="1500" aria-label="Your guess" data-draft="guess" data-focus placeholder="I think it's because…">${esc(s.draft || s.guess)}</textarea>${askSure(s.sure)}
     <div class="stack">${askBtn("ask-guess", "See the answer", true)}<button class="link" data-act="ask-noidea">I have no idea</button></div>`;
-  if (s.stage === "learn") return `${s.reaction ? `<p class="ask-react">${typeset(s.reaction)}</p>` : ""}${askParas(s.answer)}<p class="ask-key"><span class="eyebrow">The idea</span>${typeset(s.key)}</p>${askSupport(s)}${askBtn("ask-try", s.case ? "Try it on a new case" : "Say what you think now", true, "data-focus")}`;
+  if (s.stage === "learn") return `${s.reaction ? `<p class="ask-react">${typeset(s.reaction)}</p>` : ""}${askParas(s.answer)}${seeSlot(askSee(q, s), s.see, 1)}<p class="ask-key"><span class="eyebrow">The idea</span>${typeset(s.key)}</p>${askSupport(s)}${seePanel(askSee(q, s), s.see, true)}${askBtn("ask-try", s.case ? "Try it on a new case" : "Say what you think now", true, "data-focus")}`;
   if (s.stage === "case") return `<p class="lessonCopy">${typeset(s.case.question)}</p>
     <div class="ask-opts" role="group" aria-label="Your answer">${s.case.options.map((o, i) => `<button class="ask-opt" data-act="ask-pick" data-i="${i}" aria-pressed="${s.pick === i}">${typeset(o)}</button>`).join("")}</div>
     <label class="field"><span>Why? One line is enough</span><textarea id="askReason" rows="2" maxlength="1000" data-draft="reason">${esc(s.draft || "")}</textarea></label>
@@ -12137,7 +12410,7 @@ function renderAsk() {
   box.innerHTML = `<div class="spread"><button class="link" data-act="ask-home">All questions</button>${askDepth(s.depth)}</div>
     <article class="learning stack">${s.question === q.title ? "" : `<span class="small muted">${esc(q.title)}</span>`}<h2>${esc(s.question)}</h2>${s.stage === "done" ? "" : askSteps(s)}${askBody(q, s)}</article>${askTrail(q, s)}
     ${studied ? `<div class="item spread"><div class="grow"><strong>Want the whole subject?</strong><p class="small muted">Turn this into a course that starts from what you've already worked out.</p></div>${askBtn("ask-course", "Plan a course")}</div>` : ""}`;
-  askStream();
+  askStream(); if (s.stage === "learn" && !askWork) seeStart(askSee(q, s));
 }
 
 /* ---------- Buttons ---------- */

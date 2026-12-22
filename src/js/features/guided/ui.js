@@ -31,7 +31,7 @@ function courseSetup(){
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
  ${tempoLink()}${studySetup()}${authorPanel(null)}
  <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks, plus one short one to choose pictures and videos. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
@@ -42,7 +42,7 @@ function courseLesson(c,u){
  if(!b)return courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${typeset(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
@@ -56,6 +56,7 @@ function guidedRender(){
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div><div class="row">${removeControl(c,c.at)}</div>`:""}${authorPanel(c)}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
  resumeStream(c,u);
+ if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
  addCards([{courseId:c.id,skillIds:skills.map(s=>s.id),assignedAt:Date.now(),flash:acceptFlash(t.flash),kind:"card",topic:c.title,lectureTitle:u.name,disciplineName:DISCIPLINES[c.discipline].name,scenario:`${c.title} · ${t.question}`,expertKey:t.answer||t.reason}]);

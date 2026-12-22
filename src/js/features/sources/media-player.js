@@ -2,8 +2,8 @@ function playVideo(v) {
   const b = $("video"); b.hidden = false; S.playing = v;
   if (v.type === "clip") { b.innerHTML = `<div class="spread small"><span>${esc(v.title)}</span><button class="link" data-act="close-video">Close video</button></div><video controls src="${esc(safeUrl(v.url))}"></video>`; return; }
   const paste = `<details><summary>Add a transcript yourself</summary><p class="small muted">On YouTube, open the description, tap Show transcript, then copy it here.</p><textarea id="trIn" rows="4" aria-label="Transcript"></textarea><button class="btn" data-act="tr-add">Add to sources</button></details>`;
-  if (NATIVE) { b.innerHTML = `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Watch on YouTube</a>${paste}`; return; }
-  b.innerHTML = `<div class="spread small"><a href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube</a><button class="link" data-act="close-video">Close video</button></div><iframe src="${esc(v.embedUrl)}" title="${esc(v.title)}" allowfullscreen></iframe>${paste}`;
+  if (!canEmbed()) { b.innerHTML = `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Watch on YouTube</a>${paste}`; return; }
+  b.innerHTML = `<div class="spread small"><a href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube</a><button class="link" data-act="close-video">Close video</button></div><iframe src="${esc(v.embedUrl)}" title="${esc(v.title)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>${paste}`;
 }
 async function addMedia(url) {
   if (!safeUrl(url)) return toast("That link doesn't look right. Use a full https:// address.", true);

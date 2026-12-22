@@ -22,9 +22,9 @@ function renderProv() {
   $("aiStatus").textContent = ""; $("aiStatus").className = "status";
 }
 const PRESETS = {
-  fast:{ note:"About 1 to 2 calls a lecture. No accuracy checks, so read with more care.", think:{ lecture:"off", workout:"low", check:"off", strong:"low" }, verify:false, splitCards:true, relatedSearch:false, screen:false, aiPassages:false, warmup:false, variants:false, depth:1, budget:12000 },
-  balanced:{ note:"About 3 to 5 calls a lecture. The recommended set-up.", think:{ lecture:"low", workout:"low", check:"low", strong:"high" }, verify:true, splitCards:true, relatedSearch:true, screen:true, aiPassages:false, warmup:true, variants:true, depth:3, budget:24000 },
-  thorough:{ note:"About 5 to 7 calls a lecture, with more thinking and twice the source text. Slowest.", think:{ lecture:"high", workout:"low", check:"high", strong:"max" }, verify:true, splitCards:true, relatedSearch:true, screen:true, aiPassages:true, warmup:true, variants:true, depth:3, budget:48000 }
+  fast:{ note:"About 1 to 2 calls a lecture. No accuracy checks, so read with more care.", think:{ lecture:"off", workout:"low", check:"off", strong:"low" }, verify:false, splitCards:true, relatedSearch:false, screen:false, visuals:false, aiPassages:false, warmup:false, variants:false, depth:1, budget:12000 },
+  balanced:{ note:"About 3 to 5 calls a lecture. The recommended set-up.", think:{ lecture:"low", workout:"low", check:"low", strong:"high" }, verify:true, splitCards:true, relatedSearch:true, screen:true, visuals:true, aiPassages:false, warmup:true, variants:true, depth:3, budget:24000 },
+  thorough:{ note:"About 5 to 7 calls a lecture, with more thinking and twice the source text. Slowest.", think:{ lecture:"high", workout:"low", check:"high", strong:"max" }, verify:true, splitCards:true, relatedSearch:true, screen:true, visuals:true, aiPassages:true, warmup:true, variants:true, depth:3, budget:48000 }
 };
 const presetNow = () => Object.keys(PRESETS).find(k => Object.entries(PRESETS[k]).every(([f, v]) => f === "note" || (f === "think" ? Object.entries(v).every(([j, e]) => ({ ...THINK_DEFAULT, ...S.ai.think })[j] === e) : f === "depth" || f === "budget" ? +S.ai[f] === v : !!S.ai[f] === v)));
 function showPreset() { const p = presetNow(); document.querySelectorAll("#presetSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p)); $("presetLine").textContent = p ? PRESETS[p].note : "Custom: you've changed individual options."; }

@@ -95,7 +95,8 @@ Teach the actual reasoning in full. In a formal or quantitative subject carry a 
 For attributed claims give a supporting extract in evidence. Only report genuine disagreements. Never invent quotations, authors or citations. Omit inapplicable extras.
 ${c.mode==="academic"?"Cross-check the principal conclusion against the best available evidence. Explain limitations and contrast a rival interpretation when supported.":""}
 State exactly what the learner should master now versus ideas introduced for later. For formal subjects display the actual symbolic form on its own line and a short justified derivation before requiring notation. Omit optional empty fields. Keep each glossary definition to one sentence.
-Return JSON {"title":"","overview":"short concrete opening in everyday words","sections":[{"heading":"","teaching":"","evidence":[{"source":"S1","quote":"short exact excerpt"}]}],"keyTerms":[{"term":"","meaning":""}],"debates":[{"issue":"","summary":""}],"gaps":[],"bigPicture":"","unlocks":[]}
+Return JSON {"title":"","overview":"short concrete opening in everyday words","sections":[{"heading":"","teaching":"","evidence":[{"source":"S1","quote":"short exact excerpt"}]}],"keyTerms":[{"term":"","meaning":""}],"debates":[{"issue":"","summary":""}],"gaps":[],"bigPicture":"","unlocks":[],${LOOK_SHAPE}}
+"look" is ${LOOK_BRIEF}.
 Reference material:
 ${sourcePacket(refs)}`;
 }
@@ -110,7 +111,7 @@ function readLecture(raw,refs){
  });
  if(!sections.length||!hasText(raw?.overview))throw Error("No readable lecture was returned. Please retry.");
  const pairs=(a,k,v)=>Array.isArray(a)?a.filter(z=>hasText(z?.[k])&&hasText(z?.[v])).map(z=>({[k]:z[k],[v]:z[v]})):[];
- return {edition:35,proposal:raw.diagram,title:asText(raw.title),overview:raw.overview,sections,why:sections.map(s=>s.title+"\n"+s.text).join("\n\n"),keyTerms:pairs(raw.keyTerms,"term","meaning"),debates:pairs(raw.debates,"issue","summary"),bigPicture:asText(raw.bigPicture),gaps:strings(raw.gaps),unlocks:strings(raw.unlocks),tasks:[]};
+ return {edition:35,proposal:raw.diagram,title:asText(raw.title),overview:raw.overview,sections,why:sections.map(s=>s.title+"\n"+s.text).join("\n\n"),keyTerms:pairs(raw.keyTerms,"term","meaning"),debates:pairs(raw.debates,"issue","summary"),bigPicture:asText(raw.bigPicture),gaps:strings(raw.gaps),unlocks:strings(raw.unlocks),look:readLooks(raw.look),tasks:[]};
 }
 function taughtText(b){
  return [b.overview,b.problem,b.why,b.example,b.contrast,b.bigPicture,...(b.debates||[]).map(x=>x.issue+" "+x.summary)].filter(hasText).join("\n\n");
@@ -154,7 +155,7 @@ async function teachCourse(c,u,button,trace=null,background=false){
  if(!background&&!trace)await reserveCalls(fast?2:3,"Lecture, consistency review and knowledge checks");
  const p={...paceFor(c,u),...checkContext(c,u),fast,academic,background,trial:!!trace,meter,late:{},interactive:!background&&!trace&&!!button.isConnected};
  button.textContent="Finding readings…";
- const videos=lessonVideos(c,u).catch(()=>[]);
+ const videos=S.ai.visuals===false?lessonVideos(c,u).catch(()=>[]):Promise.resolve([]); // Otherwise the lesson finds its own once it is written.
  const refs=compactSources(await readingCache(c,u,!!trace||!!u.body),c.mode);
  const timing={mode:c.mode||"balanced",provider:S.ai.active,background:background||!!trace,search:elapsed(meter)-started};
  const preview=p.interactive?draftStream(button):null;

@@ -33,7 +33,7 @@ function readTeaching(raw, refs = []) {
     const s = refs.find(r => r.id === e?.source), quote = clean(e?.quote, 350);
     if (s && quote.length >= 16 && quoteFound(quote, s.text) && !support.some(x => x.quote === quote)) support.push({ label:s.label, url:s.url, quote });
   });
-  return { reaction:clean(raw.reaction, 700), answer, key, support:support.slice(0, 4), case:readCase(raw.case) };
+  return { reaction:clean(raw.reaction, 700), answer, key, support:support.slice(0, 4), look:readLooks(raw.look), case:readCase(raw.case) };
 }
 const NEXT_KINDS = ["fix", "deeper", "challenge", "across"];
 function readReply(raw, step) {
@@ -51,7 +51,8 @@ const deepest = q => Math.max(1, ...(q.steps || []).filter(s => s.stage === "don
 /* Steps are joined one by one: the copy that got further wins, then the one edited last. b is this device's copy, kept on a tie. */
 function mergeQuestion(a, b) {
   const newer = (+a.edited || 0) > (+b.edited || 0) ? a : b, out = { ...newer }, map = new Map((b.steps || []).map(s => [s.id, s]));
-  (a.steps || []).forEach(s => { const mine = map.get(s.id); if (!mine || stepStage(s) > stepStage(mine) || (stepStage(s) === stepStage(mine) && (+s.edited || 0) > (+mine.edited || 0))) map.set(s.id, s); });
+  (a.steps || []).forEach(s => { const mine = map.get(s.id); if (!mine || stepStage(s) > stepStage(mine) || (stepStage(s) === stepStage(mine) && (+s.edited || 0) > (+mine.edited || 0))) map.set(s.id, s);
+    const win = map.get(s.id), see = mine && s.answer === mine.answer ? newerSee(s.see, mine.see) : win.see; if (see !== win.see) map.set(s.id, { ...win, see }); });
   out.steps = [...map.values()].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
   out.at = Math.min(+a.at || Infinity, +b.at || Infinity); out.edited = Math.max(+a.edited || 0, +b.edited || 0); out.rev = Math.max(a.rev || 0, b.rev || 0);
   return out;

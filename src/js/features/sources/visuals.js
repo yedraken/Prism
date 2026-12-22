@@ -2,7 +2,7 @@
 const VISUAL_TERMS = {
   lifesci:["diagram", "anatomy", "pathway"], physsci:["diagram", "schematic", "graph"], maths:["diagram", "graph", "proof"], psychology:["diagram", "model", "brain"],
   wellbeing:["diagram", "model", "infographic"], socsci:["chart", "graph", "map"], geography:["map", "satellite", "diagram"], history:["map", "manuscript", "photograph"],
-  philosophy:["diagram", "manuscript", "portrait"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
+  philosophy:["diagram", "illustration"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
 };
 const VIDEO_TERMS = { lifesci:"physiology explained", physsci:"explained lecture", maths:"intuition explained", psychology:"lecture explained", wellbeing:"evidence explained", socsci:"explained lecture", geography:"explained", history:"lecture history", philosophy:"philosophy lecture", literature:"analysis lecture", artmedia:"art history", religion:"lecture" };
 const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn"];
@@ -11,39 +11,52 @@ const TRUSTED = {
   psychology:["Andrew Huberman", "Psych2Go"], wellbeing:["Therapy in a Nutshell"], socsci:["Marginal Revolution University", "Economics Explained"], geography:["Wendover Productions", "RealLifeLore"],
   history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
 };
-const BAD_IMAGE = /\b(icon|logo|flag|coat of arms|emblem|stamp|coin|banner|button|seal|wikipedia|commons-logo|padlock|ambox|symbol|signature|barnstar)\b/i;
 const cleanTitle = t => String(t || "").replace(/^File:/, "").replace(/\.(png|jpe?g|svg|gif|tiff?|webm|ogv)$/i, "").replace(/[_-]+/g, " ").trim();
-function imageScore(it, topic, term) {
-  const t = norm(it.title), words = topicWords(topic);
-  let n = words.filter(w => t.includes(w.slice(0, Math.max(4, w.length - 2)))).length * 4;
-  if (term && t.includes(norm(term))) n += 4;
-  if (/diagram|schematic|chart|graph|map|anatomy|pathway|mechanism|model/.test(t)) n += 3;
-  if (/\.svg|image\/svg/.test(it.full || it.url)) n += 2;
-  if (BAD_IMAGE.test(it.title)) n -= 12;
-  if (it.w && it.h) { if (Math.max(it.w, it.h) < 300) n -= 8; if (it.w / it.h > 4 || it.h / it.w > 4) n -= 6; }
-  return n;
-}
+const imageScore = (it, topic, term) => { const n = seeScore(it, topic); return n > 0 && term && seeText(it.title + " " + (it.caption || "")).includes(norm(term)) ? n + 3 : n; };
 const stripTags = t => String(t || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-async function commonsImages(q, offset, topic, term) {
-  const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&iiextmetadatafilter=LicenseShortName|Artist&format=json&origin=*`;
-  const d = await (await fetchT(u, 8000)).json();
-  return Object.values(d.query?.pages || {}).filter(p => /^image\/(png|jpeg|gif|svg)/.test(p.imageinfo?.[0]?.mime || "")).map(p => {
-    const i = p.imageinfo[0], meta = i.extmetadata || {};
-    const it = { type:"image", url:i.thumburl || i.url, full:i.url, title:cleanTitle(p.title), w:i.width, h:i.height, from:"Wikimedia Commons", license:meta.LicenseShortName?.value || "", by:stripTags(meta.Artist?.value).slice(0, 60), link:i.descriptionurl || "", pins:[] };
-    it.score = imageScore(it, topic, term); return it;
+const usableFile = p => { const i = p.imageinfo?.[0]; return /^image\/(png|jpeg|gif|svg)/.test(i?.mime || "") && !/fair use|non-free/i.test(i.extmetadata?.LicenseShortName?.value || ""); };
+function wikiFile(p) {
+  const i = p.imageinfo[0], meta = i.extmetadata || {};
+  return { type:"image", url:i.thumburl || i.url, full:i.url, title:cleanTitle(p.title), about:stripTags(meta.ImageDescription?.value).slice(0, 400), tags:String(meta.Categories?.value || "").replace(/\|/g, " ").slice(0, 300), w:i.width, h:i.height, license:meta.LicenseShortName?.value || "", by:stripTags(meta.Artist?.value).slice(0, 60), link:i.descriptionurl || "", pins:[] };
+}
+/* The figures in a Wikipedia article, with the captions its editors wrote. Those captions say what each one shows, which file names rarely do. */
+function articleFigures(html, article) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), out = [], seen = new Set(); let part = "";
+  doc.querySelectorAll("h2,h3,a[href*='File:']").forEach(el => {
+    if (/^H/.test(el.tagName)) { part = el.textContent.replace(/\[.*?\]/g, "").trim(); return; }
+    const box = el.closest("figure,.tsingle,.gallerybox,.thumbinner,.infobox-image"), img = el.querySelector("img"); if (!box || !img || +img.getAttribute("width") < 80) return;
+    if (/see also|references|external links|further reading|notes/i.test(part)) return;
+    let file = el.getAttribute("href").split("File:").pop().split(/[?#]/)[0]; try { file = decodeURIComponent(file); } catch {}
+    file = file.replace(/_/g, " "); if (seen.has(file)) return; seen.add(file);
+    const cap = box.querySelector("figcaption,.thumbcaption,.gallerytext,.infobox-caption"); cap?.querySelectorAll("style,script,sup.reference").forEach(x => x.remove());
+    out.push({ file, title:cleanTitle(file), caption:(cap?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400), about:part, article, rank:out.length });
   });
+  return out;
+}
+const articlePage = async title => (await (await fetchT(`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(title)}&prop=text&redirects=1&format=json&origin=*`, 9000)).json()).parse;
+/* Adds the address, size, author and licence of each figure. One that can't be reused freely is left out. */
+async function withFiles(figs) {
+  if (!figs.length) return [];
+  const d = await (await fetchT(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(figs.map(f => "File:" + f.file).join("|"))}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=960&iiextmetadatafilter=LicenseShortName|Artist|ImageDescription&format=json&origin=*`, 8000)).json();
+  const by = new Map(Object.values(d.query?.pages || {}).filter(usableFile).map(p => [norm(p.title.replace(/^[^:]+:/, "")), wikiFile(p)]));
+  return figs.flatMap(f => { const x = by.get(norm(f.file)); return x ? [{ ...x, caption:f.caption, article:f.article, rank:f.rank, from:"Wikipedia" }] : []; });
+}
+async function commonsImages(q, offset, topic, term) {
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=960&iiextmetadatafilter=LicenseShortName|Artist|ImageDescription|Categories&format=json&origin=*`;
+  const d = await (await fetchT(u, 8000)).json();
+  return Object.values(d.query?.pages || {}).filter(usableFile).map(p => { const it = { ...wikiFile(p), rank:Math.max(0, (p.index || 1) - 1 - offset), from:"Wikimedia Commons" }; it.score = imageScore(it, topic, term); return it; });
 }
 async function openverseImages(q, page, topic, term) {
   const d = await (await fetchT(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=12&mature=false`, 8000)).json();
   return (d.results || []).map(r => {
-    const it = { type:"image", url:r.thumbnail || r.url, full:r.url, title:cleanTitle(r.title) || q, w:r.width, h:r.height, from:"Openverse", license:[r.license?.toUpperCase(), r.license_version].filter(Boolean).join(" "), by:String(r.creator || "").slice(0, 60), link:r.foreign_landing_url || "", pins:[] };
-    it.score = imageScore(it, topic, term) - 1; return it;
+    const it = { type:"image", url:r.thumbnail || r.url, full:r.url, title:cleanTitle(r.title) || "Untitled", w:r.width, h:r.height, from:"Openverse", about:(r.tags || []).map(t => t.name).join(" ").slice(0, 300), license:[r.license?.toUpperCase(), r.license_version].filter(Boolean).join(" "), by:String(r.creator || "").slice(0, 60), link:r.foreign_landing_url || "", pins:[] };
+    it.score = imageScore(it, topic, term); if (it.score > 1) it.score -= 1; return it;
   });
 }
 async function nasaImages(q, page, topic) {
   const d = await (await fetchT(`https://images-api.nasa.gov/search?q=${encodeURIComponent(q)}&media_type=image&page=${page}&page_size=6`, 8000)).json();
   return (d.collection?.items || []).map(x => {
-    const it = { type:"image", url:x.links?.[0]?.href || "", title:cleanTitle(x.data?.[0]?.title) || q, from:"NASA", license:"Public domain", by:"NASA", link:x.href || "", pins:[] };
+    const it = { type:"image", url:x.links?.[0]?.href || "", title:cleanTitle(x.data?.[0]?.title) || "NASA image", about:String(x.data?.[0]?.description || "").slice(0, 400), from:"NASA", license:"Public domain", by:"NASA", link:x.href || "", pins:[] };
     it.score = imageScore(it, topic); return it;
   }).filter(x => x.url);
 }
@@ -52,18 +65,20 @@ async function commonsVideos(q, topic) {
   const d = await (await fetchT(u, 8000)).json();
   return Object.values(d.query?.pages || {}).filter(p => /^video\//.test(p.imageinfo?.[0]?.mime || "")).map(p => {
     const i = p.imageinfo[0], it = { type:"clip", url:i.url, thumb:i.thumburl || "", title:cleanTitle(p.title), from:"Wikimedia Commons", link:i.descriptionurl || "", pins:[] };
-    it.score = imageScore(it, topic) - 2; return it;
+    it.score = imageScore(it, topic); if (it.score > 2) it.score -= 2; return it;
   });
 }
 const videoItem = (id, title, by, from, extra = {}) => ({ type:"youtube", url:`https://www.youtube.com/watch?v=${id}`, embedUrl:`https://www.youtube-nocookie.com/embed/${id}`, thumb:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, title, by, from, pins:[], ...extra });
 const isoSecs = t => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t || ""); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const fmtLen = n => n ? `${n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor(n / 60) % 60).padStart(2, "0") : Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}` : "";
 function videoScore(v, topic, key) {
-  const who = norm(v.by), t = norm(v.title), trust = [...TRUSTED_ALL, ...(TRUSTED[key] || [])].some(c => who.includes(norm(c)));
+  const who = norm(v.by), t = seeText(v.title), trust = [...TRUSTED_ALL, ...(TRUSTED[key] || [])].some(c => who.includes(norm(c)));
   v.trusted = trust;
-  let n = topicWords(topic).filter(w => t.includes(w.slice(0, Math.max(4, w.length - 2)))).length * 4 + (trust ? 8 : 0);
+  // A channel you can trust still has to be talking about this, so relevance comes first.
+  v.fit = Math.max(seeFit({ title:v.title }, topic), .8 * seeFit(v, topic)); if (v.fit < .5) return 0;
+  let n = v.fit * 10 + (trust ? 4 : 0);
   if (/lecture|explained|introduction|tutorial|course|animation/.test(t)) n += 2;
-  if (/\b(reaction|prank|shorts|meme|asmr|compilation|top 10)\b/.test(t)) n -= 10;
+  const junk = t.match(/\b(reaction|prank|shorts|meme|asmr|compilation|top 10|music video|official trailer|podcast ep)\b/); if (junk && !seeText(topic).includes(junk[1])) return 0; // "Reaction" is junk, unless the topic is a chemical one.
   if (v.secs && v.secs < 120) n -= 8;
   if (v.secs > 240 && v.secs < 3000) n += 2;
   if (v.views) n += Math.min(4, Math.log10(v.views + 1) / 2);
@@ -79,19 +94,13 @@ async function youtubeApi(q, key, topic, disc) {
   const info = Object.fromEntries((more.items || []).map(x => [x.id, x]));
   return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, stripTags(x.snippet.title).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"'), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
 }
-function parseYouTube(text) {
-  const out = new Map();
-  for (const m of text.matchAll(/"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1800}?"title":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"\}\][\s\S]{0,1500}?"ownerText":\{"runs":\[\{"text":"((?:[^"\\]+|\\.)*)"[\s\S]{0,2500}?"lengthText":\{[\s\S]{0,300}?"simpleText":"([\d:]+)"/g)) out.set(m[1], { id:m[1], title:m[2].replace(/\\(.)/g, "$1"), by:m[3].replace(/\\(.)/g, "$1"), len:m[4] });
-  if (!out.size) for (const m of text.matchAll(/\[([^\]\n]{8,160})\]\(https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})[^)]*\)/g)) { if (!out.has(m[2]) && !/^!|^image/i.test(m[1])) out.set(m[2], { id:m[2], title:m[1].trim(), by:"", len:"" }); }
-  return [...out.values()];
-}
 async function youtubePage(q, topic, disc) {
   const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   if (!NATIVE && !S.ai.reader) return [];
   const r = await fetchT(NATIVE ? page : "https://r.jina.ai/" + page, 11000);
   if (!r.ok) throw new Error("no results page");
   return parseYouTube(await r.text()).slice(0, 15).map(x => {
-    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs });
+    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
     v.score = videoScore(v, topic, disc); return v;
   });
 }
@@ -129,10 +138,14 @@ async function fetchVisuals(topic, wikiTitle) {
   S.visuals = S.visuals.filter(v => v.mine || v.sel || v.pins?.length);
   const add = (url, title, full) => { if (url && !S.visuals.some(v => v.url === url)) S.visuals.push({ type:"image", url, full, title, from:"Wikipedia", score:6, pins:[] }); };
   try {
-    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=images&titles=${encodeURIComponent(wikiTitle)}&gimlimit=30&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=900&format=json&origin=*`;
+    const page = await articlePage(wikiTitle), figs = page ? await withFiles(articleFigures(page.text["*"], page.title).slice(0, 12)) : [];
+    figs.filter(f => !BAD_IMAGE.test(f.title) && !(f.w < 200)).slice(0, 6).forEach(f => { if (!S.visuals.some(v => v.url === f.url)) S.visuals.push({ ...f, score:6 }); });
+    if (!figs.length) {
+    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=images&titles=${encodeURIComponent(wikiTitle)}&gimlimit=30&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=960&format=json&origin=*`;
     const d = await (await fetchT(u, 7000)).json();
     Object.values(d.query?.pages || {}).filter(p => /image\/(png|jpeg|gif|svg)/.test(p.imageinfo?.[0]?.mime || "") && !BAD_IMAGE.test(p.title) && !/\b(edit|question|wiki)\b/i.test(p.title) && !(p.imageinfo[0].width && p.imageinfo[0].width < 200)).slice(0, 6)
       .forEach(p => add(p.imageinfo[0].thumburl || p.imageinfo[0].url, cleanTitle(p.title), p.imageinfo[0].url));
+    }
   } catch {}
   $("visQ").value = topic; renderGallery();
   S.visSearch = null;

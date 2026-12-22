@@ -1,0 +1,22 @@
+# Pictures and videos
+
+Each new lesson and each answer to a question comes with a short list of things worth seeing. Each item names one specific thing ("conditional truth table", not "logic") and says what seeing it would make clear.
+
+PRISM then:
+
+1. **Searches for each one by name.** Pictures come from the figures in matching Wikipedia articles, with the captions their editors wrote, then Wikimedia Commons, then Openverse if there are too few. Videos come from YouTube, then Commons.
+2. **Ranks what it finds.** The words searched for must appear in the title, caption or description. Icons, flags, tiny files, pictures that aren't free to reuse and reaction videos are dropped. A known channel gets a small bonus, but only if the video is about the right thing.
+3. **Makes one short AI call** to keep up to 3 pictures and 2 videos (1 and 1 for a question), or none. It says where each picture belongs and what to look for in it.
+
+The AI judges from titles, captions and descriptions. It doesn't see the picture or watch the video.
+
+- **Not useful** removes something for good. **Look for different ones** searches again with other names (2 calls).
+- Lessons written before 4.5.0 have a **Find pictures and videos** button (2 calls).
+- If the AI check fails, only results that mention every word searched for are shown, marked as matched by title only.
+- Turn the automatic search off in Settings, under Sources.
+- A YouTube key makes video search much more reliable. Without one, PRISM reads YouTube's public results page, which can change or be blocked.
+- YouTube videos open in YouTube when PRISM is the Android app or a file on your computer, because YouTube won't play inside those.
+
+Wikimedia only serves pictures at set widths. An older saved picture that asks for another width is loaded again at the nearest one it serves.
+
+Code: `src/js/core/see-it.js`, `src/js/prompts/see.js`, `src/js/features/sources/see.js`, `src/js/features/sources/visuals.js`. Tests: `tests/see-it.js`, `tests/unit/see-it.test.js`, `tests/visual-search.js`.

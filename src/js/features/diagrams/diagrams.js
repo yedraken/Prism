@@ -93,10 +93,10 @@ function placeFigures(l, visuals = S.visuals) {
   want.sort((a, b) => !!a.x.diagram - !!b.x.diagram).forEach(({ x, w }) => {
     if (n >= 3) return;
     let best = null, top = 0;
-    pool.forEach(v => { if (used.has(v.sourceUrl || v.url)) return; const t = stemsOf([v.title || ""]).filter(s => !topic.has(s)); const hit = t.filter(s => w.has(s)).length; const sc = hit / Math.sqrt(Math.max(1, t.length)) + (v.sel ? .3 : 0); if (hit >= 1 && sc > top) { top = sc; best = v; } });
+    pool.forEach(v => { if (used.has(v.sourceUrl || v.url)) return; const t = stemsOf([v.title || "", v.caption || ""]).filter(s => !topic.has(s)); const hit = t.filter(s => w.has(s)).length; const sc = hit / Math.sqrt(Math.max(1, t.length)) + (v.sel ? .3 : 0); if (hit >= 1 && sc > top) { top = sc; best = v; } });
     if (!best) return;
     used.add(best.sourceUrl || best.url); n++;
-    x.figure = { url:best.sourceUrl || best.url, title:String(best.title || "").slice(0, 120), from:best.from || "", license:best.license || "", by:best.by || "", link:best.link || "" };
+    x.figure = { url:best.sourceUrl || best.url, title:String(best.caption || best.title || "").slice(0, 200), from:best.from || "", license:best.license || "", by:best.by || "", link:best.link || "" };
   });
   return n;
 }

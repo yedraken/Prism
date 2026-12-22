@@ -129,6 +129,7 @@ function renderGallery() {
     const meta = [m.by, m.from !== "YouTube" ? m.from : "", m.license].filter(Boolean).join(", ");
     return `<div class="thumb-w ${m.sel ? "sel" : ""}">
       <button class="thumb" data-act="${m.type === "image" ? "pinboard" : "yt"}" data-i="${i}" title="${esc(m.title)}">${m.type !== "image" ? `<span class="play" aria-hidden="true"></span>` : ""}${m.secs ? `<span class="len">${fmtLen(m.secs)}</span>` : ""}${m.pins?.length ? `<span class="c">${m.pins.length} pin${m.pins.length > 1 ? "s" : ""}</span>` : ""}${media}<span class="t">${esc(m.title)}</span></button>
+      ${m.caption ? `<span class="small">${esc(m.caption.slice(0, 160))}</span>` : ""}
       ${meta ? `<span class="by">${m.link ? `<a href="${esc(safeUrl(m.link))}" target="_blank" rel="noopener">${esc(meta)}</a>` : esc(meta)}</span>` : ""}
       ${m.trusted ? `<span class="chip good">Known educational channel</span>` : ""}
       <div class="thumb-bar"><label class="small"><input type="checkbox" data-vis="${i}" ${m.sel ? "checked" : ""} aria-label="Use ${esc(m.title)}"> Use</label><button class="link" data-act="vis-del" data-i="${i}" aria-label="Remove ${esc(m.title)}">Remove</button></div>
