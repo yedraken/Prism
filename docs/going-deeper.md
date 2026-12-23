@@ -46,3 +46,13 @@ Papers from before 4.8 are in **Library**, with your answers, the feedback and t
 ## In the code
 
 `core/deep.js` holds the rules (pure, tested in `tests/unit/deep.test.js`), `prompts/deep.js` the wording, `features/deep/` the calls and the screens, and `features/library/papers.js` the old papers. Problems are kept under `prism_deep` and sync like everything else.
+
+## What a run with a small model taught us
+
+The whole path was run with Claude Haiku 5.5 answering every call and someone playing five learners with planted mistakes. What changed because of it:
+
+- **The next question must not give the answer away.** Asked only to find the weak point, the model laid out the steps or offered the right reading as one of two choices. It now has to give one small, concrete case where what was written leads to something they won't believe, and stop.
+- **A wrong picture comes before a slip in the working.** Otherwise it fixes the sum and leaves the misunderstanding alone.
+- **Something is only shaky if their own words show it.** Small models find a weakness in everyone, or bring back a mistake that was put right. Each one has to come with a quote, and the app checks that quote against the last answer, anything never put right, and what they said they doubted. Only mistakes that were never put right count against a skill.
+- **Problems happen in the ordinary world.** Left alone, a history problem was set in an invented federation with its own calendar. Material is now labelled "Made up for practice" by the app, so the text doesn't have to say so.
+- **The task must not contain the verdict.** "Decide whether it follows, and if not, show why" has already said that it doesn't.

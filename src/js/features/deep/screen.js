@@ -2,10 +2,10 @@
 const deepBtn = (act, label, primary = false, extra = "") => `<button class="btn${primary ? " primary big" : ""}" data-act="${act}" ${extra}>${label}</button>`;
 const deepSteps = at => `<ol class="ask-steps" aria-label="Where you are">${DEEP_STEPS.map(([k, name], i) => { const now = DEEP_STEPS.findIndex(s => s[0] === at); return `<li class="${i < now ? "on" : ""}"${i === now ? ` aria-current="step"` : ""}>${name}</li>`; }).join("")}</ol>`;
 const deepName = k => DEEP_STEPS.find(s => s[0] === k)?.[1] || "";
-const deepProblem = x => `<blockquote class="use-material">${askParas(x.material)}</blockquote><p class="lessonCopy"><b>${typeset(x.task)}</b></p>`;
+const deepProblem = x => `${thingHtml(x)}<p class="lessonCopy"><b>${typeset(x.task)}</b></p>`;
 function deepStream() {
   const box = $("deepLive"); if (!box || !deepWork?.making) return; const get = k => liveFields(deepWork.text, k)[0] || "", where = get("where"), m = get("material"), task = get("task");
-  box.innerHTML = `${where ? `<h3>${esc(where)}</h3>` : ""}${m ? `<blockquote class="use-material">${askParas(m)}</blockquote>` : ""}${task ? `<p class="lessonCopy"><b>${typeset(task)}</b></p><p class="small muted">You can start thinking. Checking the solution…</p>` : ""}`;
+  box.innerHTML = `${where ? `<h3>${esc(where)}</h3>` : ""}${m ? `${thingHtml({ material:m })}` : ""}${task ? `<p class="lessonCopy"><b>${typeset(task)}</b></p><p class="small muted">You can start thinking. Checking the solution…</p>` : ""}`;
 }
 /* What PRISM said about an answer. A first answer with a mistake in it says so, but not where, because the next question lets you find it. */
 function deepBack(t, next) {

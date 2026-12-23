@@ -1,4 +1,7 @@
 /* ---------- Prompts for using a lesson on something real ---------- */
+/* Shared by every prompt that makes something up to work on. */
+const REAL_THING = `Invent it, and set it in the ordinary world: real kinds of places, jobs, dates and money, never a made-up country or calendar. Don't attribute it to a real person or organisation, and don't write that it is invented, because the app says so. It has to hold together. People do things for reasons that make sense, nobody is blamed for something they were allowed to do, and someone who does that job would believe every figure.`;
+const NO_GIVEAWAY = `Neither the material nor the task gives the conclusion away. "Decide whether it follows, and if not, show a case where it fails" has already said that it doesn't, and so has a character who says the right answer.`;
 const useGuides = {
   formal:"For formal topics the material is ordinary language, a rule, a policy or a condition in code, never symbols. Turning it into the formal version is part of the work, and so is saying what gets lost.",
   argument:"The material is an argument somebody makes for a purpose: a column, a meeting, a message from a friend.",
@@ -16,8 +19,8 @@ The learner studies for its own sake and understands theory best by using it. Th
 
 Write three cases from three different worlds: one from everyday life, one from work or public life, and one from a field that seems to have nothing to do with ${JSON.stringify(c.title)}.
 - "where": where it turns up, under 9 words, such as "A letting agent's email" or "The returns rule in a shop's code".
-- "material": the thing itself, written out in full so it can be worked on, 40 to 150 words. Not a description of it. Lay it out as the real thing would be, with a table or a list if it would have one. ${useGuides[u.mode] || useGuides.application} Invent it, make it realistic, and don't attribute it to a real person or organisation.
-- "task": what the learner has to do with it, ending in something they decide, fix, rewrite or advise. The lesson must be what makes it doable, but don't name the method or say which idea to use, because noticing that is half the skill. No "explain" or "define", and nothing that could be answered without the lesson.
+- "material": the thing itself, written out in full so it can be worked on, 40 to 150 words. Not a description of it. Lay it out as the real thing would be, with a table or a list if it would have one. ${useGuides[u.mode] || useGuides.application} ${REAL_THING}
+- "task": what the learner has to do with it, ending in something they decide, fix, rewrite or advise. The lesson must be what makes it doable, but don't name the method or say which idea to use, because noticing that is half the skill. ${NO_GIVEAWAY} No "explain" or "define", and nothing that could be answered without the lesson.
 - "worked": a full solution. Work it through step by step and check it before you write the task. If more than one answer is defensible, say what any good one must contain.
 - "covers": the numbers of the skills it uses.
 In one of the three, the obvious way of using the idea goes wrong or fits only partly, and noticing that is the point.

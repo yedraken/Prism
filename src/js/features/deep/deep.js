@@ -72,7 +72,7 @@ function deepAnswer() {
 /* The last call, on everything you wrote. Stopping early gives a shorter picture of the same kind. */
 function deepEnd(id) {
   return deepCall({ id, label:"Putting together what you understand now…" }, async work => {
-    const x = deeps().find(y => y.id === id), ideas = await deepIdeas(x), r = readDeepEnd(await ai(deepEndPrompt(x, ideas), { strong:true, job:"check", fresh:true, signal:work.ctrl.signal }), ideas); if (work.ctrl.signal.aborted) throw aborted();
+    const x = deeps().find(y => y.id === id), ideas = await deepIdeas(x), r = readDeepEnd(await ai(deepEndPrompt(x, ideas), { strong:true, job:"check", fresh:true, signal:work.ctrl.signal }), ideas, x); if (work.ctrl.signal.aborted) throw aborted();
     if (!r) throw new AIError("The summary came back incomplete. What you wrote is saved, so try again.");
     const y = changeDeep(id, z => { const t = deepNow(z); if (t?.said) t.doneAt = Date.now(); else z.turns = z.turns.filter(q => q !== t); z.end = r; z.doneAt = Date.now(); }); deepEvidence(y);
   });
@@ -80,7 +80,7 @@ function deepEnd(id) {
 /* Solid and shaky skills count towards the course, like any other use of them. An older lecture has no skills, so what's shaky goes to Review. */
 function deepEvidence(x) {
   if (x.end.doubt || x.second?.missing) return; const helped = x.turns.some(t => t.shown), list = savedCourses().map(mapSkills); let hit = false;
-  list.forEach(c => { const all = c.lessons.flatMap(u => u.skills || []), pick = v => all.filter(s => v.some(y => y.skills.includes(s.id))), good = pick(x.end.solid), bad = pick(x.end.shaky), won = good.filter(s => !bad.includes(s)); if (!won.length && !bad.length) return;
+  list.forEach(c => { const all = c.lessons.flatMap(u => u.skills || []), pick = v => all.filter(s => v.some(y => y.skills.includes(s.id))), good = pick(x.end.solid), bad = pick(x.end.shaky.filter(y => y.open)), won = good.filter(s => !bad.includes(s)); if (!won.length && !bad.length) return;
     if (won.length) traceSkill(won, helped ? "supported" : "transfer", true, `${x.where}: ${x.end.solid[0]?.text || ""}`, 5, "unclassified"); if (bad.length) traceSkill(bad, "transfer", false, `${x.where}: ${x.end.shaky[0]?.text || ""}`, 5, "unclassified"); c.edited = Date.now(); c.rev = (c.rev || 0) + 1; hit = true; });
   if (hit) saveCourses(list); if (!/^[OS]/.test(x.from)) return; const names = x.end.solid.flatMap(s => s.ideas).filter(i => !x.end.shaky.some(y => y.ideas.includes(i))).map(i => x.names[x.ideas.indexOf(i)]).filter(Boolean);
   [...new Set(names)].forEach(n => { unlockTransfer(n, "deeper"); creditPrereqs(n); implyPrereqs(n); });

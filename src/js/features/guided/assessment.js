@@ -32,8 +32,24 @@ function lessonProgress(u){
 function checkContext(c,u){
  return {discipline:c.discipline,part:c.lessons.indexOf(u)+1,total:c.lessons.length,topic:c.title};
 }
+// Said to the learner while the written questions are on their way, or when there are none.
+const ownExamples={
+ maths:"Make up a small case of your own and work it through. Then push one number to an extreme and check that the answer still makes sense.",
+ physsci:"Pick something you could measure. Say what would change, roughly how much and in what units.",
+ lifesci:"Pick a living thing you know and change one thing about its world. What happens next, step by step, and what stays the same?",
+ psychology:"Think of a claim you've heard about people. What else could explain it, and what would you compare to find out?",
+ socsci:"Think of a real case near you and change one thing in it. What follows, and why? What couldn't you tell just by watching?",
+ philosophy:"Think of an argument you've heard that turns on this. What does it take for granted, and is that right?",
+ history:"Think of another turning point you know about. What had been building, what set it off, and how do we know?",
+ geography:"Think of a place you know well. What would this explain about it, and would it still hold if you zoomed out?",
+ literature:"Think of a line you remember. Which word does the work, and how else could someone read it?",
+ artmedia:"Think of a picture, film or building you know. Which choice makes it work, and what would be lost without it?",
+ religion:"Think of a practice or a text you know of. How would someone inside the tradition read it, and how might a historian?",
+ wellbeing:"Think of some advice you've been given. What evidence would it need, and would it fit you?"
+};
 function freePrompt(s,u,c){
- const [label,task]=assessmentMethod(c.discipline,u.mode,c.title+" "+u.name);
- return {format:label,question:"Use the reasoning from “"+s.title+"” in an example of your own. "+task,
+ const [label]=assessmentMethod(c.discipline,u.mode,c.title+" "+u.name);
+ const task=label==="Formal reasoning"?"Take a rule or a promise from everyday life and put it in symbols. What would break it, and what does it stay silent about?":label==="Market analysis"?"Think of something whose price moved lately. Which side changed, buyers or sellers, and how could you tell?":ownExamples[c.discipline]||"Think of something real this applies to. What does it tell you there, and where would it stop working?";
+ return {format:label,question:"Try “"+s.title+"” on something of your own. "+task,
   answer:s.text,criteria:["Explain the connection to the passage.","Justify the result and identify an assumption."],covers:[],fallback:true};
 }

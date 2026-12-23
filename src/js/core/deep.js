@@ -12,7 +12,7 @@ function readDeep(raw, ideas) {
   const x = { where:againText(raw?.where, 90), material:againText(raw?.material, 3200), task:againText(raw?.task, 700), hint:againText(raw?.hint, 300), worked:againText(raw?.worked, 2600), final:againText(raw?.final, 160), edge:readDeepAsk(raw?.edge) };
   if (!x.where || !x.material || !x.task || !x.worked) return null;
   const needs = [...new Set((Array.isArray(raw.needs) ? raw.needs : []).filter(n => Number.isInteger(n) && ideas[n - 1]))], list = (needs.length ? needs : [1]).slice(0, 5).map(n => ideas[n - 1]);
-  return { ...x, ideas:list.map(i => i.id), names:list.map(i => i.name) };
+  return { ...x, ideas:list.map(i => i.id), names:list.map(i => i.name), ...(raw.quoted === true ? { quoted:true } : {}) };
 }
 /* Someone else's go at a problem, made without seeing the solution written with it. Two numbers that disagree mean one is wrong. */
 function readSecond(raw, final = "") {
@@ -38,10 +38,20 @@ function deepMove(x, t, back, now, id) {
   x.turns.push(turn); return turn;
 }
 /* What it showed: what is solid, what is shaky and how to put it right, and somewhere to go next. No score. */
-function readDeepEnd(raw, ideas) {
+/* What someone wrote that could still be shaky at the end. "open" is any answer that was never put right, and "all" adds their last answer and what they said they doubted. */
+function deepLoose(x) {
+  const said = (x?.turns || []).filter(t => t.said), last = said.at(-1); let open = [];
+  said.forEach(t => { if (t.kind === "rework") return; if (t.back?.settled) { if (t.kind !== "edge") open = []; } else if (t.back) open.push(t); });
+  const words = l => l.filter(Boolean).map(norm); return { open:words(open.map(t => t.said)), all:words([last?.said, ...open.map(t => t.said), ...said.map(t => t.unsure)]) };
+}
+/* A quote with a gap in it counts if every piece is there. */
+const quotedIn = (q, texts) => { const parts = String(q || "").split(/\.{3}|…/).map(norm).filter(p => p.includes(" ")); return !!parts.length && parts.every(p => texts.some(t => t.includes(p))); };
+/* Models like to find something shaky in everyone, or bring back a mistake that was put right. So each one has to quote what shows it, unless they gave up on part of it. "open" marks the ones that go back to an answer that was never put right, and only those count against a skill. */
+function readDeepEnd(raw, ideas, x) {
   const item = v => { const refs = (Array.isArray(v?.skills) ? v.skills : []).map(s => /^(\d+)\.(\d+)$/.exec(String(s))).filter(Boolean).map(m => ({ i:ideas[m[1] - 1], s:ideas[m[1] - 1]?.skills?.[m[2] - 1]?.id })).filter(r => r.i), nums = (Array.isArray(v?.ideas) ? v.ideas : []).filter(n => Number.isInteger(n) && ideas[n - 1]).map(n => ideas[n - 1]);
-    return { text:againText(v?.text, 260), fix:againText(v?.fix, 500), ideas:[...new Set([...nums, ...refs.map(r => r.i)].map(i => i.id))], skills:[...new Set(refs.map(r => r.s).filter(Boolean))] }; };
-  const list = (v, n) => (Array.isArray(v) ? v : []).map(item).filter(y => y.text).slice(0, n), solid = list(raw?.solid, 3).map(({ fix, ...y }) => y), shaky = list(raw?.shaky, 2);
+    return { ...(v?.open ? { open:true } : {}), text:againText(v?.text, 260), fix:againText(v?.fix, 500), ideas:[...new Set([...nums, ...refs.map(r => r.i)].map(i => i.id))], skills:[...new Set(refs.map(r => r.s).filter(Boolean))] }; };
+  const list = (v, n) => (Array.isArray(v) ? v : []).map(item).filter(y => y.text).slice(0, n), solid = list(raw?.solid, 3).map(({ fix, ...y }) => y), claims = (Array.isArray(raw?.shaky) ? raw.shaky : []).filter(y => y && typeof y === "object"), texts = deepLoose(x), gaveUp = (x?.turns || []).some(t => t.shown);
+  const backed = claims.filter(y => gaveUp || quotedIn(y.quote, texts.all)), shaky = list((backed.length || solid.length ? backed : claims.slice(0, 1)).map(y => ({ ...y, open:gaveUp || quotedIn(y.quote, texts.open) })), 2);
   if (!solid.length && !shaky.length) return null;
   const only = ideas.length === 1 ? [ideas[0].id] : null; if (only) [...solid, ...shaky].forEach(y => { y.ideas = only; });
   const question = againText(raw.next?.question, 300); const eye = Object.fromEntries(["first", "ignore", "change"].map(k => [k, againText(raw.eye?.[k], 420)]));

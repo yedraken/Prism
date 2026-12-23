@@ -28,7 +28,7 @@ const useBtn = (act, label, primary = false, extra = "") => `<button class="btn$
 function useCaseHtml(x) {
   const r = x.reply;
   return `<div class="spread"><strong>${esc(x.where)}</strong><button class="link" data-act="use-close">All cases</button></div>
-    <blockquote class="use-material">${askParas(x.material)}</blockquote><p class="lessonCopy"><b>${typeset(x.task)}</b></p>
+    ${thingHtml(x)}<p class="lessonCopy"><b>${typeset(x.task)}</b></p>
     ${r ? `<div class="stack" role="status"><strong class="${r.sound ? "use-good" : "use-again"}">${r.sound ? r.fits ? "That works." : "Right: it doesn't really fit here." : "Not yet."}</strong><p>${typeset(r.feedback)}</p>${r.redo ? `<p><b>Look again:</b> ${typeset(r.redo)}</p>` : ""}${r.shows && r.sound ? `<p class="ask-key"><span class="eyebrow">What using it shows</span>${typeset(r.shows)}</p>` : ""}${r.doubt ? `<p class="small sample-tag">The solution written with this case may be wrong, so it isn't counted. ${typeset(r.doubt)}</p>` : ""}</div>` : ""}
     ${r?.sound ? `<details class="small"><summary>What you did</summary>${answerHtml(x.answer)}</details>` : `<label class="field"><span>${r ? "Change your answer" : "What would you do?"}</span><textarea id="useAnswer" rows="5" maxlength="6000">${esc(answerShown(x.draft ?? x.answer ?? ""))}</textarea></label>${answerDraw("useAnswer")}<div class="row">${useBtn("use-check", r ? "Check again" : "Check it", true)}</div>`}
     ${x.worked && (r?.sound || (x.tries || 0) >= 2) ? `<details class="small"><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}
