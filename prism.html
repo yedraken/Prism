@@ -11924,6 +11924,8 @@ Object.assign(actions, {
 });
 $("drawDlg").addEventListener("input", e => { if (e.target.id !== "drawTitle") return; drawing.d.title = e.target.value; drawing.dirty = true; });
 $("drawDlg").addEventListener("close", () => { if (!drawing) return; if (drawing.to.raw || drawing.to.id || drawing.to.old) drop(DRAW_DRAFT); else drawKeep(); drawing = null; });
+/* Keeps a drag going when the finger leaves what it started on. A finger already lifted can't be held, which is fine. */
+const drawHold = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch {} };
 /* After a tap the browser also sends a click, to whatever is under the finger by then. If the page moved, that could be a button such as Clear.
    So the click that follows a touch on a drawing goes nowhere, unless a new touch began somewhere else. */
 let drawTouched = 0;
@@ -11966,7 +11968,7 @@ drawParts.boxes = {
     if (!e.isPrimary || e.button || !e.target.closest(".dw-world")) return; const p = boxPoint(e), dot = e.target.closest("[data-dot]"), box = e.target.closest("[data-box]"), edge = e.target.closest("[data-edge-id]");
     boxDrag = dot ? { link:true, id:box.dataset.box, way:dot.dataset.dot, from:boxOf(box.dataset.box), start:p, p } : box ? { id:box.dataset.box, start:p, p, off:{ x:boxOf(box.dataset.box).x - p.x, y:boxOf(box.dataset.box).y - p.y } } : edge ? { edge:edge.dataset.edgeId, start:p, p } : { empty:true, start:p, p, sx:e.clientX, sy:e.clientY };
     e.preventDefault(); // Otherwise the tap goes on to focus the drawing area, and the keyboard closes again.
-    if (box) { e.target.closest(".dw-box").setPointerCapture?.(e.pointerId); }
+    if (box) { drawHold(e.target.closest(".dw-box"), e); }
   },
   move(e, d, s) {
     const k = boxDrag; if (!k || !e.isPrimary) return; const p = boxPoint(e); if (k.empty) { if (Math.hypot(e.clientX - k.sx, e.clientY - k.sy) > 8) k.moved = true; return; }
@@ -12032,7 +12034,7 @@ drawParts.graph = {
       ${g.kind === "share" ? "" : names}</div>`;
   },
   paint(d) { const box = $("drawBody").querySelector(".dw-plot"), v = plotView(d), blank = d.graph.kind === "formula" && !v; box.innerHTML = v ? visualDraw[v.form](v).replace(/<label class="vz-slide">[\s\S]*?<\/label>/g, "").replace(/<p class="vz-rule">[\s\S]*?<\/p>/, "") : blank ? vPlot({ xr:d.graph.x, yr:d.graph.y || [-6, 6], x:d.graph.xName, y:d.graph.yName, title:"Empty graph" }) : `<p class="muted dw-empty">Your chart appears here as you type.</p>`; },
-  down(e, d, s) { if (d.graph.kind !== "formula" || !e.target.closest(".dw-plot")) return; e.preventDefault(); plotTouch ||= { on:new Map(), moved:false, held:false }; plotTouch.on.set(e.pointerId, [e.clientX, e.clientY]); e.target.closest(".dw-plot").setPointerCapture?.(e.pointerId); if (plotTouch.on.size === 1) plotTouch.start = [e.clientX, e.clientY]; else plotTouch.moved = true; },
+  down(e, d, s) { if (d.graph.kind !== "formula" || !e.target.closest(".dw-plot")) return; e.preventDefault(); plotTouch ||= { on:new Map(), moved:false, held:false }; plotTouch.on.set(e.pointerId, [e.clientX, e.clientY]); drawHold(e.target.closest(".dw-plot"), e); if (plotTouch.on.size === 1) plotTouch.start = [e.clientX, e.clientY]; else plotTouch.moved = true; },
   move(e, d) {
     const t = plotTouch, was = t?.on.get(e.pointerId); if (!was) return; const f = plotFrame(), g = d.graph; if (!f) return; if (!t.moved && Math.hypot(e.clientX - t.start[0], e.clientY - t.start[1]) < 7) return; if (!t.held) { drawStep(); t.held = true; } t.moved = true;
     if (t.on.size === 1) { const dx = (e.clientX - was[0]) / f.W * (f.x1 - f.x0), dy = (e.clientY - was[1]) / f.H * (f.y1 - f.y0); g.x = [f.x0 - dx, f.x1 - dx]; g.y = [f.y0 + dy, f.y1 + dy]; t.on.set(e.pointerId, [e.clientX, e.clientY]); }
@@ -12096,7 +12098,7 @@ drawParts.shapes = {
     const dots = d.shapes.list.length || shapeDrag ? "" : `<text class="tick" x="170" y="${(d.shapes.h * k / 2).toFixed(0)}" text-anchor="middle" font-size="13">Draw here</text>`; box.innerHTML = svg.replace("</svg>", ring + dots + "</svg>");
   },
   down(e, d, s) {
-    if (!e.isPrimary || e.button || !e.target.closest(".dw-paper")) return; e.preventDefault(); e.target.closest(".dw-paper").setPointerCapture?.(e.pointerId); const p = shapePoint(e, d);
+    if (!e.isPrimary || e.button || !e.target.closest(".dw-paper")) return; e.preventDefault(); drawHold(e.target.closest(".dw-paper"), e); const p = shapePoint(e, d);
     if (s.tool === "pick") { const near = d.shapes.list.map((x, i) => [shapeNear(x, p), i]).sort((a, b) => a[0] - b[0] || b[1] - a[1])[0], hit = near && near[0] < 5 ? near[1] : null, was = s.sel; s.sel = hit; shapeDrag = hit == null ? null : { pick:hit, last:p, start:p }; if (was !== hit) drawDraw(); return; }
     if (s.tool === "text") { shapeDrag = { text:p }; return; } if (d.shapes.list.length >= 60) { s.note = "That's as many shapes as one drawing can hold."; return drawDraw(); }
     shapeDrag = { a:p, pts:[p], made:null };

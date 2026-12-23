@@ -32,7 +32,7 @@ drawParts.shapes = {
     const dots = d.shapes.list.length || shapeDrag ? "" : `<text class="tick" x="170" y="${(d.shapes.h * k / 2).toFixed(0)}" text-anchor="middle" font-size="13">Draw here</text>`; box.innerHTML = svg.replace("</svg>", ring + dots + "</svg>");
   },
   down(e, d, s) {
-    if (!e.isPrimary || e.button || !e.target.closest(".dw-paper")) return; e.preventDefault(); e.target.closest(".dw-paper").setPointerCapture?.(e.pointerId); const p = shapePoint(e, d);
+    if (!e.isPrimary || e.button || !e.target.closest(".dw-paper")) return; e.preventDefault(); drawHold(e.target.closest(".dw-paper"), e); const p = shapePoint(e, d);
     if (s.tool === "pick") { const near = d.shapes.list.map((x, i) => [shapeNear(x, p), i]).sort((a, b) => a[0] - b[0] || b[1] - a[1])[0], hit = near && near[0] < 5 ? near[1] : null, was = s.sel; s.sel = hit; shapeDrag = hit == null ? null : { pick:hit, last:p, start:p }; if (was !== hit) drawDraw(); return; }
     if (s.tool === "text") { shapeDrag = { text:p }; return; } if (d.shapes.list.length >= 60) { s.note = "That's as many shapes as one drawing can hold."; return drawDraw(); }
     shapeDrag = { a:p, pts:[p], made:null };

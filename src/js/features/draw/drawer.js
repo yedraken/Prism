@@ -88,6 +88,8 @@ Object.assign(actions, {
 });
 $("drawDlg").addEventListener("input", e => { if (e.target.id !== "drawTitle") return; drawing.d.title = e.target.value; drawing.dirty = true; });
 $("drawDlg").addEventListener("close", () => { if (!drawing) return; if (drawing.to.raw || drawing.to.id || drawing.to.old) drop(DRAW_DRAFT); else drawKeep(); drawing = null; });
+/* Keeps a drag going when the finger leaves what it started on. A finger already lifted can't be held, which is fine. */
+const drawHold = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch {} };
 /* After a tap the browser also sends a click, to whatever is under the finger by then. If the page moved, that could be a button such as Clear.
    So the click that follows a touch on a drawing goes nowhere, unless a new touch began somewhere else. */
 let drawTouched = 0;

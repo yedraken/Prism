@@ -28,7 +28,7 @@ drawParts.boxes = {
     if (!e.isPrimary || e.button || !e.target.closest(".dw-world")) return; const p = boxPoint(e), dot = e.target.closest("[data-dot]"), box = e.target.closest("[data-box]"), edge = e.target.closest("[data-edge-id]");
     boxDrag = dot ? { link:true, id:box.dataset.box, way:dot.dataset.dot, from:boxOf(box.dataset.box), start:p, p } : box ? { id:box.dataset.box, start:p, p, off:{ x:boxOf(box.dataset.box).x - p.x, y:boxOf(box.dataset.box).y - p.y } } : edge ? { edge:edge.dataset.edgeId, start:p, p } : { empty:true, start:p, p, sx:e.clientX, sy:e.clientY };
     e.preventDefault(); // Otherwise the tap goes on to focus the drawing area, and the keyboard closes again.
-    if (box) { e.target.closest(".dw-box").setPointerCapture?.(e.pointerId); }
+    if (box) { drawHold(e.target.closest(".dw-box"), e); }
   },
   move(e, d, s) {
     const k = boxDrag; if (!k || !e.isPrimary) return; const p = boxPoint(e); if (k.empty) { if (Math.hypot(e.clientX - k.sx, e.clientY - k.sy) > 8) k.moved = true; return; }
