@@ -1,0 +1,48 @@
+// Every screen at phone widths with every section opened: nothing may stick out of its card or the page, and every control is styled.
+const APP=require('./_app');const {chromium,devices}=require('playwright');
+const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
+const SHOTS=process.env.SHOTS;
+(async()=>{const b=await chromium.launch(),errs=[];const bad={};
+for(const width of [320,360,412]){
+ const c=await b.newContext({...devices['Pixel 7'],viewport:{width,height:780},colorScheme:'dark'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await c.route(/^https?:/,r=>r.abort());
+ await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
+ await p.addStyleTag({content:'*{letter-spacing:.03em!important}'}); // Stands in for wider phone fonts.
+ await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.ahead=false;S.ai.visuals=false;persistAI();
+  const text='A conditional promises only one direction. '.repeat(14);
+  const body=g=>({edition:35,generation:g,title:'What "if" promises and what it leaves completely open',level:'intermediate',overview:text.slice(0,240),sections:['What a promise says','When it is broken'].map((t,i)=>({title:t,text,evidence:[{source:'S1',quote:'A short exact excerpt from a reading.'}],micro:{idea:'One idea.'},check:{question:'When exactly is it broken?',answer:'When the first part holds and the second fails.',criteria:['a','b'],covers:[1]}})),why:text,keyTerms:[{term:'Conditional',meaning:'A claim that one thing follows if another holds.'}],debates:[{issue:'Is it always truth-functional?',summary:'Not everyone agrees.'}],gaps:['How does it work in ordinary speech?'],unlocks:['Proof'],bigPicture:text.slice(0,160),issues:['A concern worth reading.'],reviewed:true,look:[],timing:{mode:'balanced',search:1,draft:20,ready:40,first:9,events:[{label:'Lecture',ms:20000}]},
+   see:{at:1,looks:[],pics:[{url:'https://upload.wikimedia.org/x/960px-a.png',full:'https://upload.wikimedia.org/a.png',title:'A picture with a rather long title about truth tables',caption:'c',w:640,h:400,by:'Jane Doe',from:'Wikipedia',license:'CC BY-SA 4.0',link:'https://example.org',section:1,note:'Look at the row that is false.'}],vids:[{type:'youtube',url:'https://www.youtube.com/watch?v=AAAAAAAAAAA',embedUrl:'x',thumb:'https://i.ytimg.com/a.jpg',title:'Conditionals explained slowly and carefully',by:'Wi-Phi',from:'YouTube',secs:500,note:'Step by step.'}]},
+   tasks:[{question:'Does the last line follow? Explain each step.',answer:'No.',reason:'It denies the first part.',covers:[1],level:3,flash:{front:'f',back:'b'}},{question:'Write a case where it does follow.',answer:'x',reason:'y',covers:[1],level:4,flash:{front:'f2',back:'b2'}}]});
+  const L=(id,n,x)=>({name:n,goal:'Test a conditional in a new and unfamiliar situation',use:'You can tell what a contract really commits you to.',mode:'formal',concepts:['Conditional'],requires:[],skills:[{id:'s'+id,name:'Translate an ordinary sentence',criterion:'c'}],reading:[],refs:[{id:'S1',label:'Conditional (Stanford Encyclopedia)',url:'https://example.org/a/very/long/address/that/does/not/break',kind:'Wikipedia'}],videos:[],...x});
+  window.mk=()=>{save(courseKey,[]);rememberCourse({id:'lo',title:'Propositional logic and its everyday uses',discipline:'philosophy',level:'intermediate',at:1,pace:tempoDefaults(),mode:'balanced',capability:'c',lessons:[L('a','Ordinary sentences to symbols',{done:true,completedAt:Date.now()-9*DAY,body:body('g0'),uses:[{id:'u',at:1,edited:1,where:"A letting agent's email",material:text,task:'What do you say?',worked:'w',covers:[1],answer:'a',tries:1,reply:{sound:true,fits:true,feedback:'f',shows:'s'}}]}),L('b','What "if" really promises',{body:body('g1')}),L('c','When an argument is valid')]})};mk();
+  addCards([{kind:'card',topic:'Logic',scenario:'What makes an argument valid?',expertKey:'True premises could never lead to a false conclusion.',dueAt:1},{kind:'fact',topic:'Logic',scenario:'Define a tautology.',expertKey:'Always true.',dueAt:1}]);
+  save('prism_media',[{id:'m',key:'k',kind:'pic',url:'https://upload.wikimedia.org/x/960px-a.png',full:'f',title:'A saved picture',at:1,topic:'Conditionals'}]);
+  save('prism_vault',[{id:1,title:'A note',content:'c '.repeat(80),at:1}]);
+  save('prism_questions',[{id:'q1',title:'Why does time only go forwards?',discipline:'physsci',keep:true,at:1,edited:1,rev:1,steps:[{id:'s1',at:1,edited:1,question:'Why does time only go forwards?',kind:'start',depth:1,search:'',stage:'learn',guess:'g',sure:1,reaction:'r',answer:text,key:'One idea.',support:[],case:{situation:text.slice(0,200),question:'Which way?',options:['The first option is fairly long','The second option'],answer:0,why:'w'}}]}]);});
+ const check=async name=>{
+  await p.evaluate(()=>{const top=[...document.querySelectorAll('dialog[open]')].at(-1)||document;top.querySelectorAll('details').forEach(d=>{d.open=true})});await p.waitForTimeout(60);
+  const r=await p.evaluate(()=>{const top=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body,out=[],W=innerWidth,scrolls=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement){const o=getComputedStyle(x).overflowX;if((o==='auto'||o==='scroll'||o==='hidden')&&!x.matches('dialog,.dlg,#mediaBody'))return true}return false};
+   if(document.documentElement.scrollWidth>W+1)out.push('PAGE '+document.documentElement.scrollWidth);
+   for(const e of top.querySelectorAll('*')){if(!e.checkVisibility||!e.checkVisibility()||e.closest('svg')&&e.tagName!=='svg'||e.closest('math,.katex'))continue;const q=e.getBoundingClientRect();if(!q.width||!q.height)continue;const id=e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).join('.'):'');
+    if(!scrolls(e)){if(q.right>W+1||q.left<-1)out.push('off page: '+id);else{const card=e.parentElement?.closest('.item,.learning,.card,dialog,.dlg,.box');if(card){const k=card.getBoundingClientRect();if(q.right>k.right+1||q.left<k.left-1)out.push('outside card: '+id)}}}
+    if(e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea')){const s=getComputedStyle(e);if(s.borderTopStyle!=='none'&&parseFloat(s.borderTopWidth)>0||s.borderRadius==='0px')out.push('unstyled: '+id)}
+    if(e.matches('.seg')){const t=[...e.children].filter(x=>x.offsetWidth).map(x=>x.offsetTop);if(new Set(t).size>1)out.push('off page: choices on two rows '+id)}
+    if(e.matches('input[type=file]')&&getComputedStyle(e,'::file-selector-button').borderTopStyle==='outset')out.push('unstyled: '+id);
+    if(e.matches('button,a.btn,summary,select')&&q.height<28&&!e.closest('p,li,.journal,td')&&!e.matches('.link'))out.push(`small to tap (${Math.round(q.height)}): `+id);
+   }return [...new Set(out)]});
+  if(r.length)(bad[width+' '+name]=r);if(SHOTS&&width===360)await p.screenshot({path:`/tmp/shots/L-${name.replace(/\W+/g,'-')}.png`,fullPage:true});
+ };
+ const go=(t,f)=>p.evaluate(([t,f])=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());showTab(t);if(f)(0,eval)(f)},[t,f]);
+ await go('today');await check('today');await go('today','dailyStart(dailyParts())');await check('session');await p.evaluate(()=>drop('prism_daily'));
+ await go('guided',"courseScreen='new';guidedRender()");await check('course setup');
+ await go('guided',"courseScreen='resume';guidedRender()");await check('lesson');
+ for(const m of ['scroll','review'])await go('guided',`{const c=courses()[0];c.lessons[1].viewMode='${m}';rememberCourse(c);guidedRender()}`).catch(()=>{}),await check('lesson '+m);
+ await go('guided',"{const c=courses()[0];c.lessons[1].viewMode='lecture';c.lessons[1].phase=1;rememberCourse(c);guidedRender()}");await check('practice question');
+ await go('guided',"{const c=courses()[0];c.lessons[1].phase=0;c.at=2;rememberCourse(c);guidedRender()}");await check('lesson start');
+ await p.evaluate(()=>openQuestion('q1'));await check('question');
+ await go('practice');await check('practice');await go('queue');await check('review');await go('vault');await check('library');await go('workbench');await check('older workspace');
+ await go('today');for(const s of await p.evaluate(()=>[...document.querySelectorAll('#settingsDlg [data-act=stab], [data-act=stab]')].map(x=>x.dataset.s))){await p.evaluate(s=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openSettings(s)},s);await check('settings '+s)}
+ await c.close();}
+const t=await b.newContext({viewport:{width:1280,height:800},hasTouch:true}),q=await t.newPage();await t.route(/^https?:/,r=>r.abort());await q.goto(APP);await q.waitForFunction(()=>window.prismReady===true);
+ok('nothing in the top bar overlaps on a large tablet',await q.evaluate(()=>{const x=[...document.querySelectorAll('header .brand,header .tab,header .ai-pick,header button:not(.tab)')].filter(e=>e.offsetWidth).map(e=>({l:e.getBoundingClientRect().left,r:Math.max(e.getBoundingClientRect().right,e.getBoundingClientRect().left+e.scrollWidth),y:e.getBoundingClientRect().top}));return x.every((a,i)=>x.every((o,j)=>i===j||a.r<=o.l+1||o.r<=a.l+1||Math.abs(a.y-o.y)>40))}));
+const all=Object.entries(bad);ok('nothing sticks out, at any phone width, with everything open',!all.some(([,v])=>v.some(x=>/PAGE|off page|outside/.test(x))));ok('every control is styled',!all.some(([,v])=>v.some(x=>/unstyled/.test(x))));ok('every button is big enough to tap',!all.some(([,v])=>v.some(x=>/small to tap/.test(x))));
+all.forEach(([k,v])=>console.log('  ',k,'\n      '+v.slice(0,14).join('\n      ')));console.log('errs',[...new Set(errs)]);await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)});

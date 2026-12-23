@@ -1,15 +1,15 @@
 const generationModes={fast:"Fast",balanced:"Balanced",academic:"Academic"};
+const modeHints={fast:"Shorter lessons and the quickest wait. Every lesson is still checked. 2 AI calls each.",balanced:"Full lessons with written checks. Checking starts while the lesson is still being written. 4 AI calls each.",academic:"Deeper lessons on your stronger model, with claims compared against the best evidence. Slower. 4 AI calls each."};
+$("guidedView").addEventListener("change",e=>{if(e.target.id==="generationMode")$("modeHint").textContent=modeHints[e.target.value];});
 function studySetup(){
  const pref=load("prism_learning_options",{});
- return `<details class="item"><summary>Generation, syllabus and review</summary><div class="stack">
- <label class="field">Generation<select id="generationMode">${Object.entries(generationModes).map(([k,v])=>`<option value="${k}" ${k===(pref.mode||"balanced")?"selected":""}>${v}</option>`).join("")}</select></label>
- <p class="small">Fast uses a concise lecture, local questions and an independent review. DeepSeek thinking is off for Fast planning and writing. Balanced adds generated written checks, with up to one extra call to repair them. Academic uses your stronger model and deeper treatment.</p>
+ return `<details class="item"><summary>More options</summary><div class="stack">
+ <label class="field">Writing<select id="generationMode">${Object.entries(generationModes).map(([k,v])=>`<option value="${k}" ${k===(pref.mode||"balanced")?"selected":""}>${v}</option>`).join("")}</select></label>
+ <p class="small muted" id="modeHint">${modeHints[pref.mode]||modeHints.balanced}</p>
  <label class="field">Earlier material in practice<select id="mixShare">${[null,0,20,30,40,50].map(x=>`<option value="${x??""}" ${pref.cumulative===x?"selected":""}>${x===null?"Adaptive · 20–40%":x+"%"}</option>`).join("")}</select></label>
- <small>Shares are approximate because each question is kept whole.</small>
- <label class="field">Blended price per million tokens (optional)<input type="number" id="tokenRate" min="0" step="0.01" value="${Number(pref.rate)||""}"></label>
- <label class="field">Syllabus, outline or textbook contents<textarea id="outlineText" rows="5" maxlength="16000" placeholder="Paste the material to include in your plan"></textarea></label>
+ <label class="field">Follow a syllabus or contents page<textarea id="outlineText" rows="4" maxlength="16000" placeholder="Paste it here, or choose a text file below"></textarea></label>
  <input aria-label="Import text syllabus" type="file" id="outlineFile" accept=".txt,.md,.csv,text/plain">
- <small>Up to 16,000 characters. Planning sends this text to your selected provider.</small></div></details>`;
+ <label class="field">Your price per million tokens, for cost estimates<input type="number" id="tokenRate" min="0" step="0.01" inputmode="decimal" placeholder="Optional" value="${Number(pref.rate)||""}"></label></div></details>`;
 }
 $("guidedView").addEventListener("change",async e=>{
  if(e.target.id!=="outlineFile")return;
@@ -27,7 +27,7 @@ function readOptions(){
  return {...options,outline:$("outlineText")?.value.trim()||""};
 }
 function generationEstimate(c){
- const calls=c.mode==="fast"?2:3,log=load("prism_calls",[]).filter(x=>x.ms>0&&x.inTok&&x.outTok).slice(0,30);
+ const calls=c.mode==="fast"?2:4,log=load("prism_calls",[]).filter(x=>x.ms>0&&x.inTok&&x.outTok).slice(0,30);
  const mean=fn=>log.reduce((a,x)=>a+fn(x),0)/log.length;
  const history=c.lessons.map(u=>u.body?.timing).filter(t=>t&&t.mode===(c.mode||"balanced")&&t.provider===S.ai.active&&t.ready>0&&!t.background).slice(-9).sort((a,b)=>a.ready-b.ready);
  const median=history[Math.floor(history.length/2)];

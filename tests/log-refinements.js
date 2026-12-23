@@ -13,7 +13,7 @@ await p.evaluate(()=>{showTab('workbench');S.ai.p.deepseek={key:'k',model:'deeps
 
 // 1. The live preview reads half-written JSON in one pass, and a very long string can't overflow the stack.
 const live=await p.evaluate(()=>{const big='x'.repeat(400000);return [liveFields('{"title":"A \\"quoted\\" title","sections":[{"heading":"One","teaching":"First line\\nsecond \\u00e9 and half-writ',"teaching"),liveFields('{"title":"A \\"quoted\\" title"',"title"),liveFields('{"teaching":"'+big,"teaching")[0].length,liveFields('{"heading" : "spaced"}',"heading")]});
-ok('live fields',live[0][0]==='First line second é and half-writ'&&live[1][0]==='A "quoted" title'&&live[2]===400000&&live[3][0]==='spaced',JSON.stringify(live).slice(0,120));
+ok('live fields',live[0][0]==='First line\nsecond é and half-writ'&&live[1][0]==='A "quoted" title'&&live[2]===400000&&live[3][0]==='spaced',JSON.stringify(live).slice(0,120));
 const sent=await p.evaluate(()=>{const t='One sentence. Two "quoted." Three! '+'word '.repeat(60000);return [sentences(t).join('')===t,sentences(t).length,sourceChunks('y'.repeat(300000)).length]});
 ok('sentence splitting keeps every character',sent[0]&&sent[1]===4&&sent[2]>=1,String(sent));
 

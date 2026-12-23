@@ -8,14 +8,15 @@ Question: ${JSON.stringify(step.question)}${step.question === q.title ? "" : `\n
 Their first guess: ${askGuess(step)}
 Depth ${step.depth} of ${DEPTHS.length}, "${d.name}": ${d.brief}
 
-Write like a brilliant friend who knows the subject: direct, concrete and exact. No flattery, no filler, no headings, no markdown. Never say "great question".
+Write like a brilliant friend who knows the subject: direct, concrete and exact. No flattery, no filler, no headings. Never say "great question".
 - "reaction": one or two sentences on their guess. Name the exact part that holds and the exact part that doesn't. If it was right, say so plainly and point at what it leaves out. If they had no idea, open with the most surprising concrete fact instead.
-- "answer": ${d.words} words in short paragraphs separated by \\n\\n. Answer the question in the first sentence. Then explain why, following cause or reasoning rather than listing facts, with one concrete example. Deal with the mistake in their guess where it matters. If the question is open or disputed, say so and explain what the disagreement turns on. Say when evidence is thin. Never invent a figure, quotation or name.
+- "answer": ${d.words} words in short paragraphs separated by \\n\\n. Answer the question in the first sentence. Then explain why, following cause or reasoning rather than listing facts, with one concrete example. Deal with the mistake in their guess where it matters. If the question is open or disputed, say so and explain what the disagreement turns on. Say when evidence is thin. Never invent a figure, quotation or name. It may hold a table or one small diagram, written as described at the end, if that shows the answer faster than words.
 - "key": the one idea worth remembering in a year, in one plain sentence.
 - "case": a new situation, not mentioned in the answer, that can only be settled by using the key idea. Work it out before you write the options. Give three options that sound equally reasonable and are about equally long. Exactly one is defensible. Each wrong one follows from a real misunderstanding, named in its "trap". If the main question is open, ask something that still has a defensible answer, such as what a particular view would have to say here. Everything needed to decide must be in the case. "answer" is the number of the right option, counting from 1. "why" explains it in two or three sentences without mentioning option numbers.
 - "evidence": up to 3 passages from the reference material that support the answer, each copied exactly, 8 to 40 words. The references were found automatically and may be irrelevant, so use none if none fits.
 - "look": ${LOOK_BRIEF}. Here, at most 2 pictures and 1 video.
 - "discipline": the closest of ${Object.keys(DISCIPLINES).join(", ")}.
+${visualGuide("", "none or one of these")}
 Return JSON in this order: {"reaction":"","answer":"","key":"","case":{"question":"","options":[{"text":"","trap":"empty for the right one"}],"answer":1,"why":""},"evidence":[{"source":"S1","quote":""}],${LOOK_SHAPE},"discipline":""}
 
 Reference material:

@@ -14,7 +14,6 @@ function shortLessonCards(c,u,f){
   else parts.forEach(x=>add("Concept",s.title,lessonText(x.text)+(x.last?seen+deep:"")));
   if(m.predict&&m.outcome)add("Predict",m.predict,`<label class="field">What do you expect?<textarea rows="2" maxlength="1200"></textarea></label><details><summary>Reveal and compare</summary>${lessonText(m.outcome)}</details>`);
   if(f?.section===i+1)add("Experiment",s.title,"<p>Predict the effect of changing one setting. Which features stay fixed?</p>"+figureHtml(f));
-  if(i===0&&labCatalogue.some(x=>x[1].test(u.name+" "+c.title)))add("Interactive model","Test a prediction",labChooser(c,u));
   if(m.steps?.length>=2)add("Worked example",m.case||s.title,m.steps.reduceRight((next,step,j)=>`<details><summary>Predict step ${j+1}, then reveal</summary>${lessonText(step)}${next}</details>`,""));
   if(m.mistake&&m.fix)add("Find the error",m.mistake,`<details><summary>Check the reasoning</summary>${lessonText(m.fix)}</details>`);
   if(s.evidence?.length)add("Evidence","What does this support?",s.evidence.map(e=>`<blockquote>${esc(e.quote)}<br>${esc(u.refs?.find(r=>r.id===e.source)?.label||e.source)}</blockquote>`).join("")+`<details><summary>Return to the argument</summary>${lessonText(s.text)}</details>`);

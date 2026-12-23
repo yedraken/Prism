@@ -25,6 +25,10 @@ core/see-it.js
 core/again.js
 core/course-merge.js
 core/question-loop.js
+core/json-fix.js
+core/blocks.js
+core/formula.js
+core/visual-forms.js
 
 # Prompts: the wording of every AI request, in one place. Builders are called at run time.
 prompts/house-style.js
@@ -43,6 +47,7 @@ prompts/prereqs.js
 prompts/question.js
 prompts/use-it.js
 prompts/see.js
+prompts/visuals.js
 prompts/again.js
 
 # Services: storage, the AI providers, speech, sync, and app state.
@@ -133,6 +138,10 @@ features/guided/runner.js
 features/guided/focus.js
 features/guided/katex.js
 features/guided/notation.js
+features/visuals/render.js
+features/visuals/plots.js
+features/visuals/special.js
+features/visuals/panel.js
 features/guided/recall.js
 features/guided/author.js
 features/guided/cardLibrary.js

@@ -39,7 +39,7 @@ function upgradeOldCards() {
 /* Reads one field's values out of JSON that is still arriving, including the one being written now.
    One pass with no backtracking. The pattern this replaces could overflow Firefox's stack on a long lecture. */
 function liveFields(text, name) {
-  const out = [], key = `"${name}"`; let at = 0;
+  const out = [], key = `"${name}"`; let at = 0; text = fixEscapes(text);
   for (;;) {
     let i = text.indexOf(key, at); if (i < 0) break; i += key.length;
     while (text[i] === " " || text[i] === "\n") i++;
@@ -51,7 +51,7 @@ function liveFields(text, name) {
       if (text[j] !== "\\") { s += text[j]; continue; }
       const c = text[++j]; if (c === undefined) break;
       if (c === "u") { s += String.fromCharCode(parseInt(text.slice(j + 1, j + 5), 16) || 32); j += 4; }
-      else s += "ntr".includes(c) ? " " : c;
+      else s += c === "n" ? "\n" : "tr".includes(c) ? " " : c; // Line breaks matter to lists, tables and diagrams.
     }
     out.push(s); at = j + 1;
   }

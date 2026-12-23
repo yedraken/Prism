@@ -66,7 +66,7 @@ function focusView(){
  <progress max="${session.total}" value="${session.total-session.keys.length}"></progress>
  <small>${session.keys.length} left · ${esc(c.title)} · ${esc(u.name)}</small>
  
- <h3>${typeset(q.question)}</h3>
+ ${questionHtml(q.question)}
  ${shown?`<div class="item"><b>Your response</b>${lessonText(session.reply||"Could not recall")}</div>
  <b>Compare your reasoning</b>${lessonText(q.answer)}${q.reason?lessonText(q.reason):""}
  ${q.criteria?.length?`<ul>${q.criteria.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}

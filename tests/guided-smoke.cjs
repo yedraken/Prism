@@ -76,7 +76,8 @@ async function smoke(){
  wikiExtract=async()=>{};extraSources=()=>[];doajSearch=async()=>{};
  const quote="Bayes connects the likelihood to the base rate.";
  findEvidence=async()=>[{label:"Bayes research",url:"https://doi.org/10.1234/example",text:quote},{label:"Other",text:"Ignore"}];
- const draft={title:"Probability",keyTerms:[{term:"Prior",meaning:"Probability before new evidence."}],overview:"Bayes explains uncertainty",sections:[{heading:"Conditional probability",teaching:quote+" Details.".repeat(220),evidence:[{source:"S1",quote},{source:"S1",quote:"invented words in a quotation"}]}]};
+ const drawn="\n\n```process: From prior to posterior\nPrior | what you believed\nLikelihood\nPosterior\n```";
+ const draft={title:"Probability",keyTerms:[{term:"Prior",meaning:"Probability before new evidence."}],overview:"Bayes explains uncertainty",sections:[{heading:"Conditional probability",teaching:quote+" Details.".repeat(220)+drawn,evidence:[{source:"S1",quote},{source:"S1",quote:"invented words in a quotation"}]}]};
  const diagram={kind:"process",title:"Evidence",section:1,items:[{label:"Likelihood"},{label:"Probability"}]};
  const trialPrompts=[];
  const mock=async p=>{
@@ -104,7 +105,7 @@ async function smoke(){
  const [c,x]=currentUnit(),b=x.body;
  ok(b?.reviewed&&b.tasks.length===0&&trialPrompts.length===4,"separate review");
  ok(b.sections[0].text===draft.sections[0].teaching&&b.sections[0].evidence.length===1,"quote filter and prose");
- ok($("studyFigure")&&$("lessonLinks").querySelector('a[href*="youtube.com"]')&&$("guidedView").textContent.includes("Source passages"),"reader");
+ ok($("guidedView").querySelector(".vz[data-form=flow]")&&$("lessonLinks").querySelector('a[href*="youtube.com"]')&&$("guidedView").textContent.includes("Sources for this part"),"reader");
  const pending=[];
  ai=async prompt=>new Promise(resolve=>pending.push(()=>resolve(mock(prompt))));
  const batch=reviewAndQuiz(readLecture(draft,[]),[],x,c.pace);
@@ -160,10 +161,9 @@ async function smoke(){
  ok(modelPlot({kind:"probability",prior:.4,hit:.8,other:.2},false).includes("P(B) = 0.44"),"conditional probability");
  ok(!modelPlot({kind:"polynomial",a:0,b:0,c:0},false).includes("NaN"),"constant function");
  ok(!parseFigure({kind:"market"},b),"unrelated graph");
- $("figureKind").value="market";
- await actions["draw-figure"]($("guidedView").querySelector('[data-act="draw-figure"]'));
+ {const [cc,uu]=currentUnit();uu.body.diagram=parseFigure({kind:"market"},b,true);rememberCourse(cc);guidedRender();}
  const shift=$("studyFigure").querySelector("[data-shift=demand]");shift.value=2;shift.dispatchEvent(new Event("input",{bubbles:true}));
- ok($("figNotice").textContent.includes("quantity rises")&&currentUnit()[1].body.diagram.demand===2,"interactive graph");actions["remove-figure"]();ok(!$("studyFigure"),"remove diagram");
+ ok($("figNotice").textContent.includes("quantity rises")&&currentUnit()[1].body.diagram.demand===2,"a saved diagram from an earlier version still works");actions["remove-figure"]();ok(!$("studyFigure"),"remove diagram");
  ai=async()=>({issues:["Example contradicts conclusion"],blocking:true});
  const flagged=structuredClone(b);await reviewLecture(flagged,[],x,c.pace);let blocked=false;
  try{await preparePractice(c,{...x,body:flagged},{});}catch{blocked=true;}ok(blocked,"blocked draft");
@@ -213,7 +213,7 @@ async function smoke(){
   await teachCourse(trial,trial.lessons[0],{});
   ok(!trial.lessons[0].body.diagram&&trial.pace.depth==="extended","depth and diagram settings");
   rememberCourse(trial);courseScreen="resume";showTab("guided");
-  ok($("guidedView").textContent.includes("Lesson coverage"),"coverage visible");
+  ok($("guidedView").textContent.includes("Skills in this lesson"),"coverage visible");
   await step("try");
   for(let k=0;k<questions;k++){
    ok(courses()[0].lessons[0].phase===k+1,"question position");$("courseAnswer").value="test";await step("check");await step("next");
@@ -350,9 +350,9 @@ async function smoke(){
  unit0.viewMode="scroll";
  rememberCourse(sim);courseScreen="resume";showTab("guided");
  ok($("cardStream").textContent.includes("Find the error")&&$("cardStream").textContent.includes("Worked example"),"purpose-built cards");
- const pick=$("guidedView").querySelector("[data-lab-select]");pick.value="1";pick.dispatchEvent(new Event("change",{bubbles:true}));
+ await step("mode","lecture");{const [cc,uu]=currentUnit();setSection(uu,0,uu.body.sections[0].text+"\n\n```slope: Slope and area\n```");rememberCourse(cc);guidedRender();}
  const slider=$("guidedView").querySelector("[data-lab]");slider.value="3";slider.dispatchEvent(new Event("input",{bubbles:true}));
- ok($("guidedView").querySelector("[data-illustration]").textContent.includes("Slope 6"),"slider redraw");
+ ok($("guidedView").querySelector("[data-illustration]").textContent.includes("Slope 6"),"slider redraw");await step("mode","scroll");
  for(const field of $("guidedView").querySelectorAll("[data-quiz] textarea"))field.value="Reason";
  ai=async()=>({marks:[{i:0,pass:true,feedback:"Good"},{i:1,pass:false,feedback:"Check assumption",error:"assumption",retry:{example:"Consider another case.",question:"Which condition changed?",answer:"The prior."}}]});
  await actions["batch-grade"]($("guidedView").querySelector('[data-act="batch-grade"]'));

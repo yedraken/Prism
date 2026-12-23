@@ -1,6 +1,3 @@
-function lessonText(t){
- return String(t).replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]/g,x=>x.replace(/\n/g," ")).split(/\n+|(?<=\.)\s+(?=Step \d)/).filter(Boolean).map(s=>`<p class="lessonCopy${/^[∀∃¬(]|^[A-Z]\([a-z]/.test(s)&&s.length<125?" expression":""}">${typeset(s.trim())}</p>`).join("");
-}
 function renderTeaching(c,u){
  const b=u.body;
  const intro=b.problem.replace(/^Puzzle[.:]\s*/i,"");

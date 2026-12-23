@@ -106,7 +106,7 @@ function askCard(main = true) {
 const askSteps = s => { const at = stepStage(s); return `<ol class="ask-steps" aria-label="Where you are">${["Guess", "Learn", "Try it", "Think again"].map((n, i) => `<li class="${i < at ? "on" : ""}"${i === at ? ` aria-current="step"` : ""}>${n}</li>`).join("")}</ol>`; };
 const askDepth = n => `<span class="ask-depth" title="Depth ${n} of ${DEPTHS.length}"><span aria-hidden="true">${DEPTHS.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>${esc(DEPTHS[n - 1].name)}</span>`;
 const askSure = v => `<div class="conf-pick" role="group" aria-label="How sure are you?"><span class="small muted">How sure?</span>${CONF.map(([n, t]) => `<button class="chipbtn" type="button" data-act="ask-sure" data-v="${n}" aria-pressed="${v === n}">${t}</button>`).join("")}</div>`;
-const askParas = t => String(t).split(/\n{2,}|\n/).filter(x => x.trim()).map(x => `<p class="lessonCopy">${typeset(x.trim())}</p>`).join("");
+const askParas = t => lessonText(t); // Paragraphs, and any table, formula or diagram in them.
 const askSupport = s => s.support?.length ? `<details class="small"><summary>Backed by ${s.support.length === 1 ? "a source passage" : `${s.support.length} source passages`}</summary>${s.support.map(e => `<p>“${esc(e.quote)}” ${readingUrl(e.url) ? `<a href="${esc(readingUrl(e.url))}" target="_blank" rel="noopener">${esc(e.label)}</a>` : esc(e.label)}</p>`).join("")}</details>` : `<p class="small sample-tag">From the AI's general knowledge. No source passage was matched to this.</p>`;
 const askWaiting = () => `<div class="stack" role="status"><p class="muted">${esc(askWork.label)}</p><div id="askLive"></div><div>${askBtn("ask-cancel", "Cancel")}</div></div>`;
 function askStream() {

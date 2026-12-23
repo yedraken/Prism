@@ -1,7 +1,4 @@
 const figureTypes={polynomial:"Linear or quadratic function",probability:"Probability tree",normal:"Standard normal area",process:"Process",causal:"Causal chain",argument:"Argument",timeline:"Timeline",compare:"Comparison",tree:"Decision tree",market:"Supply and demand",ceiling:"Price ceiling",floor:"Price floor",frontier:"Production possibilities",bars:"Bar chart",line:"Line chart",scatter:"Scatter plot",venn:"Overlapping sets",matrix:"Matrix"};
-function diagramInstruction(){
- return `Only if visual reasoning helps, include diagram {"kind":"${Object.keys(figureTypes).join(" or ")}","title":"brief","section":1,"caption":"what to notice","items":[{"label":"short phrase","note":"why it matters"}]}. The section is 1-based. Use 2–6 items in order, each label at most 32 characters. For argument, premises lead to the last item. Tree has a root then two outcomes. Venn has left, right, overlap. Matrix is a two-column comparison, row by row. Market is only for supply and demand, use no items and include demand and supply shifts as integers -3 to 3, positive means right. Prioritise economics curves over generic boxes for market lessons. For price controls choose ceiling or floor, for production possibilities choose frontier. Economic curves are conceptual and need no items. For bars, line and scatter use 2–6 items with label and numeric value, axisX and axisY. Use only numbers explicitly taught, scatter needs numeric labels for x. For polynomial (y=ax²+bx+c) give a in [-3,3] and b,c in [-5,5]. For a binary probability tree give prior=P(A), hit=P(B|A), other=P(B|not A). For standard normal left-tail area give z in [-4,4]. These three plots have no items. Explain the parameters in the caption, using only values taught. No SVG markup or invented facts. Otherwise null.`;
-}
 const plotLimit=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number(v)||0));
 function parseFigure(raw,b,manual=false){
  if(!raw||!Object.hasOwn(figureTypes,raw.kind))return null;
@@ -63,31 +60,9 @@ function figureHtml(f){
  <p class="small" id="figNotice" aria-live="polite">${esc(f.caption)}</p>
  <div class="row"><button class="link" data-act="figure-save" data-format="svg">Save SVG</button><button class="link" data-act="figure-save" data-format="png">Save PNG</button></div></figure>`;
 }
-function figureEditor(u){
- const f=parseFigure(u.body.diagram,u.body,true);
- return `<details class="item"><summary>${f?"Edit diagram":"Draw a diagram"}</summary><div class="stack">
- <label class="field">Diagram type<select id="figureKind">${Object.entries(figureTypes).map(([k,n])=>`<option value="${k}" ${k===f?.kind?"selected":""}>${n}</option>`).join("")}</select></label>
- <label class="field">Title<input id="figureName" maxlength="85" value="${esc(f?.title||"")}"></label>
- <label class="field">Labels and notes<textarea id="figLabels" rows="5" placeholder="Cause | Tap to read this note&#10;Effect | What happens next">${esc((f?.items||[]).map(t=>t.label+" | "+(dataPlots.includes(f.kind)?t.value:t.note)).join("\n"))}</textarea></label>
- <p class="small muted">One label per line, up to 38 characters. Use 2–6 lines. Trees and sets need three. Matrices use pairs. Economic curves need no labels. For charts enter label | value, for example Jan | 12. Scatter plots use x | y. Drag boxes to adjust, tap to read notes.</p>
- <label class="field">Chart X axis<input id="figX" value="${esc(f?.axisX||"")}" maxlength="36"></label><label class="field">Chart Y axis<input id="figY" value="${esc(f?.axisY||"")}" maxlength="36"></label>
- <label class="field">Place after<select id="figSection">${u.body.sections.map((s,i)=>`<option value="${i+1}" ${f?.section===i+1?"selected":""}>${esc(s.title)}</option>`).join("")}</select></label>
- <label class="field">Caption<input id="figCaption" value="${esc(f?.caption||"")}"></label>
- <div class="row"><button class="btn" data-act="draw-figure">Apply diagram</button><button class="link" data-act="draw-figure" data-auto="1">Suggest with AI · 1 call</button>${f?`<button class="link" data-act="remove-figure">Remove diagram</button>`:""}</div></div></details>`;
-}
 function currentUnit(){
  const c=courses()[0];return [c,c?.lessons[c.at]];
 }
-actions["draw-figure"]=el=>busy(el,"Drawing…",async()=>{
- const [c,u]=currentUnit();if(!u?.body||courseWorking)return;
- const b=u.body;
- const raw=el.dataset.auto?(await ai(`${diagramInstruction()} Return JSON {"diagram":null} with the relevant specification replacing null if helpful. Lesson data: ${taughtText(b)}`,{fresh:true})).diagram:
- {...b.diagram,title:$("figureName").value,kind:$("figureKind").value,paired:b.diagram?.paired,axisX:$("figX").value,axisY:$("figY").value,control:b.diagram?.control,position:b.diagram?.position,section:+$("figSection").value,caption:$("figCaption").value,demand:b.diagram?.demand,supply:b.diagram?.supply,items:$("figLabels").value.split("\n").map(s=>{const [label,note]=s.split("|");return {label,note,value:note?.trim()?Number(note):null};})};
- if(!el.isConnected)return;
- const f=parseFigure(raw,b,!el.dataset.auto);
- if(!f)throw Error("No suitable diagram. Check the labels and diagram type.");
- const [latest,lesson]=currentUnit();if(courseWorking||latest?.id!==c.id||lesson?.name!==u.name)return;lesson.body.diagram=f;rememberCourse(latest);guidedRender();$("studyFigure")?.scrollIntoView({block:"center"});
-});
 actions["remove-figure"]=()=>{const [c,u]=currentUnit();if(!u||courseWorking)return;delete u.body.diagram;rememberCourse(c);guidedRender();};
 function redrawFigure(f){
  $("figureDraw").innerHTML=figureSvg(f,+$("figLimit")?.value||6,$("hideFig").checked);

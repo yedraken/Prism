@@ -25,10 +25,9 @@ function assessmentBrief(key,mode,topic){
 function lessonProgress(u){
  const n=u.body?.sections?.length||0;
  const answered=Object.values(u.responses||{}).filter(r=>typeof r.pass==="boolean").length;
- const marked=Object.values(u.responses||{}).filter(r=>r.feedback&&typeof r.pass==="boolean");
  const count=u.body?.tasks?.length||0;
  const passed=u.done?count:Math.max(0,(u.phase||0)-1)+(u.passed?1:0);
- return answered+"/"+n+" section checks attempted · "+(marked.length?marked.filter(r=>r.pass).length+"/"+marked.length+" correct on latest AI marks · ":"")+(u.done?"Graded practice passed":count?passed+"/"+count+" graded questions passed":"Graded practice not started");
+ return [answered&&`${answered} of ${n} checks done`,u.done?"practice passed":passed&&`${passed} of ${count} practice questions passed`].filter(Boolean).join(" · ");
 }
 function checkContext(c,u){
  return {discipline:c.discipline,part:c.lessons.indexOf(u)+1,total:c.lessons.length,topic:c.title};

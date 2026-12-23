@@ -21,7 +21,7 @@ function sourcePriority(label,kind,url,c,u){
  return {tier,rank:weights[tier]*3+Math.min(5,matches)};
 }
 function lectureSize(b){
- return [b.overview,...b.sections.map(s=>s.text)].join(" ").trim().split(/\s+/).length;
+ return [b.overview,...b.sections.map(s=>proseOf(s.text))].join(" ").trim().split(/\s+/).length;
 }
 // Match edits against the original text, so no edit can silently rewrite another.
 function applyCorrections(b,edits,terms){
@@ -51,9 +51,9 @@ function applyCorrections(b,edits,terms){
  copy.materialEdits=[...ranges].filter(([,list])=>list.some(e=>!isPresentationEdit(e)&&(!["wording","terminology"].includes(e.kind)||!e.replacement.trim()))).map(([i])=>i);
  return copy;
 }
-async function editLecture(b,refs,u,p){
+async function editLecture(b,refs,u,p,early=null){
  // Ask for anchored corrections in the existing review. No automatic retry loop.
- await reviewAndQuiz(b,refs,u,p);
+ await reviewAndQuiz(b,refs,u,p,early);
  const max={brief:350,standard:700,extended:1200}[b.depth]||700;
  if(lectureSize(b)>max*1.12)b.issues.push("This lecture runs beyond the length guide. Scroll mode breaks it into shorter readings.");
 }

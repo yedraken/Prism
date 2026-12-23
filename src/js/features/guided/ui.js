@@ -20,33 +20,47 @@ function guidedHome(){
 }
 function courseMeter(c){
  const n=c.lessons.filter(x=>x.done).length;
- return `<div><progress max="${c.lessons.length}" value="${n}"></progress><p class="small muted">${n} of ${c.lessons.length} lessons complete</p></div>`;
+ return `<div class="meter"><progress max="${c.lessons.length}" value="${n}" aria-label="Course progress"></progress><span class="small muted">${n} of ${c.lessons.length} lessons done</span></div>`;
 }
 function courseLibrary(){
- return libraryButton()+`<button class="link" data-act="open-insights">Key insights</button>`+courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong><p class="small muted">${c.pace?esc(tempoSummary(c.pace)):"Earlier course"}</p>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
+ return `<div class="row wide">${libraryButton()}<button class="btn" data-act="open-insights">Key insights</button></div>`+courses().map(c=>`<div class="item spread"><div><strong>${esc(c.title)}</strong>${courseMeter(c)}</div><div class="row">${courseButton("open","Open",false,c.id)}${removeControl(c)}</div></div>`).join("")+(savedCourses().some(retiredSample)?`<button class="link" data-act="remove-guided" data-cleanup="samples">Clear old sample progress</button>`:"");
 }
+/* Small head starts while you are still choosing: a connection to your AI provider, and the free searches on the topic once you leave its box. */
+let warmed="";
+function warmUp(topic){
+ const host=(()=>{try{const c=provCfg(S.ai.active);return c.def.kind==="gemini"?"https://generativelanguage.googleapis.com":c.def.kind==="anthropic"?"https://api.anthropic.com":new URL(c.base).origin;}catch{return "";}})();
+ if(host&&host!==warmed&&navigator.onLine!==false&&/^https:/.test(host)){warmed=host;const l=document.createElement("link");l.rel="preconnect";l.href=host;l.crossOrigin="anonymous";document.head.append(l);}
+ if(topic&&topic.trim().length>2){const d=$("courseSubject")?.value;if(d)topicReadings({discipline:d,title:topic.trim(),level:courseLevel(d)});}
+}
+$("guidedView").addEventListener("change",e=>{if(e.target.id==="courseTopic")warmUp(e.target.value);});
+$("guidedView").addEventListener("focusin",e=>{if(e.target.id==="courseTopic")warmUp("");});
 function courseSetup(){
- return `<div class="stack learning"><span class="eyebrow">New study plan</span><h2>What would you like to learn?</h2>
- <label class="field">Topic<input id="courseTopic" value="${esc(topicDraft)}" maxlength="140" placeholder="e.g. How Bayes’ theorem works"></label>
+ return `<div class="stack learning"><h2>What would you like to learn?</h2>
+ <label class="field">Topic<input id="courseTopic" type="text" value="${esc(topicDraft)}" maxlength="140" autocomplete="off" enterkeyhint="done" placeholder="e.g. How Bayes’ theorem works"></label>
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
  <label class="check"><input id="checkFirst" type="checkbox"${load("prism_learning_options",{}).checkFirst?" checked":""}><span>Ask me three quick questions first, so the first lesson starts at my level.</span></label>
- ${tempoLink()}${studySetup()}${authorPanel(null)}
- <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call, and the first lesson is written while the rest of the plan arrives. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks, plus one short one to choose pictures and videos. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <div class="row wide">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
+ <div class="menu">${tempoLink()}${studySetup()}${authorPanel(null)}</div></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>Course outline</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details class="item" ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>All ${c.lessons.length} lessons</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+}
+/* Everything that isn't the lesson itself, in one list under it, so reading starts at the top of the page. */
+function lessonTools(c,u){
+ const b=u.body;
+ return `<h3 class="menu-title">Do more with this lesson</h3><div class="menu">${lecturerTools(c,u)}${deckPanel(c,u)}${prepareControls(c,u)}</div>
+ <div class="row">${b.blocked?"":batchButton(b)}${!b.blocked&&b.sections.some(s=>!s.check?.criteria||s.check.local)?courseButton("quiz","Add written tasks · 1 call"):""}<button class="link" data-act="open-saved-card">Spaced repetition</button><button class="link" data-act="open-insights">Key insights</button></div>`;
 }
 function courseLesson(c,u){
  const b=u.body;
  if(!b)return prepActive(c,u)?aheadPanel():courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return aheadOffer(c,u)+deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return aheadOffer(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"")+lessonTools(c,u);
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
- <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${typeset(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
+ <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span>${questionHtml(t.question)}${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
  ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
  ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p>${pointBreakdown(u.mark)}</div>`:""}
  ${u.passed?courseButton("next",phase<count?"Next question":c.at+1<c.lessons.length?"Finish lecture "+(c.at+1)+" · continue":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
@@ -55,8 +69,9 @@ function guidedRender(){
  const box=$("guidedView"),c=courses()[0],u=c?.lessons[c.at];
  if(making){box.innerHTML=makePanel();return;}
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
- box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
- <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div><div class="row">${removeControl(c,c.at)}</div>`:""}${authorPanel(c)}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
+ box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread course-head"><span class="eyebrow">${esc(c.title)}</span><button class="link" data-act="guided" data-step="new" data-index="">New topic</button></div>${courseMeter(c)}
+ <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div>`:""}<h3 class="menu-title">This course</h3><div class="menu">${courseOutline(c)}${curriculumMap(c)}${u?coveragePanel(c,u):""}${authorPanel(c)}
+ <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}</div>`:""}`)+studyTools();
  resumeStream(c,u);if(c&&courseScreen!=="new")aheadStart(c,u);
  if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }

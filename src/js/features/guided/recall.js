@@ -38,6 +38,6 @@ function recallDetails(c){
 }
 function sectionFlash(s,q){
  const direct=acceptFlash(q.flash);if(direct)return direct;
- if(q.fallback)return {front:"What is the key idea behind “"+s.title+"”?",back:s.micro?.idea||s.text};
+ if(q.fallback)return {front:"What is the key idea behind “"+s.title+"”?",back:s.micro?.idea||proseOf(s.text)};
  return recallPair({scenario:q.question,expertKey:q.answer,courseId:true,kind:"fact"});
 }

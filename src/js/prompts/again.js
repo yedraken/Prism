@@ -5,12 +5,13 @@ function againPrompt(ideas, before, note = "") {
 They study for its own sake. In life nothing is labelled "use this idea here", so noticing that it applies is the skill being practised.
 ${ideas.length > 1 ? `The situation must need IDEA 1. If one of the others truly belongs with it, so that neither idea alone gets a good answer, write a situation that needs both, and list both in "needs". Don't force it: a clean situation for IDEA 1 alone is better than two ideas glued together.` : "The situation must need IDEA 1."}
 - "where": where it turns up, under 9 words, such as "A letting agent's email".
-- "material": the thing itself, written out in full, 40 to 130 words. ${useGuides[ideas[0].mode] || useGuides.application} Invent it, make it realistic, and don't attribute it to a real person or organisation. Choose a world far from the one in the lesson.
+- "material": the thing itself, written out in full, 40 to 130 words. ${useGuides[ideas[0].mode] || useGuides.application} Lay it out as the real thing would be, with a table or a list if it would have one. Invent it, make it realistic, and don't attribute it to a real person or organisation. Choose a world far from the one in the lesson.
 - "task": what they have to do with it, ending in something they decide, fix or advise. It should take two or three minutes.
 - Never name an idea, a subject, a method or a technical term from the lesson in "where" or "task", and don't hint at one. Someone who hasn't learned it should see an ordinary problem and get it wrong or miss something.${note ? ` ${note}` : ""}
 - "worked": a full solution, worked through step by step before you write the task, saying which idea does which part.
 - "needs": the numbers of the ideas it needs. "skills": the skills it uses, such as "1.2".
-${before.length ? `They've already had these, so choose a different world: ${JSON.stringify(before)}\n` : ""}Return JSON {"where":"","material":"","task":"","worked":"","needs":[1],"skills":["1.1"]}
+${before.length ? `They've already had these, so choose a different world: ${JSON.stringify(before)}\n` : ""}${TEXT_SHORT}
+Return JSON {"where":"","material":"","task":"","worked":"","needs":[1],"skills":["1.1"]}
 
 ${show}`;
 }
