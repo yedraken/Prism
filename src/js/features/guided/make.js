@@ -5,7 +5,7 @@ let making = null;
 /* The lesson names, and the first lesson once it has arrived whole, from a plan that may still be arriving. */
 function planSoFar(text) {
   const at = text.indexOf('"lessons"'), head = at < 0 ? text : text.slice(0, at), o = head.indexOf('"outline"'), names = [];
-  if (o >= 0) for (const m of head.slice(o + 9).matchAll(/"((?:[^"\\]|\\.)*)"(?=\s*[,\]])/g)) { try { names.push(JSON.parse(`"${m[1]}"`)); } catch {} }
+  for (let i = o < 0 ? -1 : head.indexOf("[", o) + 1, m; i > 0 && (m = /^\s*,?\s*("(?:[^"\\]|\\.)*")(?=\s*[,\]])/.exec(head.slice(i))); i += m[0].length) { try { names.push(JSON.parse(m[1])); } catch {} }
   const open = at < 0 ? -1 : text.indexOf("[", at);
   return { names, first:open < 0 ? null : jsonAt(text, open) };
 }

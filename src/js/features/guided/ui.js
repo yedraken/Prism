@@ -4,19 +4,19 @@ const studyTools=()=>`<div class="row">${jumpTab("workbench","Sources & lectures
 let courseScreen="resume",courseWorking="",topicDraft="",subjectDraft="";
 function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
- $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
- ${S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:""}
- ${c?"":askCard()}
- <div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Longer study"}</span>
+ const waiting=S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:"",focusing=load(focusKey,null);
+ if(dailyRunning()){$("todayView").innerHTML=dailyPanel()+`<div id="moreToday" class="stack" hidden></div>`;return;}
+ const paused=daily()?.closed&&!daily().finished?`<div class="item spread"><strong>You stopped part way through today's five minutes.</strong><button class="btn primary" data-act="daily" data-op="resume">Carry on</button></div>`:"";
+ const session=paused||dailyPanel(),main=!/data-op="(?:start|resume)"/.test(session);
+ const course=`<div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Longer study"}</span>
  <h2>${u?esc(u.name):c?"Ready for assessment":"Study a whole subject"}</h2>
  <p>${u?esc(u.use||u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
- ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",true)}${c?courseButton("new","New course"):""}</div></div>
- ${c?askCard():""}
- 
- ${focusView()}${recommendedStudy(c)}${longTermPlan()}
+ ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",main)}${c?courseButton("new","New course"):""}</div></div>`;
+ $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
+ ${waiting}${focusing?focusView():""}${session}
+ ${c?course+askCard(main):askCard(main)+course}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
- ${S.lecture?`<div class="item">${jumpTab("workbench","Return to your study workspace")} · ${esc(S.lecture.topic)}</div>`:""}
- ${trialHtml()}${comparisonPanel()}${studyTools()}<details><summary>More study tools</summary><div id="moreToday" class="stack"></div></details>`;
+ <details><summary>More study tools</summary><div class="stack">${focusing?"":focusView()}${recommendedStudy(c)}${longTermPlan()}${trialHtml()}${comparisonPanel()}${studyTools()}<div id="moreToday" class="stack"></div></div></details>`;
 }
 function courseMeter(c){
  const n=c.lessons.filter(x=>x.done).length;
@@ -127,6 +127,7 @@ async function guidedAction(el){
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
+ if(step==="try"&&u.body)u.seen=u.body.sections?.map((_,i)=>i);
  if(step==="try"){if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();

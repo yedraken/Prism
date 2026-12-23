@@ -148,9 +148,7 @@ const packKey = () => `${S.discipline}|${norm($("topic").value)}`;
 async function storeImage(v) {
   if (!/^https?:/.test(v.url || "")) return v;
   try {
-    const blob = await (await fetchT(wikiThumb(v.url), 9000)).blob();
-    if (!blob.type.startsWith("image/") || blob.size > 1500000) return v;
-    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+    const url = await pictureData(v.url, 1500000);
     return { ...v, url, sourceUrl:v.url };
   } catch { return v; }
 }

@@ -87,7 +87,7 @@ const updatesHtml = () => { const u = load("prism_updates", []).filter(x => !x.d
 /* Today is redrawn in the background too, so "More study tools" stays open if you opened it. */
 function renderToday(){
   const panel=()=>$("moreToday")?.closest("details"),open=panel()?.open;
-  guidedHome();renderMoreToday();if(open)panel().open=true;
+  guidedHome();if(dailyRunning())return;renderMoreToday();if(open&&panel())panel().open=true;dailyAhead();
 }
 function renderMoreToday() {
   const box = $("moreToday"), ready = isReady(provCfg(S.ai.active)), studied = load("prism_studied", []);

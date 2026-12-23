@@ -18,3 +18,10 @@ What was searched for: ${JSON.stringify(looks)}
 Pictures found: ${JSON.stringify(pics.map(p => ({ id:p.id, title:p.title, caption:(p.caption || p.about || "").slice(0, 260) || undefined, from:p.article ? `the Wikipedia article "${p.article}"` : p.from })))}
 Videos found: ${JSON.stringify(vids.map(v => ({ id:v.id, title:v.title, channel:v.by || undefined, minutes:v.secs ? Math.max(1, Math.round(v.secs / 60)) : undefined, views:v.views || undefined, description:(v.about || "").slice(0, 220) || undefined })))}`;
 }
+const momentsPrompt = (x, v, lines) => `Find the moments in a video that are worth watching for one idea. ${SOURCE_RULE}
+You have the captions, each with the second it starts at. Choose 1 to 4 moments where the video explains or shows something the reader's text doesn't, or shows it better. Skip introductions, sponsors and recaps. Use an empty list if nothing adds anything.
+"at" is the second it starts, copied from the captions. "why" is one sentence under 20 words: what you'll see or hear there.
+Return JSON {"moments":[{"at":0,"why":""}]}
+What they are reading: ${seeLesson(x)}
+The video: ${JSON.stringify(v.title)}
+${lines.map(l => `[${l.at}] ${l.text}`).join("\n")}`;

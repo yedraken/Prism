@@ -10,6 +10,10 @@ function examMilestones() {
   return out;
 }
 function practiceCard(icon, title, sub, body, cls = "") { return `<div class="item stack practice-card ${cls}"><div class="spread"><h3>${icon} ${esc(title)}</h3><span class="small muted">${esc(sub)}</span></div>${body}</div>`; }
+function situationsCard() {
+  const ideas = ideasNow(); if (!ideas.length) return ""; const due = againNext(ideas, cases()), n = ideas.length;
+  return practiceCard("🧭", "Real situations", "about 3 min", `<p class="small">A situation that needs something you've learned, without saying what. ${n} idea${n === 1 ? "" : "s"} can come back${due > Date.now() ? `, the next around ${esc(new Date(due).toLocaleDateString(undefined, { day:"numeric", month:"long" }))}` : ", and at least one is due now"}.</p><div><button class="btn primary" data-act="daily" data-op="one" ${isReady(provCfg(S.ai.active)) ? "" : "disabled"}>Give me one now</button></div>`);
+}
 function renderPractice() {
   const box = $("practiceBox"); if (!box) return;
   if (S.qf === undefined) { S.qf = qfSaved(); if (S.qf) qfTick(); }
@@ -32,5 +36,5 @@ function renderPractice() {
   const exam = practiceCard("🎓", "Exam", "at milestones",
     ms.length ? ms.map(m => `<div class="spread"><div><b>${esc(m.t)}</b>${m.d ? `<p class="small muted">${esc(m.d)}</p>` : ""}</div><button class="btn" data-act="${m.a}" data-v="${esc(m.v)}">${esc(m.b)}</button></div>`).join("")
       : `<p class="small muted">An exam is offered when you've earned one: after you apply a topic in its workout or reach Level 4 of the drill, or when you finish a lecture series.</p>`, ms.length ? "ready" : "locked");
-  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + qf + tutor + bug + exam;
+  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + situationsCard() + qf + tutor + bug + exam;
 }

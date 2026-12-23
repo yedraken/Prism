@@ -73,3 +73,15 @@ function parseYouTube(text) {
   if (!out.size) for (const m of text.matchAll(/\[([^\]\n]{8,160})\]\(https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})[^)]*\)/g)) if (!/^!|^image/i.test(m[1])) add({ id:m[2], title:m[1].trim() });
   return [...out.values()];
 }
+/* Which parts of a video to watch. Each must be a time that's really in its captions. */
+function readMoments(raw, lines) {
+  const end = lines.at(-1)?.at ?? 0, seen = new Set(), text = v => typeof v === "string" ? v.trim().slice(0, 240) : "";
+  const list = (Array.isArray(raw?.moments) ? raw.moments : []).map(m => ({ at:Math.round(+m?.at), why:text(m?.why) })).filter(m => Number.isFinite(m.at) && m.at >= 0 && m.at <= end && m.why)
+    .map(m => ({ ...m, at:lines.reduce((best, l) => l.at <= m.at ? l.at : best, 0) })).filter(m => !seen.has(m.at) && seen.add(m.at)).sort((a, b) => a.at - b.at).slice(0, 4);
+  return Array.isArray(raw?.moments) ? list : null;
+}
+/* Captions joined into pieces of about 20 seconds, spread evenly if the video is too long to send whole. */
+function captionLines(events, gap = 20, max = 26000) {
+  const out = []; (events || []).forEach(e => { const text = (e.segs || []).map(s => s.utf8).join("").replace(/\s+/g, " ").trim(), at = Math.floor((+e.tStartMs || 0) / 1000); if (!text) return; const last = out.at(-1); if (last && at - last.at < gap) last.text += " " + text; else out.push({ at, text }); });
+  const size = out.reduce((n, l) => n + l.text.length + 8, 0), keep = Math.min(1, max / Math.max(1, size)); return keep === 1 ? out : out.map(l => ({ ...l, text:l.text.slice(0, Math.max(40, Math.floor(l.text.length * keep))) }));
+}

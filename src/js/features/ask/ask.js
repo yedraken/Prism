@@ -89,7 +89,7 @@ function keepCard(id) {
 
 /* ---------- What you see ---------- */
 const askBtn = (act, label, primary = false, extra = "") => `<button class="btn${primary ? " primary big" : ""}" data-act="${act}" ${extra}>${label}</button>`;
-const askForm = big => `<form id="askForm" class="stack"><label class="${big ? "ask-big" : "field"}"><span class="${big ? "sr" : ""}">Your question</span><input id="askInput" type="text" maxlength="300" autocomplete="off" placeholder="Why does…? How do…? Could…?"></label><button class="btn primary big" type="submit">Start with a guess</button></form>`;
+const askForm = (big, main = true) => `<form id="askForm" class="stack"><label class="${big ? "ask-big" : "field"}"><span class="${big ? "sr" : ""}">Your question</span><input id="askInput" type="text" maxlength="300" autocomplete="off" placeholder="Why does…? How do…? Could…?"></label><button class="btn${main ? " primary" : ""} big" type="submit">Start with a guess</button></form>`;
 function starterChips() {
   const asked = new Set(questions().map(q => norm(q.title))), left = STARTERS.filter(x => !asked.has(norm(x[0]))), n = left.length;
   if (!n) return "";
@@ -97,11 +97,11 @@ function starterChips() {
   return `<div class="stack ask-starters">${some.map(([t]) => `<button class="link" data-act="ask-start" data-v="${esc(t)}">${esc(t)}</button>`).join("")}${n > 3 ? `<button class="link muted" data-act="ask-more">Show others</button>` : ""}</div>`;
 }
 /* The card at the top of Today. */
-function askCard() {
+function askCard(main = true) {
   const list = questions(), open = list.find(q => q.steps.some(s => s.stage !== "done"));
   return `<div class="learning stack ask-card"><span class="eyebrow">A few minutes</span><h2>What are you curious about?</h2>
     ${open ? `<div class="item spread"><div class="grow"><strong>${esc(currentStep(open).question)}</strong><p class="small muted">You're part way through this one.</p></div>${askBtn("ask-open", "Carry on", false, `data-id="${esc(open.id)}"`)}</div>` : ""}
-    ${askForm(true)}${starterChips()}${list.length ? `<button class="link" data-act="tab" data-tab="ask">Your questions (${list.length})</button>` : ""}</div>`;
+    ${askForm(true, main)}${starterChips()}${list.length ? `<button class="link" data-act="tab" data-tab="ask">Your questions (${list.length})</button>` : ""}</div>`;
 }
 const askSteps = s => { const at = stepStage(s); return `<ol class="ask-steps" aria-label="Where you are">${["Guess", "Learn", "Try it", "Think again"].map((n, i) => `<li class="${i < at ? "on" : ""}"${i === at ? ` aria-current="step"` : ""}>${n}</li>`).join("")}</ol>`; };
 const askDepth = n => `<span class="ask-depth" title="Depth ${n} of ${DEPTHS.length}"><span aria-hidden="true">${DEPTHS.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>${esc(DEPTHS[n - 1].name)}</span>`;

@@ -189,6 +189,7 @@
   <!-- VAULT -->
   <section data-view="vault" hidden>
 <div id="courseLibrary" class="stack"></div>
+<div id="mediaLibrary" class="stack"></div>
     <div class="seg libseg"><button data-act="tab" data-tab="vault" aria-pressed="true">Notes and packs</button><button data-act="tab" data-tab="graph" aria-pressed="false">Knowledge graph <b id="nNodes2" hidden></b></button></div>
     <div class="view-head">
       <div><h2>Library</h2>
@@ -470,6 +471,13 @@
     <p class="small muted">Tick what you want to keep. Vague cards have already been removed, and each card links back to this lecture.</p>
     <div class="stack" id="cardPick"></div>
     <button class="btn primary big" data-act="cards-add">Add selected cards</button>
+  </div>
+</dialog>
+<dialog id="mediaDlg" aria-labelledby="mediaTitle">
+  <div class="dlg">
+    <div class="spread"><h3 id="mediaTitle">Picture</h3><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="stack" id="mediaBody" style="max-height:68vh;overflow:auto"></div>
+    <div class="row" id="mediaFoot"></div>
   </div>
 </dialog>
 <dialog id="srcDlg" aria-labelledby="srcTitle">

@@ -86,7 +86,7 @@ async function seeRun(id, again = false) {
     const see = await findSeen(t.x, { looks:again ? [] : t.look || [], tried, skip, signal:ctrl.signal, fresh:again });
     if (ctrl.signal.aborted) return;
     // A new search that finds nothing leaves what you had.
-    t.save(was => again && !see.pics.length && !see.vids.length && (was?.pics.length || was?.vids.length) ? { ...was, tried:[...tried, ...see.looks.map(l => l.find)].slice(-15), same:true } : { ...see, tried });
+    t.save(was => again && !see.pics.length && !see.vids.length && (was?.pics.length || was?.vids.length) ? { ...was, looks:see.looks, tried:[...tried, ...see.looks.map(l => l.find)].slice(-15), same:true } : { ...see, tried, pics:[...(was?.pics || []).filter(p => p.own || p.mine), ...see.pics], vids:[...(was?.vids || []).filter(p => p.mine), ...see.vids] });
   } catch (e) { if (e.name !== "AbortError") seeFailed.set(id, e.quiet ? "" : e.message || "The search didn't finish."); }
   finally { seeJobs.delete(id); seeDraw(id); }
 }
@@ -100,16 +100,22 @@ function seeStart(id) {
 const seeCredit = p => [p.by, p.from, p.license].filter(Boolean).join(" · ");
 function seePicHtml(p) {
   const page = safeUrl(p.link) || safeUrl(p.full);
-  return `<figure class="see-pic"><a href="${esc(safeUrl(p.full))}" target="_blank" rel="noopener" aria-label="Open the full picture: ${esc(p.title)}"><img src="${esc(safeUrl(wikiThumb(p.url)))}" alt="${esc(p.caption || p.title)}" loading="lazy"${p.w && p.h ? ` width="${+p.w}" height="${+p.h}"` : ""}></a>
-    <figcaption>${p.note ? `<p>${typeset(p.note)}</p>` : `<p>${esc(p.caption || p.title)}</p>`}<p class="small muted"><a href="${esc(page)}" target="_blank" rel="noopener">${esc(seeCredit(p) || "Source")}</a> · <button class="link" data-act="see-drop" data-url="${esc(p.full)}">Not useful</button></p></figcaption></figure>`;
+  return `<figure class="see-pic"><button class="see-open" data-act="media-open" data-key="${esc(mediaKey(p))}" aria-label="Look closer: ${esc(p.title)}">${mediaImg(p)}</button>
+    <figcaption>${p.note ? `<p>${typeset(p.note)}</p>` : `<p>${esc(p.caption || p.title)}</p>`}<p class="small muted">${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${esc(seeCredit(p) || "Source")}</a>` : "Added by you"} · ${saveLink(p)} · <button class="link" data-act="see-drop" data-url="${esc(mediaKey(p))}">${p.own || p.mine ? "Remove" : "Not useful"}</button></p></figcaption></figure>`;
 }
-function seeVidHtml(v) {
+/* A link into the video at one moment. Inside PRISM it plays there. */
+const momentHtml = (v, m) => canEmbed() ? `<button class="link" data-act="see-play" data-url="${esc(v.url)}" data-at="${m.at}">${fmtLen(m.at) || "0:00"}</button>` : `<a href="${esc(safeUrl(v.url))}&t=${m.at}s" target="_blank" rel="noopener">${fmtLen(m.at) || "0:00"}</a>`;
+function seeVidHtml(v, close = false) {
   const face = `<span class="see-thumb">${v.thumb ? `<img src="${esc(safeUrl(v.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span>${v.secs ? `<span class="len">${fmtLen(v.secs)}</span>` : ""}</span><span class="grow"><strong>${esc(v.title)}</strong><span class="small muted">${esc([v.by, v.from !== "YouTube" ? v.from : canEmbed() ? "" : "opens YouTube"].filter(Boolean).join(" · "))}</span></span>`;
   const inline = v.type === "clip" || canEmbed();
   return `<div class="see-vid">${inline ? `<button class="see-play" data-act="see-play" data-url="${esc(v.url)}">${face}</button>` : `<a class="see-play" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${face}</a>`}
-    ${v.note ? `<p>${typeset(v.note)}</p>` : ""}<p class="small muted"><button class="link" data-act="see-drop" data-url="${esc(v.url)}">Not useful</button></p></div>`;
+    ${v.note && !close ? `<p>${typeset(v.note)}</p>` : ""}${v.moments?.length ? `<ul class="see-moments">${v.moments.map(m => `<li>${momentHtml(v, m)} ${esc(m.why)}</li>`).join("")}</ul>` : v.moments ? `<p class="small muted">Nothing in it adds to what you've read here.</p>` : ""}<p class="small muted">${v.type === "youtube" && !v.moments ? `<button class="link" data-act="media-moments" data-key="${esc(v.url)}">Find the parts that matter</button>${close ? "" : " · "}` : ""}${close ? "" : `${saveLink(v)} · <button class="link" data-act="see-drop" data-url="${esc(v.url)}">${v.mine ? "Remove" : "Not useful"}</button>`}</p></div>`;
 }
 const seeSlot = (id, see, n) => `<div class="see-slot" data-see="${esc(id)}" data-n="${n}">${(see?.pics || []).filter(p => p.section === n).map(seePicHtml).join("")}</div>`;
+function seeAdd(id, short) {
+  const parts = short ? [] : seeTarget(id)?.x.sections || [];
+  return `<details class="small"><summary>Add your own</summary><form class="see-add stack"><label class="field"><span>A YouTube link, or a link to a picture</span><input type="url" placeholder="https://"></label><label class="field"><span>Or a picture from this device</span><input type="file" accept="image/*"></label>${parts.length > 1 ? `<label class="field"><span>Beside</span><select>${parts.map((s, i) => `<option value="${i + 1}">${esc(s.title)}</option>`).join("")}</select></label>` : ""}<label class="field"><span>What it shows (optional)</span><input name="note" type="text" maxlength="300"></label><div><button class="btn" type="button" data-act="media-add">Add</button></div></form></details>`;
+}
 function seePanel(id, see, short = false) {
   const btn = (act, label) => `<button class="btn" data-act="${act}">${label}</button>`, n = (see?.pics.length || 0) + (see?.vids.length || 0), why = seeFailed.get(id);
   const key = S.ai.p.youtube?.key ? "" : `<p class="small muted">Video search is far more reliable with a free YouTube key. <button class="link" data-act="see-key">Add one in Settings</button></p>`;
@@ -119,6 +125,7 @@ function seePanel(id, see, short = false) {
   else if (!see) body = `<div>${btn("see-find", "Find pictures and videos")}</div><p class="small muted">Searches free libraries, then uses ${seeTarget(id)?.look?.length ? "one short AI call" : "two short AI calls"} to keep only what fits.</p>`;
   else body = `${see.vids.map(seeVidHtml).join("")}${n ? "" : `<p class="muted">Nothing found was good enough to put here.</p>`}${see.unchecked ? `<p class="small sample-tag">Matched by title only. The AI check didn't finish.</p>` : ""}${see.same ? `<p class="small muted">The last search found nothing better, so these stayed.</p>` : ""}
     <div><button class="link" data-act="see-again">${n ? "Look for different ones" : "Search again another way"}</button></div>${see.vids.length ? "" : key}`;
+  if (!seeJobs.has(id)) body += seeAdd(id, short);
   return `<section class="see-panel stack${short ? "" : " item"}" data-see-panel="${esc(id)}" aria-label="Pictures and videos">${short ? "" : `<h3>${see?.vids.length ? "Watch" : "Pictures and videos"}</h3>`}${body}</section>`;
 }
 /* Fills in only the pictures and this panel, so your place and anything you're typing stay as they are. */
@@ -131,13 +138,15 @@ function seeDraw(id) {
 const seeId = el => (el.closest("[data-see-panel]")?.dataset.seePanel) || el.closest("[data-see]")?.dataset.see || "";
 Object.assign(actions, {
   "see-find":el => seeRun(seeId(el)), "see-again":el => seeRun(seeId(el), true), "see-stop":el => { const id = seeId(el); seeJobs.get(id)?.abort(); seeFailed.set(id, "Search cancelled."); },
-  "see-drop":el => { const id = seeId(el), url = el.dataset.url; seeTarget(id)?.save(s => ({ ...s, edited:Date.now(), pics:s.pics.filter(p => p.full !== url), vids:s.vids.filter(v => v.url !== url), skip:[...(s.skip || []), url].slice(-60) })); seeDraw(id); },
-  "see-play":el => { const v = seeTarget(seeId(el))?.see?.vids.find(x => x.url === el.dataset.url); if (v) el.outerHTML = v.type === "clip" ? `<video controls autoplay src="${esc(safeUrl(v.url))}"></video>` : `<iframe src="${esc(safeUrl(v.embedUrl))}" title="${esc(v.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; },
+  "see-drop":el => { const id = seeId(el), url = el.dataset.url; seeTarget(id)?.save(s => ({ ...s, edited:Date.now(), pics:s.pics.filter(p => mediaKey(p) !== url), vids:s.vids.filter(v => v.url !== url), skip:[...(s.skip || []), url].slice(-60) })); seeDraw(id); },
+  "see-play":el => { const v = seeItem(seeId(el), el.dataset.url) || savedMedia().find(m => m.key === el.dataset.url), face = el.closest(".see-vid").querySelector(".see-play:not(.link), iframe, video") || el, at = +el.dataset.at || 0; if (v) face.outerHTML = v.type === "clip" ? `<video controls autoplay src="${esc(safeUrl(v.url))}"></video>` : `<iframe src="${esc(safeUrl(v.embedUrl))}?autoplay=1${at ? `&start=${at}` : ""}" title="${esc(v.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; },
   "see-key":() => { openSettings("sources"); const k = $("ytKey"); k?.closest("details")?.setAttribute("open", ""); setTimeout(() => { k?.scrollIntoView({ block:"center" }); k?.focus(); }, 80); }
 });
 /* A picture that won't load gets one more try at a width Wikimedia serves. If that fails too, the picture beside a lesson is hidden. */
 document.addEventListener("error", e => {
   const img = e.target; if (img?.tagName !== "IMG") return;
   const next = wikiThumb(img.src); if (next !== img.src && !img.dataset.retried) { img.dataset.retried = "1"; img.src = next; return; }
-  const fig = img.closest(".see-pic"); if (fig) fig.hidden = true;
+  const fig = img.closest(".see-pic, .media-tile, .media-big, .flash, .item, #dailyPanel"), id = img.dataset.media;
+  if (id && !img.dataset.kept) { img.dataset.kept = "1"; keptPicture(id).then(url => { if (url) img.src = url; else if (fig?.classList.contains("see-pic")) fig.hidden = true; else img.replaceWith(Object.assign(document.createElement("span"), { className:"small muted", textContent:"This picture isn't available on this device right now." })); }).catch(() => {}); return; }
+  if (fig?.classList.contains("see-pic")) fig.hidden = true;
 }, true);

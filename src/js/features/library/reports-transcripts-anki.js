@@ -11,8 +11,9 @@ function applyFlag(f, r) {
 }
 
 /* ---------- Video transcripts ---------- */
-async function fetchTranscript(v) {
-  const id = /[?&]v=([\w-]{11})/.exec(v.url)?.[1]; if (!id || (!NATIVE && !S.ai.reader)) return "";
+/* What a video says, as caption events with their times. Empty if its captions can't be read. */
+async function captionEvents(v) {
+  const id = /[?&]v=([\w-]{11})/.exec(v.url)?.[1]; if (!id || (!NATIVE && !S.ai.reader)) return [];
   const get = (u, o) => fetchT(NATIVE ? u : "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u), 12000, o);
   let tracks = [];
   if (NATIVE) try {
@@ -23,12 +24,14 @@ async function fetchTranscript(v) {
     const html = await (await get(v.url)).text(), m = /"captionTracks":(\[.*?\])/.exec(html);
     if (m) tracks = JSON.parse(m[1]);
   } catch {}
-  const track = tracks.find(t => /^en/.test(t.languageCode)) || tracks[0]; if (!track?.baseUrl) return "";
+  const track = tracks.find(t => /^en/.test(t.languageCode)) || tracks[0]; if (!track?.baseUrl) return [];
   try {
     const j = await (await get(track.baseUrl.replace(/\\u0026/g, "&") + "&fmt=json3")).json();
-    return (j.events || []).flatMap(e => (e.segs || []).map(x => x.utf8)).join("").replace(/\s+/g, " ").trim();
-  } catch { return ""; }
+    return j.events || [];
+  } catch { return []; }
 }
+const fetchTranscript = async v => (await captionEvents(v)).flatMap(e => (e.segs || []).map(x => x.utf8)).join("").replace(/\s+/g, " ").trim();
+const transcriptLines = async v => captionLines(await captionEvents(v));
 
 /* ---------- Anki export ---------- */
 function ankiText(cards) {

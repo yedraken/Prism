@@ -22,7 +22,7 @@ await c.route(/^https?:/,async r=>{const u=decodeURIComponent(r.request().url())
  return r.abort()});
 await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
 const shot=async(s,n)=>{if(process.env.SHOTS)await p.locator(s).first().screenshot({path:'/tmp/shots/'+n+'.png'})};
-await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.reader=true;S.ai.visuals=true;persistAI();window.sent=[];window.pick=null;window.failPick=false;
+await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.reader=true;S.ai.visuals=true;S.ai.ahead=false;persistAI();window.sent=[];window.pick=null;window.failPick=false;
  ai=async(t,o)=>{sent.push(t);if(window.hold)await new Promise((y,n)=>{window.go=y;o.signal?.addEventListener('abort',()=>n(Object.assign(new Error('x'),{name:'AbortError'})))});
   if(t.startsWith('Suggest'))return {look:[{kind:'image',find:'conditional truth table',shows:'s'},{kind:'video',find:'conditional logic explained',shows:'s'}]};
   if(t.startsWith('Choose')){if(failPick)throw new AIError('Server busy');const P=JSON.parse(/Pictures found: (.*)/.exec(t)[1]),V=JSON.parse(/Videos found: (.*)/.exec(t)[1]);window.P=P;window.V=V;return pick?pick(P,V):{pictures:[{id:P[0].id,section:2,look:'Find the one row marked false. That row is the whole promise.'}],videos:[{id:V[0].id,why:'Works through an everyday promise step by step.'}]}}

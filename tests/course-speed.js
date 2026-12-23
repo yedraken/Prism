@@ -39,16 +39,17 @@ if(bench){ // The same clicks a person would make, as soon as each is offered.
  await at('first lesson can be read',()=>p.waitForFunction(()=>((document.querySelector('#makeDraft')||document.querySelector('#guidedPreview')||{}).textContent||'').length>250,null,{polling:20,timeout:90000}));
  await at('first lesson checked',()=>p.waitForSelector('.journal .eyebrow',{timeout:120000}));
  await b.close();return;}
-await begin();await p.waitForSelector('#makeDraft .lede p');
-const E=await p.evaluate(()=>({plan:log.find(x=>x.kind==='plan'),lecture:log.find(x=>x.kind==='lecture'),text:document.querySelector('#makePanel').innerText}));
-ok('the first lesson starts being written before the plan has finished',await p.evaluate(()=>{const p=log.find(x=>x.kind==='plan'),l=log.find(x=>x.kind==='lecture');return !p.to||l.from<p.to}),JSON.stringify([E.plan,E.lecture].map(x=>[x.from,x.to])));
-ok('the lesson names show as soon as they arrive',/6 lessons|Lessons so far/i.test(E.text)&&await p.evaluate(()=>making.names.length===6));
+await begin();const NAMES=await p.waitForFunction(()=>making?.names.length===6&&!making.draft&&/Finding the counterexample/.test(document.querySelector('#makePanel').textContent),null,{timeout:8000}).then(()=>true,e=>e.message.slice(0,200));await p.waitForSelector('#makeDraft .lede p');
+
+ok('the first lesson starts being written before the plan has finished',await p.evaluate(()=>{const p=log.find(x=>x.kind==='plan'),l=log.find(x=>x.kind==='lecture');return !p.to||l.from<p.to}));
+ok('the lesson names show before the lesson does',NAMES===true,NAMES===true?'':NAMES);
 await p.waitForFunction(()=>making?.planned);ok('the plan is saved as soon as it is whole, before the lesson is ready',await p.evaluate(()=>{const c=savedCourses()[0];return c?.lessons.length===6&&!c.lessons[0].body}));
 await p.evaluate(()=>showTab('today'));await p.evaluate(()=>showTab('guided'));ok('leaving and coming back keeps showing it',await p.isVisible('#makePanel'));
 await p.waitForFunction(()=>making?.whole);ok('it says the draft is still being checked',/checking it/.test(await p.textContent('#makePanel [role=status]')));
 await p.evaluate(()=>{const h=[...document.querySelectorAll('#makeDraft h3')][2];window.scrollTo(0,scrollY+h.getBoundingClientRect().top-120);window.was=h.getBoundingClientRect().top});
 await p.waitForSelector('.journal .eyebrow');await p.waitForTimeout(60);
 ok('when it is ready, you stay on the section you were reading',await p.evaluate(()=>{const h=document.querySelectorAll('.journal > section > h3')[2];return Math.abs(h.getBoundingClientRect().top-was)<30}));
+ok('the first lesson knows how many lessons there are',await p.evaluate(()=>{const f=planSoFar('{"outline":["A, b","C \\"d\\""],"capability":"x","les'),g=planSoFar('{"outline":["A","Half a na');return f.names.length===2&&f.names[1]==='C "d"'&&!f.first&&g.names.length===1&&/"lecture":1,"of":6/.test(log.find(x=>x.kind==='quiz').prompt)}));
 ok('one plan and one lecture were asked for, and nothing was written twice',await p.evaluate(()=>log.filter(x=>x.kind==='plan').length===1&&log.filter(x=>x.kind==='lecture').length===1));
 const same=await p.evaluate(()=>{const c=savedCourses()[0],u=JSON.parse(JSON.stringify(c.lessons[0]));delete u.body;const strip=s=>s.replace(/"history":\[[^\]]*\]/g,'');return [strip(newLecturePrompt({...c},{...u,skills:u.skills.map(s=>({...s,stage:undefined})),concepts:['Connective','Conditional']},[]))===strip(log.find(x=>x.kind==='lecture').prompt),c.lessons[0].skills.length,c.lessons[1].requires.length]});
 ok('starting early changes nothing in what the lesson is asked for, and later lessons still build on it',same[0]&&same[1]===3&&same[2]===3,JSON.stringify(same));

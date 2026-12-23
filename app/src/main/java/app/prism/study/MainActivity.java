@@ -279,7 +279,11 @@ public class MainActivity extends Activity {
                 boolean ok = false;
                 try (OutputStream out = getContentResolver().openOutputStream(target)) {
                     if (out != null) {
-                        out.write(text.getBytes(StandardCharsets.UTF_8));
+                        int comma = text.indexOf(',');
+                        // A picture arrives as a data address, and is written as the picture itself.
+                        if (text.startsWith("data:image/") && text.lastIndexOf(";base64", comma) > 0)
+                            out.write(Base64.decode(text.substring(comma + 1), Base64.DEFAULT));
+                        else out.write(text.getBytes(StandardCharsets.UTF_8));
                         ok = true;
                     }
                 } catch (Exception ignored) {

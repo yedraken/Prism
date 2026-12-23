@@ -38,6 +38,7 @@ function mergeLesson(a, b, aNewer) {
     if (Object.keys(recall).length) putIf(out, "recall", recall);
     if (Object.keys(focus).length) putIf(out, "focus", focus);
     if (!base.body.tasks?.length && other.body.tasks?.length && !base.phase) { out.body = { ...base.body, tasks:other.body.tasks }; putIf(out, "mixed", other.mixed); }
+    if (other.seen?.length) putIf(out, "seen", [...new Set([...(base.seen || []), ...other.seen])].sort((x, y) => x - y));
     const see = newerSee(other.body.see, base.body.see); if (see !== base.body.see) out.body = { ...out.body, see };
     if (!base.dialogue?.length && other.dialogue?.length) out.dialogue = other.dialogue;
     if (b.draft && !out.passed && (out.phase || 0) === (b.phase || 0)) putIf(out, "draft", b.draft); // What you're typing here stays.

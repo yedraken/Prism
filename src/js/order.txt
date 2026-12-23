@@ -22,6 +22,7 @@ core/socratic-checks.js
 core/practice.js
 core/use-it.js
 core/see-it.js
+core/again.js
 core/course-merge.js
 core/question-loop.js
 
@@ -42,6 +43,7 @@ prompts/prereqs.js
 prompts/question.js
 prompts/use-it.js
 prompts/see.js
+prompts/again.js
 
 # Services: storage, the AI providers, speech, sync, and app state.
 services/helpers.js
@@ -158,4 +160,6 @@ features/guided/benchmark.js
 features/guided/exam.js
 features/ask/ask.js
 features/guided/use.js
+features/today/session.js
+features/library/media.js
 start.js

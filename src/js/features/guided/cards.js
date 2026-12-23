@@ -10,8 +10,8 @@ function shortLessonCards(c,u,f){
   const m=s.micro||{},q=s.check,parts=fragments.filter(x=>x.i===i);
   const deep=`<details><summary>Go deeper</summary>${lessonText(s.text)}
    ${(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>`).join("")}</details>${studyLinks(i)}`;
-  if(m.idea)add("Concept",s.title,lessonText(m.idea)+deep);
-  else parts.forEach(x=>add("Concept",s.title,lessonText(x.text)+(x.last?deep:"")));
+  const seen=seeSlot(lessonSee(c,u),b.see,i+1);if(m.idea)add("Concept",s.title,lessonText(m.idea)+seen+deep);
+  else parts.forEach(x=>add("Concept",s.title,lessonText(x.text)+(x.last?seen+deep:"")));
   if(m.predict&&m.outcome)add("Predict",m.predict,`<label class="field">What do you expect?<textarea rows="2" maxlength="1200"></textarea></label><details><summary>Reveal and compare</summary>${lessonText(m.outcome)}</details>`);
   if(f?.section===i+1)add("Experiment",s.title,"<p>Predict the effect of changing one setting. Which features stay fixed?</p>"+figureHtml(f));
   if(i===0&&labCatalogue.some(x=>x[1].test(u.name+" "+c.title)))add("Interactive model","Test a prediction",labChooser(c,u));

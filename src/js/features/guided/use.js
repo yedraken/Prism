@@ -13,7 +13,7 @@ function changeLesson(cid, key, fn) {
 const changeUse = (cid, key, id, fn) => changeLesson(cid, key, (u, c) => { const x = u.uses?.find(y => y.id === id); if (x) { fn(x, u, c); x.edited = Date.now(); } });
 const useHere = () => { const [c, u] = currentUnit(); return { c, u, key:u ? lessonKey(u) : "", x:u?.uses?.find(y => y.id === useOpen) }; };
 async function useCall(label, prompt, opt, done) {
-  if (useWork) return; const { c, u, key, x } = useHere(); if (!u) return;
+  if (useWork) return; const { c, u, key, x } = useHere(); if (!u) return; markSeen(c.id, key, u.body.sections.map((_, i) => i));
   const work = useWork = { key:`${c.id}|${key}`, label, ctrl:new AbortController() }; useDraw();
   try { const raw = await ai(prompt(c, u, x), { ...opt, signal:work.ctrl.signal }); if (!work.ctrl.signal.aborted) done(raw, c.id, key, x?.id); }
   catch (e) { if (e.name !== "AbortError" && !e.quiet) toast(e.message, true); }
@@ -34,6 +34,12 @@ function useCaseHtml(x) {
     ${x.worked && (r?.sound || (x.tries || 0) >= 2) ? `<details class="small"><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}
     ${r?.sound ? `<div class="row">${useBtn("use-close", "Use it somewhere else")}</div>` : ""}`;
 }
+/* Where this idea has come back since, and when it will next. */
+function usedAgain(c, u) {
+  const id = `L|${c.id}|${lessonKey(u)}`, idea = ideasNow().find(i => i.id === id); if (!idea?.used.length) return "";
+  const back = cases().filter(y => y.doneAt && y.ideas.includes(id)), due = againState(idea, cases()).due;
+  return `<p class="small muted">${back.length ? `It came back in: ${back.slice(0, 4).map(y => `${esc(y.where)}${y.reply?.sound ? "" : " (missed)"}`).join(" · ")}. ` : ""}${due <= Date.now() ? "It's ready to come back as a new situation, in today's five minutes." : `It comes back as a new situation around ${new Date(due).toLocaleDateString(undefined, { day:"numeric", month:"long" })}.`}</p>`;
+}
 function usePanel(c, u) {
   if (!u?.body || u.body.blocked) return "";
   const x = u.uses?.find(y => y.id === useOpen), list = u.uses || [], busyHere = useWork?.key === `${c.id}|${lessonKey(u)}`;
@@ -42,7 +48,7 @@ function usePanel(c, u) {
     ${list.length ? `<div class="stack">${list.map(y => `<button class="ask-next" data-act="use-open" data-id="${esc(y.id)}"><span class="small muted">${y.reply?.sound ? "Used" : y.reply ? "Not yet, try again" : y.own ? "Yours" : "New"}</span>${esc(y.where)}</button>`).join("")}</div>` : ""}
     <div class="row">${useBtn("use-find", list.length ? "Find three more" : "Find me something real", !list.length)}</div>
     <details id="useOwn"><summary>Use something of my own</summary><div class="stack"><label class="field"><span>Paste or describe it: an argument you read, a decision, a rule, a problem at work</span><textarea id="useMaterial" rows="4" maxlength="2400"></textarea></label><div class="row">${useBtn("use-own", "Work on this")}</div></div></details>`;
-  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}</section>`;
+  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}${x || busyHere ? "" : usedAgain(c, u)}</section>`;
 }
 Object.assign(actions, {
   "use-find": () => useCall("Finding places this turns up…", useCasesPrompt, { strong:true, job:"workout", formal:useHere().u?.mode === "formal", fresh:true }, (raw, cid, key) => {
