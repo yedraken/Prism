@@ -15,7 +15,7 @@ Choose prior knowledge separately from pace, depth and assessment. Auto uses sub
 | Focused / Standard / Accelerated | Narrow the scope, connect related ideas or cover more ground. No fixed concept count. |
 | Concise / University lecture / Extended discussion | Approximate writing guides of 250–350, 500–700 and 850–1200 words. Length alone never triggers a rewrite. |
 | Adaptive progression | A first-time pass on every question encourages faster progression. Two or more misses add support. One miss holds the planned pace. Revisits do not affect this count. |
-| Diagrams | Ask the reviewer to suggest a diagram when useful, or leave diagrams to the reader. |
+| Diagrams | Use them where they help, as often as possible, or only when you add them. Tables and formulas are always used. See [diagrams](diagrams.md). |
 | One / two / three questions | Independent, guided then independent, or guided followed by error analysis and independent application. |
 | Application / Analysis / Synthesis | Change what the questions require independently of the reading level. |
 
@@ -27,9 +27,9 @@ Before each unwritten lesson, optionally ask for three multiple choice questions
 
 The plan normally costs one AI call. Each lecture takes one writing call and a separate consistency review. The writer receives the November teaching voice, subject, focus, previous lesson titles and research, without a practice template. The opening uses a short everyday example or observation at every level. The first section develops the reasoning and introduces technical language in context. Research uses available subject references, Wikipedia, open abstracts and journals. Search terms go to external services. Up to seven filtered extracts go to the model. Connectivity and reader permissions affect coverage. Without sources the app labels background-only lectures.
 
-Expand **Source passages** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask the lecturer** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
+Expand **Sources for this part** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask about this lesson** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
-The diagram editor supports processes, causal chains, arguments, timelines, comparisons, decision trees, supply and demand, price floors and ceilings, a production possibility frontier, bar, line and scatter charts, overlapping sets and matrices. Select a section and edit labels and notes. Tap a node for its note, drag to reposition it, hide labels or reveal steps. The market graph uses illustrative straight lines and two shift controls. For charts, enter one label | value pair on each line, or x | y for a scatter plot. Economics models are illustrative. Export the displayed diagram as SVG or PNG. The renderer accepts structured data and builds its own SVG.
+Lessons can hold tables, formulas and 37 general kinds of diagram, and tools for particular subjects. **Add a diagram or model** under a lesson adds, changes or removes them. See [diagrams](diagrams.md).
 
 ## Assessment
 

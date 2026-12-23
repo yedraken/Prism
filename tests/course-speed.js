@@ -5,12 +5,14 @@ const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'
 const stand=(scale)=>{ // A stand-in AI that thinks, then writes at a steady rate, like the real ones.
  const K=1/scale,names=['Ordinary sentences to symbols','What "if" really promises','When an argument is valid','Finding the counterexample','Where logic runs out','Putting it to work'];
  const say=(n,seed)=>Array.from({length:n},(_,i)=>['a','promise','is','broken','only','when','rain','falls','and','nobody','drives'][(i*7+seed)%11]).join(' ')+'.';
- const lesson=(name,i)=>({skills:[1,2,3].map(k=>({name:`Do ${k} of ${name}`.slice(0,90),criterion:say(18,k)})),requires:i?[i]:[],name,goal:`Handle ${name.toLowerCase()} in a new case`,use:'You can tell what a contract really commits you to.',concepts:['Connective','Conditional'],mode:'formal',searchTerms:'logical connective'});
+ const lesson=(name,i)=>({name,searchTerms:'logical connective',skills:[1,2,3].map(k=>({name:`Do ${k} of ${name}`.slice(0,90),criterion:say(18,k)})),requires:i?[i]:[],goal:`Handle ${name.toLowerCase()} in a new case`,use:'You can tell what a contract really commits you to.',concepts:['Connective','Conditional'],mode:'formal'});
  window.log=[];window.simStart=performance.now();window.simNow=()=>Math.round((performance.now()-simStart)/K/1000);
  window.replies=t=>{
   if(t.startsWith('Plan a'))return ['plan',JSON.stringify({outline:names,capability:'c',lessons:names.map(lesson)}),4];
   if(/"look" is/.test(t)&&/Reference material:/.test(t))return ['lecture',JSON.stringify({title:'Lecture',overview:say(50,1),sections:[1,2,3,4].map(k=>({heading:'Section '+k,teaching:say(140,k),evidence:[]})),keyTerms:[1,2,3,4].map(k=>({term:'T'+k,meaning:say(20,k)})),debates:[],gaps:[],bigPicture:say(40,2),unlocks:[],look:[]}),4];
-  if(t.startsWith('Check this finished'))return ['review',JSON.stringify({issues:[],skillStages:['explained','explained','explained'],termFixes:[],edits:window.edits||[],blocking:false,concepts:['Conditional'],diagram:null,pad:say(260,3)}),6];
+  if(t.startsWith('Check this finished')){ // Checking half a lesson takes about half the thought, and no longer describing a diagram saves about a third of the reply.
+   const early=/are written so far/.test(t),part=early||/checked line by line separately/.test(t)?.5:1;
+   return [early?'early':'review',JSON.stringify({issues:early&&window.earlyIssue?[earlyIssue]:[],skillStages:['explained','explained','explained'],termFixes:[],edits:(early?window.earlyEdits:window.edits)||[],blocking:early&&!!window.earlyBlock,concepts:early?[]:['Conditional'],diagram:null,pad:say(Math.round((/"diagram":null/.test(t)?260:170)*part),3)}),6*part];}
   if(t.startsWith('Write one constructed'))return ['quiz',JSON.stringify({items:[]}),4];
   if(t.startsWith('Set practice'))return ['practice',JSON.stringify({tasks:[1,2].map(k=>({flash:{front:'f'+k,back:'b'},operation:'op'+k,question:`Case ${k}: decide whether this ${k===1?'landlord’s letter':'bus timetable'} follows, and justify each step you take. ${say(20,k*3)}`,answer:say(40,k),reason:say(40,k+1),level:k===1?3:4,covers:k===1?[1,2]:[2,3]}))}),6];
   if(t.startsWith('Solve these'))return ['solve',JSON.stringify({solutions:[1,2].map(k=>({answer:say(90,k),problem:''}))}),12];
@@ -28,7 +30,7 @@ const stand=(scale)=>{ // A stand-in AI that thinks, then writes at a steady rat
   e.to=simNow();return JSON.parse(text);
  };
 };
-(async()=>{const b=await chromium.launch(),errs=[],bench=!!process.env.BENCH,scale=bench?10:25,c=await b.newContext({...devices['Pixel 7']}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch(),errs=[],bench=!!process.env.BENCH,scale=bench?3:25,c=await b.newContext({...devices['Pixel 7']}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
 await c.route(/^https?:/,async r=>{await new Promise(y=>setTimeout(y,1200/scale));return r.abort()});await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
 await p.evaluate(stand,scale);await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.visuals=false;persistAI();if(typeof aheadPause!=='undefined')aheadPause=30;courseScreen='new';showTab('guided')});
 const begin=async()=>{await p.fill('#courseTopic','Propositional logic');await p.selectOption('#courseSubject','philosophy');await p.evaluate(()=>{log.length=0;simStart=performance.now()});await p.click('[data-step=plan]')};

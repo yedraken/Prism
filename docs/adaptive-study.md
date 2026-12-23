@@ -6,7 +6,7 @@ The guided course is the unit of progress. Existing courses acquire skills from 
 
 Use Learn to create a course. Select the starting check or skip it. The lecture displays how the level was chosen. The reviewer can supply anchored edits in its existing call. Unique, non-overlapping replacements and deletions are applied locally. There is no automatic second review. Advisory notes do not prevent practice. Material concerns or an unavailable review can be acknowledged locally. Acknowledging keeps the concerns on record and does not establish correctness. Source ranking is heuristic and cannot establish truth. Excerpts are checked for exact matches, not entailment.
 
-Lecture, Scroll and Review use the same saved text. Scroll position is device-local. Earlier lectures without retrieval checks provide recall prompts. Change diagrams using the existing editor. Polynomial graphs use x from −4 to 4. The normal chart shows the cumulative standard normal probability. Probability trees show two branches at each step. The paired market model varies one schedule in each panel.
+Read, Cards and Quiz use the same saved text. Scroll position is device-local. Earlier lectures without retrieval checks provide recall prompts. Change diagrams under **Add a diagram or model**. Polynomial graphs use x from −4 to 4. The normal chart shows the cumulative standard normal probability. Probability trees show two branches at each step. The paired market model varies one schedule in each panel.
 
 ## Interpreting evidence
 
@@ -22,14 +22,14 @@ For supply and demand check an introductory contrast between a demand increase a
 
 ## 3.7.1 assessment and costs
 
-The review and written task request run concurrently. Tasks from changed sections are discarded. A normal lecture uses three AI calls after planning, excluding provider retries. A failed quiz or unverified passage leaves a free written reflection. Acknowledging a flagged lecture costs zero calls and does not regenerate the lecture. Graded question generation is instructed to avoid disputed claims.
+The review and written task request run concurrently. Tasks from changed sections are discarded. A normal lecture uses four AI calls after planning, excluding provider retries. A failed quiz or unverified passage leaves a free written reflection. Acknowledging a flagged lecture costs zero calls and does not regenerate the lecture. Graded question generation is instructed to avoid disputed claims.
 
 New section tasks request worked answers, an exact supporting phrase, and observable criteria specific to the discipline. Compare locally or request one AI mark before revealing the answer. Only first attempts affect skill evidence. Self-assessment is lower weight than independent work. Existing multiple-choice checks remain readable. Add written tasks can update them in one request. A short starting diagnostic and the initial remedial discrimination can use plausible multiple-choice distractors. The transfer follow-up calls for a written response.
 
 Each guided lecture keeps its own responses and graded practice progress. Completing the last question advances to the next lesson. Separate series lectures offer a 15-minute paper limited to the selected lecture and show the latest retained mark by lecture id. The cumulative paper remains separate. Save terms or questions for spaced repetition and key insights in Library.
 ## 4.0.0 adaptive courses
 
-Open Learn → New topic → Generation, syllabus and review. Paste an outline or import a plain-text, Markdown or CSV syllabus of at most 16,000 characters. Its contents go to the provider with the plan. The resulting course is limited to ten initial lectures. Inspect the plan before relying on its coverage.
+Open Learn → New topic → More options. Paste an outline or import a plain-text, Markdown or CSV syllabus of at most 16,000 characters. Its contents go to the provider with the plan. The resulting course is limited to ten initial lectures. Inspect the plan before relying on its coverage.
 
 Fast uses a short lecture, up to three references, an editorial check and local reflections. Balanced adds written section checks. Academic selects the configured strong provider where available, with extended depth and explicit cross-checking. Time and cost estimates use recent requests and a user-supplied blended token price. Streaming is a draft preview on supported providers. Exact prompt cache hits and a one-hour in-memory cache for successful research can reduce repeat work.
 
@@ -42,6 +42,8 @@ Scroll includes model-generated short explanations, predictions, worked steps an
 Today → Test the AI tutor → Benchmark runs the twelve fixed topics at three levels. The full live run is optional and requires explicit confirmation. Expect roughly 144 calls without marking or 360 with marking plus retries. Runtime checks and simulated responses test software behaviour. The weighted educational score requires a human rating in all nine categories. Download the full report before starting another batch. Eight recent summaries are stored locally. November comparisons use reconstructed prompts or the user's own imported archives.
 
 ## 4.0.1 delivery and measurement
+
+In Balanced and Academic, checking starts while the lesson is still being written. Once two parts are finished they are checked line by line against the sources. When the rest arrives, a second check covers it line by line and reads the whole for consistency, so every part still gets one close reading and the wait afterwards is about half as long. This adds one call. If the early check is lost, the whole lesson is checked at the end instead. Searches for the first lesson's readings start as soon as its name appears in the plan, and searches on the topic start when you leave the topic box.
 
 Fast uses two lecture calls after planning. On DeepSeek the Fast planner and writer disable thinking, while review keeps the check setting. Balanced and Academic start written checks in parallel with review. The reader can show an unverified preview while drafting. Review gates assessed work. Untouched local questions can be upgraded in the background. At most one extra targeted question batch can run after review. Search wait budgets are 850 ms, 2 s and 7 s respectively. A slow source can be omitted.
 

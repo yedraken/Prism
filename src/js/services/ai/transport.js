@@ -164,9 +164,9 @@ async function rawCall(c, prompt, opt) {
   return d.choices?.[0]?.message?.content || "";
 }
 function parseJson(text) {
-  const t = text.replace(/```(?:json)?/gi, "");
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b < a) throw new AIError("The model's reply wasn't in the expected format. Try again or switch model.");
-  try { return JSON.parse(t.slice(a, b + 1)); }
-  catch { throw new AIError("The model's reply was cut off or badly formed. Try again or switch model."); }
+  const d = readJson(text); // core/json-fix.js: also saves formulas whose backslashes weren't doubled
+  if (!d) throw new AIError("The model's reply was cut off or badly formed. Try again or switch model.");
+  return d;
 }

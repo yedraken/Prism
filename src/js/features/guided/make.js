@@ -51,7 +51,7 @@ function returnTo(place) {
 }
 async function makeCourse(title, discipline, single, options = {}) {
   const ctrl = new AbortController(), id = uid(), quick = !options.checkFirst; let early = null;
-  if (quick) await reserveCalls(5, "A plan and its first lesson");
+  if (quick) await reserveCalls(6, "A plan and its first lesson");
   making = { title, single, names:[], note:"Planning your lessons…", draft:"", whole:false, planned:false, ctrl }; makeDraw(true);
   // Reading and writing for one lesson. c may still be only its first lesson.
   const write = (c, u, live = () => true) => teachCourse(c, u, reporter(x => { if (!ctrl.signal.aborted && live()) makeSet(x); }, ctrl.signal));

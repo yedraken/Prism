@@ -1,4 +1,4 @@
-// Self-contained illustrative models. No network or executable model output.
+// Hands-on models that each suit one subject. visuals/special.js offers them only where they fit. The general diagrams cover the rest.
 const labCatalogue=[
  ["Tax incidence & elasticity",/tax|elasticity|welfare|demand/i,"Which side bears more tax when demand becomes less elastic?","Unit tax",0,5,.5,2,"Demand slope",1,4,.25,2],
  ["Tangent & integral",/calculus|derivative|differentiat|integral/i,"How does doubling x change slope and area?","x",0,4,.1,2],
@@ -8,9 +8,6 @@ const labCatalogue=[
  ["Logic circuit & truth table",/logic|circuit|boolean/i,"For which inputs is A AND NOT B true?","A",0,1,1,1,"B",0,1,1,0],
  ["Payoff matrix",/game theory|prisoner|nash|strateg/i,"Which response maximises your payoff against each column?","Row defects",0,1,1,0,"Column defects",0,1,1,1],
  ["Triangle construction",/geometry|triangle|pythagor/i,"How does the hypotenuse change when one leg doubles?","Base",1,8,.5,4,"Height",1,6,.5,3],
- ["Argument, objection & reply",/argument|philosoph|ethics|inference/i,"Does the objection attack a premise or the inference?","Reveal stages",1,3,1,1],
- ["Historical causes",/histor|revolution|war|chronology/i,"Does the sequence establish which condition caused the revolt?","Reveal events",1,4,1,2],
- ["Heart & circulation",/heart|circulat|cardiac|anatom/i,"Where does blood pick up oxygen?","Trace blood flow",1,6,1,1],
  ["Spatial heat map",/geograph|spatial|urban|climate/i,"Does a district average conceal the hottest location?","Cell grouping",1,3,1,1,"Tree cooling (°C)",0,4,.5,2]
 ];
 function labDrawing(i,a,b){
@@ -68,19 +65,6 @@ function labDrawing(i,a,b){
  }else if(i===7){
   g=poly([[60,310-41*b],[60,310],[60+41*a,310],[60,310-41*b]],"#e1f3f0")+label(60+20.5*a,340,a)+label(35,310-20.5*b,b)+label(105+20.5*a,290-20.5*b,fmt(Math.hypot(a,b)));
   answer=`The hypotenuse is √(${a}² + ${b}²). Area = ${fmt(a*b/2)} square units.`;
- }else if(i===8||i===9){
-  const texts=i===8?["Claim · A low fare increases access.","Objection · Routes may still exclude rural residents.","Reply · Test access within each service area."]:["Year 1 · Poor harvests raise staple prices.","Year 2 · A new levy is introduced.","Year 3 · An arrest triggers demonstrations.","Year 4 · A revolt begins."];
-  g=label(300,30,i===8?"Argument map":"Hypothetical chronology");
-  texts.slice(0,a).forEach((t,j)=>{const y=54+84*j;g+=(j?line(300,y-24,300,y):"")+box(40,y,520,60,j===1?"#fbe1cf":"#d9e9f9")+label(300,y+36,t);});
-  answer=i===8?"The objection challenges the link between price and practical access. The reply narrows the claim. It still needs evidence.":"Timing alone cannot separate economic pressure from a political trigger. Compare areas with different harvests or levy exposure and seek contemporary records.";
- }else if(i===10){
-  const labels=["Right atrium","Right ventricle","Lungs","Left atrium","Left ventricle","Body"];
-  g=label(300,30,"Schematic blood flow · each step follows the previous");
-  const pts=[[140,140],[140,246],[300,75],[460,140],[460,246],[300,333]];
-  g+=`<path d="M300 273 C30 162 224 48 300 143 C376 48 570 162 300 273Z" fill="#f7e6ea"/>`;
-  pts.forEach(([x,y],j)=>{const [X,Y]=pts[(j+1)%6];g+=line(x,y,X,Y,[0,1,5].includes(j)?blue:rust,4);});
-  pts.forEach(([x,y],j)=>g+=box(x-85,y-22,170,44,j+1===a?"#ffe2a3":"#e5edf6")+label(x,y+6,(j+1)+" · "+labels[j]));
-  answer="Step 3. Pulmonary capillaries take up oxygen. The left heart sends oxygenated blood to the body, and the right heart sends returning blood to the lungs.";
  }else{
   g=label(300,25,"Illustrative city · north ↑ · temperature °C");
   const d=54*a,temps=[];
@@ -94,22 +78,13 @@ function labDrawing(i,a,b){
  }
  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 405" role="img" aria-label="${esc(labCatalogue[i][0])}" style="width:100%;background:#fff;border-radius:12px;font-family:Arial">${g}</svg>`,answer};
 }
-function labChooser(c,u){
- const match=labCatalogue.findIndex(x=>x[1].test(u.name+" "+u.goal+" "+c.title));
- return `<details class="item"><summary>Interactive models · ${match>=0?esc(labCatalogue[match][0]):"12 experiments"}</summary>
- <label class="field">Choose an illustrative model<select data-lab-select>${labCatalogue.map(([name],i)=>`<option value="${i}" ${i===match?"selected":""}>${esc(name)}</option>`).join("")}</select></label>
- <div data-lab-box>${labPanel(Math.max(0,match))}</div></details>`;
-}
 function labPanel(i){
  const x=labCatalogue[i],v=labDrawing(i,x[7],x[12]);
  const range=k=>`<label class="field">${esc(x[k])}<input type="range" data-lab="${i}" min="${x[k+1]}" max="${x[k+2]}" step="${x[k+3]}" value="${x[k+4]}"><output>${x[k+4]}</output></label>`;
  return `<p>${esc(x[2])}</p><div data-illustration>${v.svg}</div>${range(3)}${x[8]?range(8):""}<details><summary>Check your prediction</summary><p data-outcome>${esc(v.answer)}</p></details>`;
 }
-$("guidedView").addEventListener("change",e=>{
- if(e.target.matches("[data-lab-select]"))e.target.closest("details").querySelector("[data-lab-box]").innerHTML=labPanel(+e.target.value);
-});
-$("guidedView").addEventListener("input",e=>{
- if(!e.target.matches("[data-lab]"))return;
+document.addEventListener("input",e=>{
+ if(!e.target.matches?.("[data-lab]"))return;
  const box=e.target.closest("[data-lab-box]"),[a,b]=box.querySelectorAll("[data-lab]"),v=labDrawing(+a.dataset.lab,+a.value,+b?.value);
  e.target.nextElementSibling.textContent=e.target.value;
  box.querySelector("[data-illustration]").innerHTML=v.svg;box.querySelector("[data-outcome]").textContent=v.answer;

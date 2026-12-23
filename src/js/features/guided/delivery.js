@@ -49,7 +49,7 @@ function compactSources(refs,mode){
 }
 function localCards(b){
  for(const s of b.sections){
-  const lead=s.text.match(/^.{24,460}?[.!?](?=\s|$)/s)?.[0]||s.text;
+  const words=proseOf(s.text),lead=words.match(/^.{24,460}?[.!?](?=\s|$)/s)?.[0]||words;
   if(!s.micro?.idea)s.micro={...s.micro,idea:lead};
  }
 }

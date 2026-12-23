@@ -117,7 +117,7 @@ function dependencyGraph(c,owner){
 }
 function curriculumMap(c){
  const owner=new Map(c.lessons.flatMap((u,i)=>u.skills.map(s=>[s.id,i+1])));
- return `<details class="item"><summary>Knowledge map · ${c.lessons.length} lectures</summary><div class="stack">${dependencyGraph(c,owner)}
+ return `<details class="item"><summary>How the lessons connect</summary><div class="stack">${dependencyGraph(c,owner)}
  ${c.lessons.map((u,i)=>{
   const parents=[...new Set((u.requires||[]).map(id=>owner.get(id)).filter(Boolean))];
   return `<div style="border-left:3px solid var(--hue);padding-left:12px"><small>${parents.length?"From "+parents.join(", ")+" → ":""}Lecture ${i+1}${u.done?" ✓":""}</small>

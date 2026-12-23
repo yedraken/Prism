@@ -7,7 +7,7 @@ const demandRules={
 };
 function tempoDefaults(){
  const d=S.ai.guidedStudy||{};
- return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:d.visual==="off"?"off":"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
+ return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:["off","often"].includes(d.visual)?d.visual:"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
 }
 function tempoSummary(p){
  return `${tempoNames[p.breadth]} · ${p.depth||"standard"} depth${p.adaptive?" · adaptive":""} · ${p.questions} question${p.questions===1?"":"s"} · ${demandNames[p.demand]}`;
@@ -29,7 +29,7 @@ function updateTempoNote(){
 }
 actions["study-settings"]=()=>{openSettings("study");stabShow("study");};
 function tempoLink(){
- return `<div class="spread"><span class="small muted" data-tempo-summary>${esc(tempoSummary(tempoDefaults()))}</span><button class="link" data-act="study-settings">Study settings</button></div>`;
+ return `<button class="menu-row" data-act="study-settings"><span>Pace, depth and practice<small class="muted" data-tempo-summary>${esc(tempoSummary(tempoDefaults()))}</small></span></button>`;
 }
 function paceBrief(level,p){
  const prior={
@@ -60,11 +60,11 @@ function practiceCount(c,u){return u.body.tasks.length||c.pace?.questions||2;}
 function coveragePanel(c,u){
  if(!u.concepts?.length)return "";
  const tasks=u.body?.tasks||[];
- return `<div class="item stack"><strong>Lesson coverage</strong>${(u.skills?.map(s=>s.name)||u.concepts).map((name,i)=>{
+ return `<details class="item"><summary>Skills in this lesson</summary><div class="stack">${(u.skills?.map(s=>s.name)||u.concepts).map((name,i)=>{
    const mapped=tasks.map((t,j)=>!t.origin&&t.covers?.includes(i+1)?j+1:0).filter(Boolean);
    const passed=mapped.filter(n=>u.done||u.phase>n||u.phase===n&&u.passed).length;
    return `<div class="spread"><span>${esc(name)} ${u.skills?.[i]?skillLabel(u.skills[i]):""}</span><span class="small muted">${mapped.length?`Q${mapped.join(", Q")} · ${passed}/${mapped.length} passed`:u.body?.reviewed?"Taught":"Planned"}</span></div>`;
- }).join("")}</div>`;
+ }).join("")}</div></details>`;
 }
 const academicExamples={
  formal:["Conditional probability → base rates and likelihoods → posterior odds → sensitivity to assumptions","A test can identify most defective parts and still be wrong about most parts it flags. The apparent contradiction comes from conditioning on two different groups. Sensitivity counts defects that trigger the alarm. A technician looking at an alarm needs the fraction of alarms attributable to defects. Rare defects can contribute fewer alarms than a low false-positive rate applied to a much larger pool of sound parts.","Hold the test characteristics fixed and explain why a second factory with a lower defect rate gets less informative positive results."],

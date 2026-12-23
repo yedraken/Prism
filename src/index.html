@@ -275,7 +275,7 @@
  <label class="field">Prior knowledge<select id="studyLevel"><option value="auto">Auto · based on subject scores</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate · undergraduate</option><option value="advanced">Advanced</option></select></label>
  <label class="field">Lesson pace<select id="studyBreadth"><option value="1">Focused</option><option value="2">Standard</option><option value="3">Accelerated</option></select></label>
  <label class="field">Lecture depth<select id="studyDepth"><option value="brief">Concise</option><option value="standard">University lecture</option><option value="extended">Extended discussion</option></select></label>
- <label class="field">Diagrams<select id="studyVisual"><option value="auto">When useful</option><option value="off">Manual only</option></select></label>
+ <label class="field">Diagrams<select id="studyVisual"><option value="auto">Where they help</option><option value="often">As often as possible</option><option value="off">Only ones I add</option></select></label>
  <label class="row"><input type="checkbox" id="studyAdaptive"> Adjust the next lecture using first-attempt results</label>
  <label class="field">Questions before advancing<select id="studyChecks"><option value="1">1 · Independent problem</option><option value="2">2 · Guided and independent</option><option value="3">3 · Guided, error analysis and independent</option></select></label>
  <label class="field">Question difficulty<select id="studyDemand"><option value="apply">Application</option><option value="analyse">Analysis</option><option value="synthesise">Synthesis</option></select></label>
@@ -473,6 +473,13 @@
     <p class="small muted">Tick what you want to keep. Vague cards have already been removed, and each card links back to this lecture.</p>
     <div class="stack" id="cardPick"></div>
     <button class="btn primary big" data-act="cards-add">Add selected cards</button>
+  </div>
+</dialog>
+<dialog id="drawDlg" aria-labelledby="drawHead">
+  <div class="dlg">
+    <div class="dw-top"><h3 id="drawHead" class="hide-text">Draw</h3><input id="drawTitle" type="text" maxlength="110" aria-label="Title" placeholder="Give it a title"><button class="btn icon" id="drawUndo" data-act="draw-undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="btn icon" id="drawRedo" data-act="draw-redo" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="stack" id="drawBody"></div>
+    <div class="row" id="drawFoot"></div>
   </div>
 </dialog>
 <dialog id="mediaDlg" aria-labelledby="mediaTitle">

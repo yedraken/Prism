@@ -92,7 +92,7 @@ async function runSync() {
       const text = f.truncated ? await (await fetchT(f.raw_url, 20000)).text() : f.content, remote = JSON.parse(text);
       if (!S.ai.lastSync) S.ai.resetSeen = Math.max(S.ai.resetSeen || 0, +remote.prism_reset || 0); // A device joining for the first time keeps its own work.
       if (+remote.prism_reset > (S.ai.resetSeen || 0)) { // Another device reset everything, so this one follows.
-        await wipeStores(); [...SYNC_KEYS, "prism_exam", "prism_session"].forEach(drop); await flushStore();
+        await wipeStores(); [...SYNC_KEYS, "prism_exam", "prism_session", "prism_drawing", "prism_drawing_change"].forEach(drop); await flushStore();
         S.ai.resetSeen = +remote.prism_reset; persistAI(); location.reload(); return null;
       }
       // Deletion records last 90 days. A device away for longer may bring back things deleted elsewhere, so it says so.
