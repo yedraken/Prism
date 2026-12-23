@@ -11924,6 +11924,12 @@ Object.assign(actions, {
 });
 $("drawDlg").addEventListener("input", e => { if (e.target.id !== "drawTitle") return; drawing.d.title = e.target.value; drawing.dirty = true; });
 $("drawDlg").addEventListener("close", () => { if (!drawing) return; if (drawing.to.raw || drawing.to.id || drawing.to.old) drop(DRAW_DRAFT); else drawKeep(); drawing = null; });
+/* After a tap the browser also sends a click, to whatever is under the finger by then. If the page moved, that could be a button such as Clear.
+   So the click that follows a touch on a drawing goes nowhere, unless a new touch began somewhere else. */
+let drawTouched = 0;
+$("drawDlg").addEventListener("pointerdown", e => { drawTouched = e.target.closest(".dw-world, .dw-plot[data-kind=formula], .dw-paper") ? Infinity : 0; }, true);
+$("drawDlg").addEventListener("pointerup", () => { if (drawTouched) drawTouched = performance.now() + 500; }, true);
+$("drawDlg").addEventListener("click", e => { const after = performance.now() < drawTouched; drawTouched = 0; if (after) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 /* One finger or pointer at a time for drawing. The graph also listens for a second, to zoom. */
 for (const [type, fn] of [["pointerdown", "down"], ["pointermove", "move"], ["pointerup", "up"], ["pointercancel", "up"]]) $("drawBody").addEventListener(type, e => { if (drawing) drawOne()[fn]?.(e, drawing.d, drawing); });
 $("drawDlg").addEventListener("keydown", e => {
