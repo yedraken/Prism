@@ -52,6 +52,7 @@ async function smoke(){
  const u={concepts:["Likelihood","Base rate"]},body={problem:"Start",sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:[]};
  ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
  ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
+ save("prism_learning_options",{checkFirst:true});S.ai.ahead=false; // These checks go one step at a time. tests/course-speed.js covers writing ahead.
  const requests=[];
  const planned=()=>({lessons:["Read one claim","Apply the rule","Compare two outcomes"].map((name,i)=>({name,goal:name+" in a case",mode:"formal",concepts:["Likelihood","Base rate"],searchTerms:"reading formulas"}))});
  ai=async p=>{requests.push(p);return planned();};

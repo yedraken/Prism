@@ -152,6 +152,7 @@ features/guided/quality.js
 features/guided/resources.js
 features/guided/removal.js
 features/guided/teach.js
+features/guided/make.js
 features/guided/ui.js
 features/guided/benchmark.js
 features/guided/exam.js

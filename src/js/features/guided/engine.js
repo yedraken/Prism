@@ -39,17 +39,31 @@ function paceFor(c,u){
  if(misses===0)return {...p,adjustment:"The preceding lesson was passed first time. Skip recap and extend the main argument with a harder application.",adjusted:"Faster progression"};
  return {...p,adjustment:""};
 }
-async function lectureResearch(c,u){
- const candidates=[],push=s=>{if(s&&hasText(s.text))candidates.push(s);};
- const query=lessonSearch(c,u),topic=c.title;
- const gathering=Promise.allSettled([
-  findEvidence(query,topic).then(a=>a.forEach(push)),
+// Readings on the whole topic are the same for every lesson in a course, so they're fetched once, and can start before the plan exists.
+const topicMemo=new Map();
+function topicReadings(c){
+ const key=JSON.stringify([c.discipline,c.title,c.level==="advanced"]),hit=topicMemo.get(key),topic=c.title;
+ if(hit&&Date.now()-hit.at<3600000)return hit;
+ const found=[],push=s=>{if(s&&hasText(s.text))found.push(s);};
+ const job=Promise.allSettled([
   wikiExtract("en.wikipedia.org","Wikipedia","Wikipedia",topic,push,()=>{}),
   ...extraSources(c.discipline,topic,push,()=>{}),
-  ...(!(SOURCE_PLAN[c.discipline]||[]).includes("wikibooks")&&c.level!=="advanced"?[wikiExtract("en.wikibooks.org","WIKIBOOKS · OPEN TEXTBOOK","Wikibooks",topic,push,()=>{})]:[]),
+  ...(!(SOURCE_PLAN[c.discipline]||[]).includes("wikibooks")&&c.level!=="advanced"?[wikiExtract("en.wikibooks.org","WIKIBOOKS · OPEN TEXTBOOK","Wikibooks",topic,push,()=>{})]:[])
+ ]);
+ const entry={at:Date.now(),found,job};if(topicMemo.size>=8)topicMemo.delete(topicMemo.keys().next().value);topicMemo.set(key,entry);
+ job.then(()=>{if(!found.length)topicMemo.delete(key);}); // Nothing came back, perhaps because you were offline, so the next lesson tries again.
+ return entry;
+}
+async function lectureResearch(c,u){
+ const candidates=[],push=s=>{if(s&&hasText(s.text))candidates.push(s);};
+ const query=lessonSearch(c,u),topic=c.title,whole=topicReadings(c);
+ const gathering=Promise.allSettled([
+  findEvidence(query,topic).then(a=>a.forEach(push)),
+  whole.job,
   ...(norm(query)!==norm(topic)?[doajSearch(query,push,()=>{})]:[])
  ]);
  await withinTime(gathering,c.mode==="fast"?850:c.mode==="academic"?7000:2000,null);
+ candidates.push(...whole.found);
  const seen=new Set(),out=[];
  for(const s of candidates){
    const label=asText(s.label||s.title),raw=s.text.trim(),key=norm(label).replace(/\s+\d{4}$/,"");
@@ -152,15 +166,15 @@ ${JSON.stringify({lecture:taughtText(b),sections:b.sections.map(s=>s.title),glos
 }
 async function teachCourse(c,u,button,trace=null,background=false){
  const fast=c.mode==="fast",academic=c.mode==="academic",meter=runMeters.get(c)||teachingMeter(),started=elapsed(meter);
- if(!background&&!trace)await reserveCalls(fast?2:3,"Lecture, consistency review and knowledge checks");
+ if(!background&&!trace&&!button.draft)await reserveCalls(fast?2:3,"Lecture, consistency review and knowledge checks");
  const p={...paceFor(c,u),...checkContext(c,u),fast,academic,background,trial:!!trace,meter,late:{},interactive:!background&&!trace&&!!button.isConnected};
  button.textContent="Finding readings…";
  const videos=S.ai.visuals===false?lessonVideos(c,u).catch(()=>[]):Promise.resolve([]); // Otherwise the lesson finds its own once it is written.
  const refs=compactSources(await readingCache(c,u,!!trace||!!u.body),c.mode);
  const timing={mode:c.mode||"balanced",provider:S.ai.active,background:background||!!trace,search:elapsed(meter)-started};
- const preview=p.interactive?draftStream(button):null;
+ const preview=button.draft||(p.interactive?draftStream(button):null);
  button.textContent="Writing the lecture…";
- const draft=await timedCall(meter,"Lecture")(newLecturePrompt(c,u,refs)+(u.body?.blocked?"\nAddress these review concerns from an earlier draft: "+JSON.stringify(u.body.issues):""),{fresh:!!trace||!!u.body,job:academic?"strong":fast&&S.ai.active==="deepseek"?"quick":"lecture",strong:c.mode==="academic",background,noRetry:background,onText:preview?text=>{if(timing.first==null&&liveFields(text,"overview")[0]?.length>=20)timing.first=elapsed(meter)-started;preview(text);}:undefined});
+ const draft=await timedCall(meter,"Lecture")(newLecturePrompt(c,u,refs)+(u.body?.blocked?"\nAddress these review concerns from an earlier draft: "+JSON.stringify(u.body.issues):""),{fresh:!!trace||!!u.body,job:academic?"strong":fast&&S.ai.active==="deepseek"?"quick":"lecture",strong:c.mode==="academic",background,noRetry:background,signal:button.signal,onText:preview?text=>{if(timing.first==null&&liveFields(text,"overview")[0]?.length>=20)timing.first=elapsed(meter)-started;preview(text);}:undefined});
  timing.draft=elapsed(meter)-started;
  const b=readLecture(draft,refs);
  b.generation=uid();

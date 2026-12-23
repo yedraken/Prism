@@ -29,9 +29,10 @@ function courseSetup(){
  return `<div class="stack learning"><span class="eyebrow">New study plan</span><h2>What would you like to learn?</h2>
  <label class="field">Topic<input id="courseTopic" value="${esc(topicDraft)}" maxlength="140" placeholder="e.g. How Bayes’ theorem works"></label>
  <label class="field">Subject<select id="courseSubject">${Object.entries(DISCIPLINES).map(([k,d])=>`<option value="${k}" ${k===(subjectDraft||S.discipline)?"selected":""}>${esc(d.name)}</option>`).join("")}</select><small id="autoSubject" class="muted">Suggested as you type</small></label>
+ <label class="check"><input id="checkFirst" type="checkbox"${load("prism_learning_options",{}).checkFirst?" checked":""}><span>Ask me three quick questions first, so the first lesson starts at my level.</span></label>
  ${tempoLink()}${studySetup()}${authorPanel(null)}
  <div class="row">${courseButton("plan","Plan a course",true)}${courseButton("single","One lesson")}</div>
- <p class="small muted">Uses your selected AI provider. A plan takes one call. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks, plus one short one to choose pictures and videos. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
+ <p class="small muted">Uses your selected AI provider. A plan takes one call, and the first lesson is written while the rest of the plan arrives. Each lecture uses public research and two or three calls for writing, review and optional parallel knowledge checks, plus one short one to choose pictures and videos. Practice uses three more, then one per answer. Retries may add calls. YouTube recommendations follow your settings.</p></div>
  ${courseLibrary()}`;
 }
 function courseOutline(c){
@@ -39,10 +40,10 @@ function courseOutline(c){
 }
 function courseLesson(c,u){
  const b=u.body;
- if(!b)return courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
+ if(!b)return prepActive(c,u)?aheadPanel():courseSpeed(c)+adaptationPanel(c,u)+entryPanel(c,u);
  const phase=u.phase||0,t=b.tasks[phase-1],count=practiceCount(c,u);
  const modern=b.edition===35,explanation=modern?(phase?readingPage(c,u.repair?{...u,body:{...b,diagram:null}}:u):readerModes(c,u)):renderTeaching(c,u);
- if(modern&&!phase)return deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
+ if(modern&&!phase)return aheadOffer(c,u)+deckPanel(c,u)+prepareControls(c,u)+prerequisiteCheck(c,u)+explanation+(b.blocked?"":seePanel(lessonSee(c,u),b.see))+lecturerTools(c,u)+usePanel(c,u)+(b.blocked?courseButton("rewrite","Optional · regenerate lecture (3+ calls)"):courseButton("try","Practise · "+count+(count===1?" question":" questions"),!!usedOn(u).length))+(u.done?courseButton("back","Return to current step"):"");
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span><p class="lessonCopy">${typeset(t.question)}</p>${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
@@ -52,10 +53,11 @@ function courseLesson(c,u){
 }
 function guidedRender(){
  const box=$("guidedView"),c=courses()[0],u=c?.lessons[c.at];
+ if(making){box.innerHTML=makePanel();return;}
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread"><span class="eyebrow">${esc(c.title)} · ${esc(c.level)}</span>${courseButton("new","New topic")}</div>${courseMeter(c)}${c.pace?`<p class="small muted">${esc(tempoSummary(c.pace))}</p>`:""}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?coveragePanel(c,u):""}${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div><div class="row">${removeControl(c,c.at)}</div>`:""}${authorPanel(c)}${curriculumMap(c)}${courseOutline(c)}<div class="item stack"><strong>New course settings</strong>${tempoLink()}<div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">Your current course and progress stay in Library.</p></div>`)+studyTools();
- resumeStream(c,u);
+ resumeStream(c,u);if(c&&courseScreen!=="new")aheadStart(c,u);
  if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
@@ -63,10 +65,15 @@ function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
 }
 async function guidedAction(el){
  if(courseWorking)return;
- const {step,index}=el.dataset, list=courses();
+ const {step,index}=el.dataset;let list=courses();
  let c=list[0],u=c?.lessons[c.at];
+ if(step==="try"&&prepActive(c,u)){ // Already being written, so it waits for that instead of starting again.
+  const job=prepJob;job.awaited=true;await new Promise(r=>setTimeout(r));courseWorking="Finishing your practice questions…";guidedRender();
+  await job.done;list=courses();c=list[0];u=c?.lessons[c.at];if(!u)return;
+ }
  const before=JSON.parse(JSON.stringify(list));
- const open=()=>{courseScreen="resume";if(courseWorking&&S.tab!=="guided"){if(S.tab==="today")renderToday();return;}showTab("guided");window.scrollTo(0,0);};
+ const place=()=>["write","entry-skip","rewrite"].includes(step)?readingPlace():null;
+ const open=()=>{const spot=place();courseScreen="resume";if(courseWorking&&S.tab!=="guided"){if(S.tab==="today")renderToday();return;}showTab("guided");returnTo(spot);};
  if(step==="new"){courseScreen="new";showTab("guided");return;}
  if(step==="resume"){open();return;}
  if(step==="open")c=list.find(x=>x.id===index);
@@ -79,13 +86,13 @@ async function guidedAction(el){
   toast(generationModes[index]+" selected for future lectures.");
   return;
  }
+ const make=async(...a)=>{let place=null;try{place=await makeCourse(...a);topicDraft="";subjectDraft="";}catch(e){if(e.name!=="AbortError")throw e;}finally{courseWorking="";if(S.tab==="guided"){guidedRender();returnTo(place);}}};
  if(step==="plan"||step==="single"){ 
    const title=topicDraft=$("courseTopic").value.trim();subjectDraft=$("courseSubject").value;
    if(!title)return $("courseTopic").focus();
-   const manual=!!$("courseSubject").dataset.manual;c=await designCourse(title,subjectDraft,step==="single",null,readOptions());
-   c.manualSubject=manual;topicDraft="";subjectDraft="";
+   return make(title,subjectDraft,step==="single",{...readOptions(),manual:!!$("courseSubject").dataset.manual});
  }
- if(step==="replan"){const manual=c.manualSubject;c=await designCourse(c.title,manual?c.discipline:detectSubject(c.title)||c.discipline,false,null,{mode:c.mode,cumulative:c.cumulative,rate:c.rate});c.manualSubject=manual;}
+ if(step==="replan")return make(c.title,c.manualSubject?c.discipline:detectSubject(c.title)||c.discipline,false,{mode:c.mode,cumulative:c.cumulative,rate:c.rate,manual:c.manualSubject,checkFirst:!!load("prism_learning_options",{}).checkFirst});
  if(["combine","bridge","undo-plan"].includes(step))changePlan(c,u,step);
  if(step==="diagnose")await beginEntry(c,u);
  if(step==="entry-answer")u.entry.answers.push(+index);
@@ -114,13 +121,13 @@ async function guidedAction(el){
    u.body.issues=(u.body.issues||[]).filter(x=>!x.startsWith("Corrections could not be verified. Replace this draft"));
    if(!u.body.issues.length)u.body.issues=["Earlier review was inconclusive."];
  }
- if(step==="rewrite"&&u.body?.blocked){
+ if(step==="rewrite"&&(u.body?.blocked||index==="support")){
    const copy={...u,dialogue:[]},next={...c,lessons:c.lessons.map(x=>x===u?copy:x)};
    await teachCourse(next,copy,el);
    if(!copy.body.reviewed||copy.body.blocked)throw Error("Replacement failed review. Your existing draft was kept.");
    c=next;
  }
- if(step==="try"){if(prepActive(c,u))return toast("Practice is already being prepared.");if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
+ if(step==="try"){if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
    const reply=$("courseAnswer").value.trim();
    if(!reply)return $("courseAnswer").focus();

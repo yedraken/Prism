@@ -75,6 +75,18 @@ function exampleBrief(mode,stage){
 function planExamples(){
  return Object.entries(teachingExamples).map(([mode,r])=>`${mode} · ${r.course} — ${r.path.join(" → ")}`).join("\n");
 }
+/* Small slips in a plan's form are put right here, instead of asking for the whole plan again. */
+function tidyPlan(r){
+ const cut=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,"");
+ (Array.isArray(r?.lessons)?r.lessons:[]).forEach(x=>{
+  if(!x||typeof x!=="object")return;
+  if(hasText(x.name))x.name=cut(x.name.trim(),160);if(hasText(x.goal))x.goal=cut(x.goal.trim(),280);
+  if(!Object.hasOwn(paths,x.mode))x.mode=Object.keys(paths).find(k=>String(x.mode||"").toLowerCase().includes(k))||"application";
+  x.concepts=(Array.isArray(x.concepts)?x.concepts:hasText(x.concepts)?x.concepts.split(","):[]).filter(hasText).map(t=>t.trim());
+  if(!x.concepts.length)x.concepts=(Array.isArray(x.skills)?x.skills:[]).map(s=>s?.name).filter(hasText);
+ });
+ return r;
+}
 function validCoursePlan(r,single){
  const a=r?.lessons;
  if(!Array.isArray(a)||(single?a.length!==1:a.length<3||a.length>10))return false;

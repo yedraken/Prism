@@ -22,7 +22,7 @@ $("guidedView").addEventListener("change",async e=>{
 });
 function readOptions(){
  const mode=$("generationMode")?.value||"balanced",mix=$("mixShare")?.value||"";
- const options={mode,cumulative:mix===""?null:Number(mix),rate:Math.max(0,Number($("tokenRate")?.value)||0)};
+ const options={mode,cumulative:mix===""?null:Number(mix),rate:Math.max(0,Number($("tokenRate")?.value)||0),checkFirst:!!$("checkFirst")?.checked};
  save("prism_learning_options",options);
  return {...options,outline:$("outlineText")?.value.trim()||""};
 }
@@ -68,7 +68,7 @@ async function readingCache(c,u,force){
 }
 let prepJob=null;
 function prepActive(c,u){
- return !!(prepJob?.course===c?.id&&prepJob?.pending.has(u?.skills?.[0]?.id));
+ return !!u&&!!(prepJob?.course===c?.id&&prepJob?.pending.has(u?.skills?.[0]?.id));
 }
 function updatePrep(){
  const panel=$("aheadPanel");
@@ -80,20 +80,21 @@ function prepareControls(c,u){
  if(u.phase||u.body.blocked)return "";
  const next=c.lessons[c.at+1],active=prepJob?.course===c.id,canNext=next&&!next.body&&!next.entry&&next.skills?.length;
  return `<details id="aheadPanel" class="item" ${active||$("aheadPanel")?.open?"open":""}><summary>Prepare while I read</summary>
- ${canNext?courseSpeed(c):""}<p class="small">Starts only when you choose. Keep Prism open. Preparing the next lecture uses your course settings and skips its starting check.</p>
+ ${canNext?courseSpeed(c):""}<p class="small">${S.ai.ahead===false?"Starts only when you choose.":"PRISM writes your practice once you're half way through, and the next lesson during your last practice question. You can start either now."} Keep PRISM open. Preparing the next lecture uses your course settings and skips its starting check.</p>
  <div class="row">${prepJob?esc("Preparing "+[...prepJob.pending.values()].join(" and ")+"…"):`${u.body.tasks.length?"Practice ready":'<button class="btn" data-act="prepare-ahead" data-kind="tasks">Prepare practice · 3–6 calls</button>'}
  ${canNext&&!u.body.tasks.length?`<button class="btn primary" data-act="prepare-ahead" data-kind="both">Prepare both in parallel · ${c.mode==="fast"?"5–8":"6–9"} calls</button>`:""}
  ${canNext?`<button class="btn" data-act="prepare-ahead" data-kind="next">Prepare next lecture · ${c.mode==="fast"?2:3} calls</button>`:""}`}</div></details>`;
 }
-actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
+actions["prepare-ahead"]=el=>busy(el,"Preparing…",()=>prepareAhead(el.dataset.kind==="both"?["tasks","next"]:[el.dataset.kind]));
+async function prepareAhead(kinds,quiet=false){
  if(courseWorking||prepJob||trialBusy||comparisonBusy)return;
- const [course,here]=currentUnit(),kind=el.dataset.kind,next=course?.lessons[course.at+1];
- if(!here?.body||here.body.blocked||here.phase)return;
+ const [course,here]=currentUnit(),next=course?.lessons[course.at+1];
+ if(!here?.body||here.body.blocked||here.phase&&!quiet)return;
  const work=[];
- if(["tasks","both"].includes(kind)&&!here.body.tasks.length)work.push([course.at,"practice"]);
- if(["next","both"].includes(kind)&&next&&!next.body&&!next.entry)work.push([course.at+1,"next lecture"]);
+ if(kinds.includes("tasks")&&!here.body.tasks.length)work.push([course.at,"practice"]);
+ if(kinds.includes("next")&&next&&!next.body&&!next.entry)work.push([course.at+1,"next lecture"]);
  if(!work.length)return;
- const job=prepJob={course:course.id,pending:new Map(work.map(([i,label])=>[course.lessons[i].skills[0].id,label]))};
+ let finished;const job=prepJob={course:course.id,done:new Promise(r=>{finished=r;}),pending:new Map(work.map(([i,label])=>[course.lessons[i].skills[0].id,label]))};
  updatePrep();
  try{
   const results=await Promise.allSettled(work.map(async([i,label])=>{
@@ -102,8 +103,12 @@ actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
    try{
     const practice=label==="practice";
     if(practice)await preparePractice(c,u,{},true);
-    else{c.at=i;u.basis="Prepared ahead · course settings";await teachCourse(c,u,{},null,true);}
-    while(courseWorking)await new Promise(resolve=>setTimeout(resolve,120));
+    else{
+     // The lesson before is nearly finished, so it counts as done here, with the misses so far. That sets the support this one gives.
+     const last=c.lessons[i-1];if(quiet&&last.phase){last.done=true;last.attempts=(last.attempts||0)+last.body.tasks.length-(last.phase-1);}
+     c.at=i;u.basis="Prepared ahead · course settings";await teachCourse(c,u,reporter(x=>{if(x.note)return;Object.assign(job,x);if(x.whole||Date.now()-(job.drawn||0)>220){job.drawn=Date.now();aheadDraw();}}),null,true);
+    }
+    while(courseWorking&&!job.awaited)await new Promise(resolve=>setTimeout(resolve,120));
     const list=savedCourses().map(mapSkills),now=list.find(x=>x.id===c.id),target=now?.lessons[i];
     if(!target||target.skills?.[0]?.id!==id||target.name!==u.name)throw Error("Course changed. Preparation discarded.");
     if(practice){
@@ -118,6 +123,10 @@ actions["prepare-ahead"]=el=>busy(el,"Preparing…",async()=>{
     return practice?"Practice ready":u.body.blocked?"Next draft needs review":"Next lecture ready";
    }finally{job.pending.delete(id);if(job.pending.size)updatePrep();}
   }));
-  toast(results.map((x,i)=>x.status==="fulfilled"?x.value:"Could not prepare "+work[i][1]+" · "+x.reason.message).filter(Boolean).join(" · "),results.some(x=>x.status==="rejected"));
- }finally{if(prepJob===job)prepJob=null;updatePrep();}
-});
+  if(!quiet)toast(results.map((x,i)=>x.status==="fulfilled"?x.value:"Could not prepare "+work[i][1]+" · "+x.reason.message).filter(Boolean).join(" · "),results.some(x=>x.status==="rejected"));
+ }finally{
+  const [c,u]=currentUnit(),waiting=!!$("aheadDraft")&&prepActive(c,u)||work.some(([i])=>c?.id===course.id&&i===c.at&&!!$("aheadDraft")),place=waiting?readingPlace():null;
+  if(prepJob===job)prepJob=null;finished();updatePrep();
+  if(waiting&&!courseWorking&&S.tab==="guided"){guidedRender();returnTo(place);}
+ }
+}
