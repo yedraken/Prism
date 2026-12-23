@@ -6,7 +6,7 @@ const SHOTS=process.env.SHOTS;
 for(const width of [320,360,412]){
  const c=await b.newContext({...devices['Pixel 7'],viewport:{width,height:780},colorScheme:'dark'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await c.route(/^https?:/,r=>r.abort());
  await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);
- await p.addStyleTag({content:'*{letter-spacing:.03em!important}'}); // Stands in for wider phone fonts.
+ await p.addStyleTag({content:'*{letter-spacing:.07em!important}'}); // Stands in for the widest phone fonts, and larger text.
  await p.evaluate(()=>{S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.ahead=false;S.ai.visuals=false;persistAI();
   const text='A conditional promises only one direction. '.repeat(14);
   const body=g=>({edition:35,generation:g,title:'What "if" promises and what it leaves completely open',level:'intermediate',overview:text.slice(0,240),sections:['What a promise says','When it is broken'].map((t,i)=>({title:t,text,evidence:[{source:'S1',quote:'A short exact excerpt from a reading.'}],micro:{idea:'One idea.'},check:{question:'When exactly is it broken?',answer:'When the first part holds and the second fails.',criteria:['a','b'],covers:[1]}})),why:text,keyTerms:[{term:'Conditional',meaning:'A claim that one thing follows if another holds.'}],debates:[{issue:'Is it always truth-functional?',summary:'Not everyone agrees.'}],gaps:['How does it work in ordinary speech?'],unlocks:['Proof'],bigPicture:text.slice(0,160),issues:['A concern worth reading.'],reviewed:true,look:[],timing:{mode:'balanced',search:1,draft:20,ready:40,first:9,events:[{label:'Lecture',ms:20000}]},
