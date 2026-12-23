@@ -49,7 +49,7 @@ function courseOutline(c){
 /* Everything that isn't the lesson itself, in one list under it, so reading starts at the top of the page. */
 function lessonTools(c,u){
  const b=u.body;
- return `<h3 class="menu-title">Do more with this lesson</h3><div class="menu">${lecturerTools(c,u)}${deckPanel(c,u)}${prepareControls(c,u)}</div>
+ return `<h3 class="menu-title">Do more with this lesson</h3><div class="menu">${b.blocked?"":`<button class="menu-row" data-act="draw-memory"><span>Draw it from memory<small class="muted">Then check your drawing against the lesson</small></span></button>`}${lecturerTools(c,u)}${deckPanel(c,u)}${prepareControls(c,u)}</div>
  <div class="row">${b.blocked?"":batchButton(b)}${!b.blocked&&b.sections.some(s=>!s.check?.criteria||s.check.local)?courseButton("quiz","Add written tasks · 1 call"):""}<button class="link" data-act="open-saved-card">Spaced repetition</button><button class="link" data-act="open-insights">Key insights</button></div>`;
 }
 function courseLesson(c,u){
@@ -61,7 +61,7 @@ function courseLesson(c,u){
  if(!phase)return explanation+courseButton("try",`Practise · ${count} question${count===1?"":"s"}`,true)+(u.done?courseButton("back","Return to current step"):"");
  return `<details><summary>Revisit explanation</summary><div class="stack">${explanation}</div></details>
  <div class="item stack"><span class="eyebrow">Lecture ${c.at+1} of ${c.lessons.length} · ${phase} of ${count} · ${t.origin?"Earlier lecture · "+esc(t.from):phase===count?"Independent application":phase===1?"Guided practice":"Error analysis"}</span>${questionHtml(t.question)}${t.level?`<small>${esc(skillLevels[t.level]||"")}</small>`:""}
- ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(u.draft||"")}</textarea></label>${courseButton("check","Check answer",true)}`}
+ ${repairPanel(u)}${u.passed?"":`<label class="field">Your answer<textarea id="courseAnswer" rows="3" maxlength="6000">${esc(answerShown(u.draft||""))}</textarea></label>${answerDraw("courseAnswer")}${courseButton("check","Check answer",true)}`}
  ${u.feedback?`<div role="status"><strong>${u.passed?"Correct":"Try again"}</strong><p>${esc(u.feedback)}</p>${pointBreakdown(u.mark)}</div>`:""}
  ${u.passed?courseButton("next",phase<count?"Next question":c.at+1<c.lessons.length?"Finish lecture "+(c.at+1)+" · continue":"Finish lesson",true):u.misses>=2?`<details><summary>See the reasoning</summary><p>${esc(t.answer)} · ${esc(t.reason)}</p></details>`:""}</div>`;
 }
@@ -145,7 +145,7 @@ async function guidedAction(el){
  if(step==="try"&&u.body)u.seen=u.body.sections?.map((_,i)=>i);
  if(step==="try"){if(u.body.blocked) throw Error("Acknowledge the review notes before practice.");if(!u.body.tasks.length)await preparePractice(c,u,el);u.phase=1;}
  if(step==="check"){
-   const reply=$("courseAnswer").value.trim();
+   const reply=answerText($("courseAnswer"));
    if(!reply)return $("courseAnswer").focus();
    const r=await assessStep(c,u,reply);
    if(!u.done)u.attempts=(u.attempts||0)+1;u.mark=r.points?{got:r.got,total:r.total,points:r.points}:null;u.feedback=r.feedback;u.passed=r.pass;u.draft=reply;
@@ -184,7 +184,7 @@ actions.guided=el=>{
 };
 $("guidedView").addEventListener("input",e=>{
  const c=courses()[0];if(!c||courseWorking)return;
- if(e.target.id==="courseAnswer")c.lessons[c.at].draft=e.target.value;
+ if(e.target.id==="courseAnswer")c.lessons[c.at].draft=answerText(e.target)||e.target.value;
  else return;
  saveDraft(c);
 });

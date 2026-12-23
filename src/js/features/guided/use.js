@@ -30,7 +30,7 @@ function useCaseHtml(x) {
   return `<div class="spread"><strong>${esc(x.where)}</strong><button class="link" data-act="use-close">All cases</button></div>
     <blockquote class="use-material">${askParas(x.material)}</blockquote><p class="lessonCopy"><b>${typeset(x.task)}</b></p>
     ${r ? `<div class="stack" role="status"><strong class="${r.sound ? "use-good" : "use-again"}">${r.sound ? r.fits ? "That works." : "Right: it doesn't really fit here." : "Not yet."}</strong><p>${typeset(r.feedback)}</p>${r.redo ? `<p><b>Look again:</b> ${typeset(r.redo)}</p>` : ""}${r.shows && r.sound ? `<p class="ask-key"><span class="eyebrow">What using it shows</span>${typeset(r.shows)}</p>` : ""}${r.doubt ? `<p class="small sample-tag">The solution written with this case may be wrong, so it isn't counted. ${typeset(r.doubt)}</p>` : ""}</div>` : ""}
-    ${r?.sound ? `<details class="small"><summary>What you did</summary><p>${esc(x.answer)}</p></details>` : `<label class="field"><span>${r ? "Change your answer" : "What would you do?"}</span><textarea id="useAnswer" rows="5" maxlength="6000">${esc(x.draft ?? x.answer ?? "")}</textarea></label><div class="row">${useBtn("use-check", r ? "Check again" : "Check it", true)}</div>`}
+    ${r?.sound ? `<details class="small"><summary>What you did</summary>${answerHtml(x.answer)}</details>` : `<label class="field"><span>${r ? "Change your answer" : "What would you do?"}</span><textarea id="useAnswer" rows="5" maxlength="6000">${esc(answerShown(x.draft ?? x.answer ?? ""))}</textarea></label>${answerDraw("useAnswer")}<div class="row">${useBtn("use-check", r ? "Check again" : "Check it", true)}</div>`}
     ${x.worked && (r?.sound || (x.tries || 0) >= 2) ? `<details class="small"><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}
     ${r?.sound ? `<div class="row">${useBtn("use-close", "Use it somewhere else")}</div>` : ""}`;
 }
@@ -62,7 +62,7 @@ Object.assign(actions, {
   },
   "use-open": el => { useOpen = el.dataset.id; useDraw("start"); }, "use-close": () => { useOpen = ""; useDraw("start"); }, "use-cancel": () => useWork?.ctrl.abort(),
   "use-check": () => {
-    const t = $("useAnswer").value.trim(), { c, key, x } = useHere(); if (!t) return $("useAnswer").focus();
+    const t = answerText($("useAnswer")), { c, key, x } = useHere(); if (!t) return $("useAnswer").focus();
     changeUse(c.id, key, x.id, y => { y.answer = y.draft = t; });
     return useCall("Working through it…", useReplyPrompt, { strong:true, job:"check", fresh:true }, (raw, cid, k, id) => {
       const r = readUseReply(raw); if (!r) throw new AIError("The reply came back incomplete. Try again.");
@@ -76,5 +76,5 @@ Object.assign(actions, {
   }
 });
 $("guidedView").addEventListener("input", e => {
-  if (e.target.id !== "useAnswer") return; const { c, x } = useHere(); if (!x) return; x.draft = e.target.value; saveDraft(c);
+  if (e.target.id !== "useAnswer") return; const { c, x } = useHere(); if (!x) return; x.draft = answerText(e.target) || e.target.value; saveDraft(c);
 });

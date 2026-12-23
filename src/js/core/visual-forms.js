@@ -4,7 +4,7 @@
    and a drawing in visualDraw. A form that only suits some topics adds when:/regex/ and is only offered there. */
 const visualForms = new Map();
 const visualForm = (form, x) => visualForms.set(form, x);
-const VISUAL_ALIAS = { process:"flow", steps:"flow", flowchart:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
+const VISUAL_ALIAS = { process:"flow", steps:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
 const visualName = form => { const f = String(form || "").toLowerCase().replace(/_/g, "-"), a = Object.hasOwn(VISUAL_ALIAS, f) ? VISUAL_ALIAS[f] : ""; return visualForms.has(f) ? f : visualForms.has(a) ? a : ""; };
 
 /* ---------- reading the lines ---------- */
@@ -133,11 +133,11 @@ visualForm("annotate", { name:"A passage with notes", for:"reading a quotation, 
   return parts.some(p => p.n) ? { parts:parts.filter(p => p.text), notes } : null;
 } });
 visualForm("sketch", { name:"A simple drawing", for:"where position is the point: shapes in geometry, forces, light paths, layouts", read(lines) {
-  const need = { circle:3, dot:2, rect:4, line:4, arrow:4, arc:5, text:2, poly:6 }, out = []; let w = 100, h = 70;
+  const need = { circle:3, dot:2, rect:4, line:4, arrow:4, arc:5, text:2, poly:6, pen:4 }, out = []; let w = 100, h = 70;
   for (const l of lines) {
     const c = vCells(l), size = /^size\s*:?\s*([\d.]+)\s*[x×,\s]\s*([\d.]+)/i.exec(c[0]); if (size) { w = Math.min(200, Math.max(40, +size[1])); h = Math.min(200, Math.max(20, +size[2])); continue; }
-    const words = c[0].toLowerCase().split(/[\s,]+/), shape = words.shift(), nums = []; if (!Object.hasOwn(need, shape) || out.length >= 24) continue;
-    while (words.length && /^-?[\d.]+$/.test(words[0]) && nums.length < 24) nums.push(+words.shift());
+    const words = c[0].toLowerCase().split(/[\s,]+/), shape = words.shift(), nums = []; if (!Object.hasOwn(need, shape) || out.length >= 60) continue; const most = shape === "pen" ? 240 : 24;
+    while (words.length && /^-?[\d.]+$/.test(words[0]) && nums.length < most) nums.push(+words.shift());
     if (nums.length < need[shape] || nums.some(n => Math.abs(n) > 400)) continue;
     out.push({ shape, n:nums, color:words.find(x => ["blue", "green", "red", "amber", "grey", "gray"].includes(x)) || "", dash:words.some(x => /^dash|dotted/.test(x)), fill:words.some(x => /^fill/.test(x)), label:vClean(c[1] || (shape === "text" ? words.join(" ") : ""), 44) });
   }

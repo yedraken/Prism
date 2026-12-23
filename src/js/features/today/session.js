@@ -104,7 +104,7 @@ function dailyRecallHtml(p) {
   if (!card && !row) return `<p>This one has changed or isn't due any more.</p><div>${dailyBtn("next", "Carry on", true)}</div>`;
   const q = card ? recallPair(card) : { front:row.q.question, back:row.q.answer }, detail = q.detail || (row ? row.q.reason : "");
   return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card && !card.figure ? cardShows(card, !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>${card?.figure ? cardShows(card, !p.shown) : ""}
-    ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span><p>${esc(p.reply)}</p></div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
+    ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span>${answerHtml(p.reply)}</div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
       <div class="row">${dailyBtn("missed", "Not yet")}${dailyBtn("had", "I had it", true)}</div>`
     : `<textarea id="dailyReply"${card?.figure ? " hidden" : ""} rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
 }
@@ -125,7 +125,7 @@ function caseHtml(x) {
     ${r ? `<div class="stack" role="status"><strong class="${r.sound ? "use-good" : "use-again"}">${r.sound ? "That works." : over ? "This one got away." : "Not yet."}</strong><p>${typeset(r.feedback)}</p>${r.redo && !over ? `<p><b>Look again:</b> ${typeset(r.redo)}</p>` : ""}${r.doubt ? `<p class="small sample-tag">The solution written with this may be wrong, so it isn't counted. ${typeset(r.doubt)}</p>` : ""}</div>` : ""}
     ${over ? `<p>${x.names.length > 1 ? "The ideas it needed" : "The idea it needed"}: ${names}</p>${r?.shows ? `<p class="ask-key"><span class="eyebrow">What using it shows</span>${typeset(r.shows)}</p>` : ""}${x.ideas.map(ideaPicture).join("")}${x.worked ? `<details class="small"${r?.sound ? "" : " open"}><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}<p class="small muted">${againDueLine(x)}</p>${dailyBtn("next", "Carry on", true)}`
     : busyHere ? `<p class="muted" role="status">Working through it…</p><div>${dailyBtn("stop-case", "Cancel")}</div>`
-    : `${hint ? `<p class="small"><b>Hint.</b> ${hint.length > x.names.length ? `${x.names.length > 1 ? "Two" : "One"} of these help${x.names.length > 1 ? "" : "s"} here: ${hint.map(esc).join(" · ")}` : `Think back to: ${hint.map(esc).join(" and ")}`}</p>` : ""}<label class="field"><span>${r ? "Change your answer" : "What would you do, and why?"}</span><textarea id="caseAnswer" rows="5" maxlength="6000">${esc(x.draft ?? x.answer ?? "")}</textarea></label>
+    : `${hint ? `<p class="small"><b>Hint.</b> ${hint.length > x.names.length ? `${x.names.length > 1 ? "Two" : "One"} of these help${x.names.length > 1 ? "" : "s"} here: ${hint.map(esc).join(" · ")}` : `Think back to: ${hint.map(esc).join(" and ")}`}</p>` : ""}<label class="field"><span>${r ? "Change your answer" : "What would you do, and why?"}</span><textarea id="caseAnswer" rows="5" maxlength="6000">${esc(answerShown(x.draft ?? x.answer ?? ""))}</textarea></label>${answerDraw("caseAnswer")}
       <div class="stack">${dailyBtn("check", r ? "Check again" : "Check it", true)}<div class="row">${x.hint ? "" : `<button class="link" data-act="daily" data-op="hint">Give me a hint</button>`}${r ? `<button class="link" data-act="daily" data-op="reveal">Show me how</button>` : ""}<button class="link" data-act="daily" data-op="later">Not today</button></div></div>`}`;
 }
 function againDueLine(x) {
@@ -206,11 +206,11 @@ actions.daily = (el, e) => {
   if (op === "write") { dailyNext(); courseScreen = "resume"; showTab("guided"); return $("guidedView").querySelector('[data-step="write"]')?.click(); }
   if (op === "stop-case") return caseWork?.ctrl.abort();
   if (!x || caseWork) return;
-  if (op === "hint") { const t = $("caseAnswer")?.value; changeCase(x.id, y => { y.hint = true; if (t) y.draft = t; }); return dailyDraw(); }
+  if (op === "hint") { const t = answerText($("caseAnswer")); changeCase(x.id, y => { y.hint = true; if (t) y.draft = t; }); return dailyDraw(); }
   if (op === "reveal") { changeCase(x.id, y => { y.doneAt = Date.now(); }); return dailyDraw(true); }
-  if (op === "check") { const t = $("caseAnswer").value.trim(); if (!t) return $("caseAnswer").focus(); return checkCase(changeCase(x.id, y => { y.answer = y.draft = t; })); }
+  if (op === "check") { const t = answerText($("caseAnswer")); if (!t) return $("caseAnswer").focus(); return checkCase(changeCase(x.id, y => { y.answer = y.draft = t; })); }
 };
 $("todayView").addEventListener("input", e => {
-  if (e.target.id === "caseAnswer") { const d = daily(), id = d?.parts?.[d.step]?.id; if (id) save(CASES_KEY, cases().map(x => x.id === id ? { ...x, draft:e.target.value } : x)); }
+  if (e.target.id === "caseAnswer") { const d = daily(), id = d?.parts?.[d.step]?.id; if (id) save(CASES_KEY, cases().map(x => x.id === id ? { ...x, draft:answerText(e.target) || e.target.value } : x)); }
   if (e.target.id === "dailyReply") { const d = daily(); if (d) { d.parts[d.step].reply = e.target.value; dailySave(d); } }
 });

@@ -72,7 +72,7 @@ Object.assign(visualDraw, {
   annotate:v => `<p class="vz-text">${v.parts.map(p => p.n ? `<mark>${typeset(p.text)}<sup>${p.n}</sup></mark>` : typeset(p.text)).join("")}</p>${vNumbered(v.notes.map(x => ({ label:x.key, note:x.note })))}`,
   compare:v => tableHtml(v, v.title)
 });
-const vKeys = names => names.length ? `<ul class="vz-keys">${names.map((x, i) => `<li style="--c:var(--vz${i})">${typeset(x)}</li>`).join("")}</ul>` : "";
+const vKeys = (names, show = typeset) => names.length ? `<ul class="vz-keys">${names.map((x, i) => `<li style="--c:var(--vz${i})"><span>${show(x)}</span></li>`).join("")}</ul>` : "";
 
 actions["vz-quiz"] = el => { const box = el.closest(".vz"); if (box.classList.contains("building")) orderStop(box); const on = box.classList.toggle("quiz"); box.querySelectorAll(".vz-l.seen").forEach(x => x.classList.remove("seen")); el.setAttribute("aria-pressed", on); el.textContent = on ? "Show labels" : "Hide labels"; };
 document.addEventListener("click", e => { const l = e.target.closest?.(".vz.quiz .vz-l"); if (l) l.classList.toggle("seen"); });

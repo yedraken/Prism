@@ -475,6 +475,13 @@
     <button class="btn primary big" data-act="cards-add">Add selected cards</button>
   </div>
 </dialog>
+<dialog id="drawDlg" aria-labelledby="drawHead">
+  <div class="dlg">
+    <div class="dw-top"><h3 id="drawHead" class="hide-text">Draw</h3><input id="drawTitle" type="text" maxlength="110" aria-label="Title" placeholder="Give it a title"><button class="btn icon" id="drawUndo" data-act="draw-undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="btn icon" id="drawRedo" data-act="draw-redo" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="stack" id="drawBody"></div>
+    <div class="row" id="drawFoot"></div>
+  </div>
+</dialog>
 <dialog id="mediaDlg" aria-labelledby="mediaTitle">
   <div class="dlg">
     <div class="spread"><h3 id="mediaTitle">Picture</h3><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>

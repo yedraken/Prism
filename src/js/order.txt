@@ -31,6 +31,7 @@ core/formula.js
 core/visual-forms.js
 core/visual-more.js
 core/subject-tools.js
+core/flowchart.js
 
 # Prompts: the wording of every AI request, in one place. Builders are called at run time.
 prompts/house-style.js
@@ -145,8 +146,14 @@ features/visuals/plots.js
 features/visuals/special.js
 features/visuals/more.js
 features/visuals/subjects.js
+features/visuals/flowchart.js
 features/visuals/keep.js
 features/visuals/panel.js
+features/draw/drawer.js
+features/draw/boxes.js
+features/draw/plotter.js
+features/draw/shapes.js
+features/draw/answers.js
 features/guided/recall.js
 features/guided/author.js
 features/guided/cardLibrary.js

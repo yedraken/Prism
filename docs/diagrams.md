@@ -20,7 +20,7 @@ Each kind is a shape knowledge comes in, not a subject, so the same set covers m
 
 | Question | Kinds |
 |---|---|
-| What happens | `flow` (with decisions), `cycle`, `timeline`, `exchange` (who does what to whom), `ranges` (overlapping spans), `change` (before and after), `arc` (a rise and fall) |
+| What happens | `flowchart` (branches that meet again and loops, laid out by itself), `flow`, `cycle`, `timeline`, `exchange` (who does what to whom), `ranges` (overlapping spans), `change` (before and after), `arc` (a rise and fall) |
 | What it's made of | `tree`, `nested`, `layers`, `pyramid`, `hub` (one thing, several sides), `share`, `formula` (what each symbol means), `gloss` (a line read piece by piece) |
 | How things relate | `network` with + and −, `split` (where an amount goes), `funnel`, `analogy`, `sets`, `grid` (every combination) |
 | Where things stand | `spectrum`, `quadrant`, `compare`, `balance` (weighing two sides) |
@@ -52,9 +52,25 @@ To add another:
 
 Nothing else needs changing. A general kind uses `visualForm` with a `group` instead of topic words, plus a line in `prompts/visuals.js` so the writer knows it, and an example in `features/visuals/panel.js`.
 
+## Drawing your own
+
+Open it from **I'll draw it** under a lesson's **Add a diagram or model**, from **Draw it from memory** under a lesson, from **Start drawing** in Library, or from **Add a drawing** under any box you answer in.
+
+| Mode | What you do |
+|---|---|
+| **Boxes** | Tap to add a box. Drag one to move it. Drag from a dot to another box to join them, or tap the dot to grow the next box. A question mark makes a decision. **Tidy up** lays it all out, and arrows bend round boxes in their way. |
+| **Graph** | Type a formula. Every loose letter gets a slider. Drag to move, pinch to zoom, tap to mark a point, which lands on the line if it is near. Or paste your own numbers as lines, bars, dots or parts of a whole. |
+| **Shapes** | A pen, lines, arrows, circles, boxes, triangles and words. **Change** picks something up to move, name or recolour it. |
+
+Every change can be undone. A drawing you close by accident is there next time. Drawings are saved as the same text as the lesson's own diagrams (`core/flowchart.js` turns them into text and back), so they sync, come back in review, and open again to be changed.
+
+**Check it** compares a drawing with the lesson: what is right, what contradicts it, and what it can't do without. It takes one AI call.
+
+In an answer, a drawing shows as a short marker such as `[drawing 1]` with the picture under the box. When the answer is saved or marked, the marker becomes the drawing's own lines, which the AI can read.
+
 ## Under a lesson
 
-**Add a diagram or model** lets you choose a kind, or leave PRISM to choose, and draws it with one AI call. **Write it yourself** shows an example and draws as you type, with no call. Diagrams in the lesson can be edited or removed there.
+**Add a diagram or model** lets you choose a kind, or leave PRISM to choose, and draws it with one AI call. **Type it yourself** shows an example and draws as you type, with no call. Diagrams in the lesson can be edited or removed there.
 
 Under each diagram:
 

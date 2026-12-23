@@ -29,7 +29,7 @@ The plan normally costs one AI call. Each lecture takes one writing call and a s
 
 Expand **Sources for this part** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask about this lesson** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
-Lessons can hold tables, formulas and 36 general kinds of diagram, and tools for particular subjects. **Add a diagram or model** under a lesson adds, changes or removes them. See [diagrams](diagrams.md).
+Lessons can hold tables, formulas and 37 general kinds of diagram, and tools for particular subjects. **Add a diagram or model** under a lesson adds, changes or removes them. See [diagrams](diagrams.md).
 
 ## Assessment
 

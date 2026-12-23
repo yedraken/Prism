@@ -24,6 +24,7 @@ const SHAPES = [
   ["gap fill", /sources miss important material/, { sections:"list?" }],
   ["wrong-answer check", /may be wrong\. /, { verdict:"text" }],
   ["question step", /^Teach one curious person/, { answer:"text", key:"text" }],
+  ["drawing check", /^Check a diagram someone drew/, { verdict:"text" }],
   ["things to see", /^Suggest what to look up/, { look:"list?" }],
   ["picture choice", /^Choose pictures and videos/, { pictures:"list?", videos:"list?" }],
   ["video moments", /^Find the moments in a video/, { moments:"list?" }],

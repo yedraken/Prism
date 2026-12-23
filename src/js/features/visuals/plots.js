@@ -21,7 +21,7 @@ function vPlot({ xr, yr, x = "", y = "", curves = [], ghosts = [], points = [], 
   s += ghosts.map((p, i) => `<path class="ghost" style="--c:var(--vz${i})" d="${path(p)}"/>`).join("") + curves.map((p, i) => `<path class="curve" style="--c:var(--vz${i})" d="${path(p)}"/>`).join("");
   s += points.filter(p => p.x >= xr[0] && p.x <= xr[1] && p.y >= yr[0] && p.y <= yr[1]).map(p => `<circle class="dot" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.small ? 3.4 : 4.6}"/>${p.label ? vText(Math.min(W - 6, Math.max(L + 4, X(p.x) + (X(p.x) > W - 90 ? -8 : 8))), Y(p.y) - 9, p.label, { at:X(p.x) > W - 90 ? "end" : "start", size:11.5, cls:"halo" }) : ""}`).join("");
   if (y) s += vText(2, 9, y, { at:"start", size:11, cls:"name" }); if (x) s += vText((L + W - R) / 2, H - 8, x, { size:11, cls:"name" });
-  return vSvg(W, H, s, title);
+  return vSvg(W, H, s, title).replace("<svg ", `<svg data-plot="${[L, R, T, B, ...xr, ...yr].join()}" `); // So the drawing tool can turn a touch into numbers.
 }
 const vPad = (lo, hi, zero = false) => { if (zero && lo > 0 && lo < hi * .6) lo = 0; if (!(hi > lo)) { lo -= 1; hi += 1; } const p = (hi - lo) * .06; return [lo === 0 ? 0 : lo - p, hi + p]; };
 /* What a model shows for one setting of its sliders. */
@@ -38,7 +38,7 @@ function modelView(v, at) {
   if (!yr) { const all = [...first.curves, ...now.curves].flat().map(p => p[1]).filter(Number.isFinite).sort((a, b) => a - b); if (!all.length) return outs; const q = f => all[Math.floor((all.length - 1) * f)], lo = q(.02), hi = q(.98), wild = all[all.length - 1] - all[0] > 12 * (hi - lo) && hi > lo; yr = wild ? vPad(lo, hi, true) : vPad(all[0], all[all.length - 1], true); }
   const area = v.area ? now.curves[0].filter(p => p[0] >= v.area[0] && p[0] <= v.area[1] && Number.isFinite(p[1])) : "";
   const points = v.points.map(p => ({ x:p.a.run(now.values), y:p.b.run({ ...now.values, x:p.a.run(now.values) }), label:p.label }));
-  return vKeys(v.curves.length > 1 ? v.curves.map(c => c.label) : []) + vPlot({ xr:v.x.range, yr, x:v.x.label, y:v.y.label, curves:now.curves, ghosts:moved ? first.curves : [], points, area, title:v.title }) + (moved ? `<p class="vz-cap">Dashed: where it started.</p>` : "") + outs;
+  return vKeys(v.curves.length > 1 ? v.curves : [], c => c.label === c.source.slice(0, 60) ? formulaShown(c.source) : typeset(c.label)) + vPlot({ xr:v.x.range, yr, x:v.x.label, y:v.y.label, curves:now.curves, ghosts:moved ? first.curves : [], points, area, title:v.title }) + (moved ? `<p class="vz-cap">Dashed: where it started.</p>` : "") + outs;
 }
 /* A typed formula, set as maths: P*(1+r/100)^x reads as it would on paper. */
 function formulaShown(source) {
@@ -92,6 +92,7 @@ Object.assign(visualDraw, {
       if (s.shape === "line" || s.shape === "arrow") { const [x, y, X, Y] = n, a = Math.atan2(Y - y, X - x), steep = Math.abs(Y - y) > Math.abs(X - x); g += `<line class="${cls}" x1="${x}" y1="${y}" x2="${X}" y2="${Y}"/>${s.shape === "arrow" ? vHead(X, Y, a, s.color) : ""}`; words += s.shape === "arrow" ? word(X + (steep ? (X < W * .45 ? -9 : 9) : Math.sign(X - x) * 2), Y + (steep ? 0 : -11), s.label, steep ? (X < W * .45 ? "end" : "start") : "middle") : word((x + X) / 2 + (steep ? 8 : 0), (y + Y) / 2 + (steep ? 0 : (y + Y) / 2 > H * .7 && (y + Y) / 2 < H - 20 ? 12 : -9), s.label, steep ? "start" : "middle"); }
       if (s.shape === "arc") { const [x, y, r] = n, a = s.n[3] * Math.PI / 180, b = s.n[4] * Math.PI / 180, q = t => `${(x + r * Math.cos(t)).toFixed(1)} ${(y - r * Math.sin(t)).toFixed(1)}`; g += `<path class="${cls}" d="M${q(a)}A${r} ${r} 0 ${Math.abs(b - a) > Math.PI ? 1 : 0} ${b > a ? 0 : 1} ${q(b)}"/>`; words += word(x + (r + 13) * Math.cos((a + b) / 2), y - (r + 13) * Math.sin((a + b) / 2), s.label); }
       if (s.shape === "poly") { const pts = []; for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]); g += `<polygon class="${cls}" points="${pts.map(p => p.join(",")).join(" ")}"/>`; words += word(pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length, s.label); }
+      if (s.shape === "pen") { const p = []; for (let i = 0; i + 1 < n.length; i += 2) p.push([n[i], n[i + 1]]); let d = `M${p[0].map(x => x.toFixed(1)).join(" ")}`; for (let i = 1; i < p.length - 1; i++) d += `Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${((p[i][0] + p[i + 1][0]) / 2).toFixed(1)} ${((p[i][1] + p[i + 1][1]) / 2).toFixed(1)}`; g += `<path class="${cls} pen" d="${d}L${p[p.length - 1].map(x => x.toFixed(1)).join(" ")}"/>`; if (s.label) words += word(p[0][0], p[0][1] - 9, s.label); }
       if (s.shape === "text") words += word(n[0], n[1], s.label);
     }
     return vSvg(W, H, g + words, v.title);

@@ -7,7 +7,8 @@ const TEXT_GUIDE = `Set the text out where it helps:
 /* The short form, for questions, answers and situations. */
 const TEXT_SHORT = `Write formulas and symbols in LaTeX between $ signs, with every backslash doubled because this is JSON. Set data, cases or a truth table as a table: | a | b | rows with a |---|---| line under the header, each row on its own line.`;
 const VISUAL_LINES = {
-  flow:"steps, a chain of causes, or a decision. Step | note ⏎ and, indented under a question, ⏎ yes -> Outcome | note",
+  flow:"steps or a chain of causes in one line, with at most one simple choice. Step | note ⏎ and, indented under a question, ⏎ yes -> Outcome | note",
+  flowchart:"steps that branch and meet again or loop back, or boxes and arrows no other kind fits. It lays itself out. Is it raining? -> Take an umbrella | yes ⏎ Is it raining? -> Go as you are | no ⏎ Take an umbrella -> Leave ⏎ Go as you are -> Leave ⏎ A question mark makes a decision. Up to 14 boxes",
   cycle:"anything that returns to its start. Stage | note",
   tree:"kinds and sub-kinds. Indent to nest. Thing | note",
   nested:"what contains what. Indent to nest. Thing | note",
@@ -58,3 +59,11 @@ ${Object.entries(VISUAL_GROUPS).map(([g, name]) => `${name.toUpperCase()}\n${[..
 Labels up to 5 words, notes up to 12. Indent with two spaces. Usually ${most}, counting tables and diagrams together, and none where words do it better. Lead into each one in the sentence before it, and never repeat it in prose afterwards. Everything in it must be taught in the lecture. Label invented numbers as an example. Don't fall back on flow or tree when another kind says more. Don't draw what something looks like, such as a face, an organ, a building or a map: real photographs and labelled pictures are found separately.`;
 }
 const specialGuide = topic => { const list = specialVisuals(topic).slice(0, 4); return list.length ? `\nThis topic also has ready-made interactive tools you can place the same way: ${list.map(([k, x]) => `\`\`\`${k}: title\n${x.how || ""}\`\`\` · ${x.for}`).join("\n")}` : ""; };
+/* A drawing checked against the lesson it came from. */
+const drawCheckPrompt = (u, fence, memory) => `Check a diagram someone drew about a lesson${memory ? ", from memory," : ""} against what the lesson teaches. ${SOURCE_RULE} The drawing is given as the lines it is made of. In a flowchart "A -> B | words" is an arrow from A to B with those words on it, and "@ x y" is only where a box sits. In a sketch the numbers are positions from the top left. Judge what it says, never how neat it is. Another way of showing the same thing is right.
+- "verdict": one sentence, to them, on how well it holds the idea. Be exact and don't flatter.
+- "right": up to 3 things it gets right that matter, quoting their words.
+- "wrong": up to 4 things that contradict the lesson: a wrong link, direction, order, sign or shape. Say what is there and what it should be.
+- "missing": up to 4 things it can't do without. Leave out detail that a simple drawing may skip.
+Use empty lists where there is nothing to say. Return JSON {"verdict":"","right":[""],"wrong":[""],"missing":[""]}
+${JSON.stringify({ lesson:u.name, goal:u.goal, teaches:taughtText(u.body).slice(0, 9000), drawing:fence })}`;

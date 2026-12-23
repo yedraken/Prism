@@ -69,7 +69,7 @@ function mediaHtml() {
 }
 function mediaFoot() {
   const { x, saved:m } = mediaShown, isPic = (m ? m.kind : mediaIs(x)) !== "vid", there = m && (m.cid && findUnit(m.cid, m.lesson).u || m.question && questions().some(q => q.id === m.question));
-  return `${m ? "" : `<button class="btn primary" data-act="media-keep">Save to Library</button>`}${isPic ? `<button class="btn" data-act="media-file">Save to device</button>` : ""}${there && mediaShown.library ? `<button class="btn" data-act="media-go">Open where it's from</button>` : ""}${m ? `<button class="link" data-act="media-remove">Remove from Library</button>` : ""}`;
+  return `${m ? "" : `<button class="btn primary" data-act="media-keep">Save to Library</button>`}${isPic ? `<button class="btn" data-act="media-file">Save to device</button>` : ""}${m?.figure && drawFrom(m.figure) ? `<button class="btn" data-act="draw-saved">Change the drawing</button>` : ""}${there && mediaShown.library ? `<button class="btn" data-act="media-go">Open where it's from</button>` : ""}${m ? `<button class="link" data-act="media-remove">Remove from Library</button>` : ""}`;
 }
 function mediaDraw() { $("mediaTitle").textContent = (mediaShown.saved || mediaShown.x).title || "Picture"; $("mediaBody").innerHTML = mediaHtml(); $("mediaFoot").innerHTML = mediaFoot(); }
 function openMedia(x, id, library = false) { mediaShown = { x, id, library, saved:x ? savedAs(x) : null }; if (library) mediaShown.saved = savedMedia().find(m => m.id === id) || null; if (!mediaShown.x && !mediaShown.saved) return; if (library) mediaShown.id = mediaShown.saved.cid ? `lesson|${mediaShown.saved.cid}|${mediaShown.saved.lesson}` : mediaShown.saved.question ? `ask|${mediaShown.saved.question}|${mediaShown.saved.step}` : ""; mediaDraw(); $("mediaDlg").showModal(); }
@@ -95,7 +95,7 @@ async function saveToDevice() {
 /* The older workspace is reached only from here. It keeps your earlier lectures, and is still the only place that works from your own files. */
 function renderOlder() {
   const box = $("olderStudy"); if (!box) return;
-  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>`;
+  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Draw something</strong><p class="small muted">A flowchart, a graph or a sketch. It's kept here and comes back in review.</p></div><button class="btn" data-act="draw-new">Start drawing</button></div><div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>`;
 }
 function renderMedia() {
   const box = $("mediaLibrary"); if (!box) return; const all = savedMedia(), q = seeWords(mediaFind).map(stem2);
