@@ -26,7 +26,7 @@ const actions = {
     const p = (await packs()).find(x => x.key === el.dataset.k || norm(x.topic) === norm(el.dataset.t));
     if (p) return packOpen(p);
     if (S.lecture && norm(S.lecture.topic) === norm(el.dataset.t)) { showTab("workbench"); setPane("workout"); return setView("lecture"); }
-    $("topic").value = el.dataset.t; showTab("workbench"); setPane("sources"); busy($("fetchBtn"), "Searching…", fetchSources);
+    learnTopic(el.dataset.t || el.dataset.v, el.dataset.k);
   },
   close: el => el.closest("dialog").close(),
   disc: el => setDiscipline(el.dataset.k),

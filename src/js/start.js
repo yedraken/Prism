@@ -135,13 +135,14 @@ document.addEventListener("change", async e => {
 });
 $("topicForm").addEventListener("submit", e => { e.preventDefault(); busy($("fetchBtn"), "Searching…", fetchSources); });
 $("todayView").addEventListener("submit", e => {
+  if (e.target.id !== "qsForm") return;
   e.preventDefault(); const topic = $("qsTopic").value.trim(), key = $("qsKey")?.value.trim();
   if (!topic) return $("qsTopic").focus();
   if ($("qsKey")) {
     if (!key) return toast("Paste your DeepSeek key, or choose a different AI.");
     S.ai.p.deepseek = { key, model:"deepseek-flash" }; S.ai.active = "deepseek"; S.ai.strong = { provider:"deepseek", model:"deepseek-flash" }; persistAI(); renderAIQuick();
   } else if (!isReady(provCfg(S.ai.active))) return openSettings("ai");
-  busy($("qsGo"), "Starting…", () => quickStart(topic));
+  learnTopic(topic, S.discipline);
 });
 $("visForm").addEventListener("submit", e => { e.preventDefault(); const q = $("visQ").value.trim() || $("topic").value.trim(); if (!q) return toast("Enter something to search for."); $("visQ").value = q; busy($("visBtn"), "Searching…", () => searchVisuals(q, S.visType || "all")); });
 $("urlForm").addEventListener("submit", e => { e.preventDefault(); const u = $("mediaUrl").value.trim(); $("mediaUrl").value = ""; if (u) addMedia(u); });

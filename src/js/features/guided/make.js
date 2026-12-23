@@ -33,6 +33,11 @@ function makeDraw(now = false) {
   const list = making.names.join("|") + making.planned; if (was !== list) { box.outerHTML = makePanel(); const d = $("makePanel").querySelector("details"); if (d && open != null) d.open = open && !making.draft; $("makePanel").dataset.list = list; return; }
   if (making.draft) $("makeDraft").innerHTML = draftHtml(making.draft);
 }
+/* A topic from "Plan a whole field" counts as started once it has a course, so the plan moves on. */
+function planBegun(title) {
+  const g = kg(), n = g.nodes.find(x => x.data.queued && norm(x.data.label) === norm(title)); if (!n) return;
+  n.data.queued = false; n.data.edited = Date.now(); n.rev = (n.rev || 0) + 1; save("prism_kg", g);
+}
 /* Where you are in a draft, so the finished lesson opens at the same place. */
 function readingPlace() {
   const box = $("makeDraft") || $("guidedPreview") || $("aheadDraft"); if (!box || S.tab !== "guided" || window.scrollY < 60) return null;
@@ -64,7 +69,7 @@ async function makeCourse(title, discipline, single, options = {}) {
     delete c.firstRaw;
     if (early) c.lessons[0] = early.u; else if (quick) c.lessons[0].basis = "Check skipped · " + (c.basis || "course settings");
     makeSet({ planned:true, names:c.lessons.map(u => u.name), note:"Finding readings…" });
-    const plan = JSON.parse(JSON.stringify(c)); delete plan.lessons[0].body; rememberCourse(plan); const before = JSON.parse(JSON.stringify(plan)); courseScreen = "resume";
+    const plan = JSON.parse(JSON.stringify(c)); delete plan.lessons[0].body; rememberCourse(plan); planBegun(title); const before = JSON.parse(JSON.stringify(plan)); courseScreen = "resume";
     if (!quick) return null;
     const failed = early ? await early.job : await write(c, c.lessons[0]).then(() => null, e => e);
     if (ctrl.signal.aborted) return null;

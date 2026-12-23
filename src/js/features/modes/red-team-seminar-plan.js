@@ -160,7 +160,7 @@ Object.assign(actions, {
     const text = $("planIn").value.trim(); if (text.length < 4) return toast("Describe a goal, or paste a syllabus or contents page.");
     return busy(el, "Planning…", async () => { const p = await makePlan(text); $("planIn").value = ""; renderToday(); toast(`Planned ${p.topics.length} topics for ${p.goal}`); });
   },
-  "plan-start": el => { setDiscipline(el.dataset.k); quickStart(el.dataset.v); },
+  "plan-start": el => { setDiscipline(el.dataset.k); learnTopic(el.dataset.v, el.dataset.k); },
   "plan-clear": async el => {
     if (!await ask(`Remove the plan "${el.dataset.v}"? Topics you've already studied stay in your graph.`, "Remove plan")) return;
     const g = kg(), drop = g.nodes.filter(n => n.data.plan === el.dataset.v && n.data.queued).map(n => n.data.id);

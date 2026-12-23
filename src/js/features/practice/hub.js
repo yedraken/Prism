@@ -23,7 +23,7 @@ function renderPractice() {
   const recent = load("prism_studied", []).filter(t => !l || t.key !== studiedKey(l)).slice(0, 3);
   const qf = practiceCard("⚡", "Quick Fire", "2–3 min · free",
     `<p class="small">Facts and one-step applications from your cards, with an application question every third item. Misses come back in the same round.</p>
-     <div class="spread"><span class="small muted">${round.length ? `${round.length} ready now` : "Nothing due. Build a lecture and its check questions make a round."}${streak ? ` · ${streak} day${streak === 1 ? "" : "s"} in a row` : ""}</span>
+     <div class="spread"><span class="small muted">${round.length ? `${round.length} ready now` : "Nothing due. Cards you keep make a round."}${streak ? ` · ${streak} day${streak === 1 ? "" : "s"} in a row` : ""}</span>
      <button class="btn primary" data-act="qf-start">Start</button></div>`, "qf-card");
   const tutor = practiceCard("💬", "Socratic Tutor", "about 5 min",
     l ? `<p class="small">Three questions on <b>${esc(l.topic)}</b>, weakest ideas first, marked as you go. Then you teach it back to a confused student.${s ? ` <span class="muted">Drill level ${s.level} of 5.</span>` : ""}</p>
@@ -36,5 +36,5 @@ function renderPractice() {
   const exam = practiceCard("🎓", "Exam", "at milestones",
     ms.length ? ms.map(m => `<div class="spread"><div><b>${esc(m.t)}</b>${m.d ? `<p class="small muted">${esc(m.d)}</p>` : ""}</div><button class="btn" data-act="${m.a}" data-v="${esc(m.v)}">${esc(m.b)}</button></div>`).join("")
       : `<p class="small muted">An exam is offered when you've earned one: after you apply a topic in its workout or reach Level 4 of the drill, or when you finish a lecture series.</p>`, ms.length ? "ready" : "locked");
-  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + situationsCard() + qf + tutor + bug + exam;
+  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + situationsCard() + qf + (l || recent.length ? tutor + bug : "") + exam;
 }

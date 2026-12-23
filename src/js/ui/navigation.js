@@ -6,7 +6,7 @@ function showTab(t) {
   if (t === "graph") { renderGraph(); renderClaims(); }
   if (t === "ask") renderAsk();
   if(t==="guided") guidedRender();
-  if(t==="vault"){ $("courseLibrary").innerHTML=courseLibrary(); renderMedia(); renderVault(); renderPacks(); }
+  if(t==="vault"){ $("courseLibrary").innerHTML=courseLibrary(); renderMedia(); renderOlder(); renderVault(); renderPacks(); }
   if (t === "queue") renderQueue();
   if (t === "calibration") renderCal();
   if (t === "exam" || (t === "workbench" && S.view === "exam")) renderExam();

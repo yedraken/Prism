@@ -2,6 +2,9 @@ package app.prism.study;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -72,6 +75,7 @@ public class MainActivity extends Activity {
     private static final int PICK_FILES = 1;
     private static final int SAVE_FILE = 2;
     private static final int MIC_PERMISSION = 3;
+    private static final int DAILY_PERMISSION = 21;
     private static final int MAX_BODY = 12 * 1024 * 1024;
     private static final String KEY_ALIAS = "prism_api_keys";
 
@@ -85,6 +89,7 @@ public class MainActivity extends Activity {
     private String[] pendingShare;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingSave;
+    private String pendingDaily;
     private TextToSpeech tts;
     private boolean ttsReady;
     private SpeechRecognizer recognizer;
@@ -108,6 +113,7 @@ public class MainActivity extends Activity {
             @Override public void onError(String id) { js("window.__prismSpoke&&window.__prismSpoke()"); }
         });
         readShare(getIntent());
+        readDaily(getIntent());
         if (state == null) web.loadUrl(HOME); else web.restoreState(state);
     }
 
@@ -214,7 +220,15 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         readShare(intent);
+        readDaily(intent);
         deliverShare();
+    }
+
+    /* Opened from the daily reminder or the widget. Reopening PRISM from the recent apps list doesn't count. */
+    private void readDaily(Intent intent) {
+        if (intent != null && Daily.OPEN.equals(intent.getAction())
+                && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0)
+            pendingDaily = String.valueOf(intent.getStringExtra(Daily.TEXT));
     }
 
     private void readShare(Intent intent) {
@@ -228,6 +242,10 @@ public class MainActivity extends Activity {
     }
 
     private void deliverShare() {
+        if (pageReady && pendingDaily != null) {
+            js("window.__prismDaily&&window.__prismDaily(" + JSONObject.quote(pendingDaily) + ")");
+            pendingDaily = null;
+        }
         if (!pageReady || pendingShare == null) return;
         js("window.__prismShare(" + JSONObject.quote(pendingShare[0]) + "," + JSONObject.quote(pendingShare[1]) + ")");
         pendingShare = null;
@@ -642,6 +660,31 @@ public class MainActivity extends Activity {
                 if (on) startListening();
                 else if (recognizer != null) recognizer.stopListening();
             });
+        }
+
+        /* The daily reminder and the widget. json holds the time and the next two weeks of lines. */
+        @JavascriptInterface
+        public void setDaily(final String json) {
+            runOnUiThread(() -> {
+                Daily.store(MainActivity.this, json);
+                if (Build.VERSION.SDK_INT >= 33 && json.contains("\"ask\":true")
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, DAILY_PERMISSION);
+            });
+        }
+
+        @JavascriptInterface
+        public String dailyState() {
+            NotificationManager all = getSystemService(NotificationManager.class);
+            return all != null && all.areNotificationsEnabled() ? "ok" : "blocked";
+        }
+
+        /* False if this home screen can't take a widget from inside an app. */
+        @JavascriptInterface
+        public boolean addWidget() {
+            AppWidgetManager all = AppWidgetManager.getInstance(MainActivity.this);
+            return all != null && all.isRequestPinAppWidgetSupported()
+                    && all.requestPinAppWidget(new ComponentName(MainActivity.this, DailyWidget.class), null, null);
         }
 
         @JavascriptInterface

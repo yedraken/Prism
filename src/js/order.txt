@@ -161,5 +161,6 @@ features/guided/exam.js
 features/ask/ask.js
 features/guided/use.js
 features/today/session.js
+features/today/reminder.js
 features/library/media.js
 start.js

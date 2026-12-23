@@ -638,9 +638,9 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 .daily-list b { font-weight: 600; }
 .daily-list span { overflow-wrap: anywhere; }
 @media (max-width: 420px) { .daily-list li { grid-template-columns: 1fr; gap: 2px; } }
-.media-big { max-height: 56vh; overflow: auto; border-radius: 12px; background: #fff; }
+.media-big { overflow: visible; border-radius: 12px; background: #fff; }
 .media-big img { display: block; margin: 0 auto; max-width: 100%; max-height: 56vh; width: auto; height: auto; padding: 8px; background: #fff; }
-.media-big.zoomed { cursor: zoom-out; }
+.media-big.zoomed { cursor: zoom-out; height: 56vh; overflow: auto; }
 .media-big.zoomed img { max-width: none; max-height: none; width: 220%; }
 .recall-pic { display: block; margin: 0 auto; max-width: 100%; max-height: 320px; width: auto; height: auto; padding: 8px; border-radius: 12px; background: #fff; }
 .see-moments { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
@@ -650,6 +650,8 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 .media-tile .see-thumb { flex: none; width: 100%; }
 #mediaLibrary:empty { display: none; }
 #dailyPanel .ask-steps { flex: 1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+#mediaLibrary .seg { flex-wrap: nowrap; }
+#mediaLibrary input { flex: 1 1 100%; }
 </style>
 </head>
 <body>
@@ -688,6 +690,7 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 <section data-view="ask" hidden style="max-width:680px;margin:auto"><div class="stack" id="askView" style="gap:18px"></div></section>
 <section data-view="guided" hidden style="max-width:760px;margin:auto"><div class="stack" id="guidedView"></div></section>
   <section data-view="workbench" hidden>
+    <p class="small muted" style="margin:0 0 12px">This is the older workspace, for your own files and earlier lectures. For a new topic, <button class="link" data-act="learn-instead">start a lesson</button>, which includes real situations, pictures and videos.</p>
     <div class="seg" id="panes" role="group" aria-label="Workbench section">
       <button data-act="pane" data-p="sources" aria-pressed="true">Sources</button>
       <button data-act="pane" data-p="workout" aria-pressed="false">Study</button>
@@ -831,6 +834,7 @@ progress{accent-color:var(--hue);width:100%;height:8px}
   <section data-view="vault" hidden>
 <div id="courseLibrary" class="stack"></div>
 <div id="mediaLibrary" class="stack"></div>
+<div id="olderStudy"></div>
     <div class="seg libseg"><button data-act="tab" data-tab="vault" aria-pressed="true">Notes and packs</button><button data-act="tab" data-tab="graph" aria-pressed="false">Knowledge graph <b id="nNodes2" hidden></b></button></div>
     <div class="view-head">
       <div><h2>Library</h2>
@@ -3301,7 +3305,7 @@ const storeReady = (async () => {
     navigator.storage?.persist?.().catch(() => {}); // Asks the browser not to clear it under storage pressure.
   } catch (e) { storeOk = false; noteError("storage", `IndexedDB unavailable, using localStorage: ${e?.message || e}`); }
 })();
-const APP_VERSION = "4.5.0";
+const APP_VERSION = "4.6.0";
 /* A short record of things that went wrong quietly, for the diagnostics file. Never includes keys. */
 function noteError(where, e) {
   try { const list = JSON.parse(localStorage.getItem("prism_errors") || "[]"); list.unshift({ at:Date.now(), where, msg:String(e?.message || e).slice(0, 500) }); localStorage.setItem("prism_errors", JSON.stringify(list.slice(0, 50))); } catch {}
@@ -4316,7 +4320,7 @@ function showTab(t) {
   if (t === "graph") { renderGraph(); renderClaims(); }
   if (t === "ask") renderAsk();
   if(t==="guided") guidedRender();
-  if(t==="vault"){ $("courseLibrary").innerHTML=courseLibrary(); renderMedia(); renderVault(); renderPacks(); }
+  if(t==="vault"){ $("courseLibrary").innerHTML=courseLibrary(); renderMedia(); renderOlder(); renderVault(); renderPacks(); }
   if (t === "queue") renderQueue();
   if (t === "calibration") renderCal();
   if (t === "exam" || (t === "workbench" && S.view === "exam")) renderExam();
@@ -4363,7 +4367,7 @@ const actions = {
     const p = (await packs()).find(x => x.key === el.dataset.k || norm(x.topic) === norm(el.dataset.t));
     if (p) return packOpen(p);
     if (S.lecture && norm(S.lecture.topic) === norm(el.dataset.t)) { showTab("workbench"); setPane("workout"); return setView("lecture"); }
-    $("topic").value = el.dataset.t; showTab("workbench"); setPane("sources"); busy($("fetchBtn"), "Searching…", fetchSources);
+    learnTopic(el.dataset.t || el.dataset.v, el.dataset.k);
   },
   close: el => el.closest("dialog").close(),
   disc: el => setDiscipline(el.dataset.k),
@@ -6809,14 +6813,13 @@ function renderMoreToday() {
   const start = (h, keyBox) => `<form class="stack" id="qsForm"><h2>${h}</h2><input id="qsTopic" type="text" aria-label="Topic" placeholder="A topic, such as the Krebs cycle or Stoicism"><div class="dgrid">${chips}</div>${keyBox}<button class="btn primary big" id="qsGo" type="submit">Teach me this</button></form>`;
   if (!ready && !studied.length) {
     box.innerHTML = `${start("What do you want to learn?", `<label class="field"><span>DeepSeek API key</span><input id="qsKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label><p class="small muted"><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Get a DeepSeek key</a>, or <button class="link" type="button" data-act="settings">use a different AI</button>.</p>`)}
-      <p class="small muted">PRISM finds sources, cross-checks them, teaches you a short lecture, then tests you on it.</p>`;
+      <p class="small muted">PRISM finds sources, cross-checks them, teaches you a short lesson, then has you use it on something real.</p>`;
     return;
   }
   const plan = todayPlan(), stats = topicStats().filter(t => t.status !== "Strong").slice(0, 3);
   box.innerHTML = `<div class="stack"><h2>Today</h2>${plan.length ? `<div class="list">${plan.map((p, i) => `<div class="item plan ${i === 0 ? "first" : ""}"><div class="grow"><strong>${esc(p.t)}</strong><p class="small muted">${esc(p.d)}</p></div><button class="btn ${i === 0 ? "primary" : ""}" data-act="${p.a}" data-v="${esc(p.v)}" data-t="${esc(p.v)}" data-k="${esc(p.k || "")}">${esc(p.b)}</button></div>`).join("")}</div>` : `<div class="empty">${load("prism_studied", []).length || queue().length ? "You're up to date. Start a new topic below." : "Welcome. Start your first topic below: pick a discipline, type a topic, and PRISM finds sources and builds a lecture from them."}</div>`}</div>
     ${updatesHtml()}
     ${planHtml(ready)}
-    ${start("Start a new topic", ready ? "" : `<p class="small muted"><button class="link" type="button" data-act="settings">Connect an AI</button> to start.</p>`)}
     ${stats.length ? `<div class="stack"><div class="spread"><h3>Needs attention</h3><button class="link" data-act="tab" data-tab="calibration">See all progress</button></div><div class="list">${stats.map(topicRow).join("")}</div></div>` : ""}`;
 }
 /* Plan a field: paste a syllabus or contents page, attach one, or describe a goal. */
@@ -6828,10 +6831,10 @@ function planHtml(ready) {
     <textarea id="planIn" rows="4" aria-label="Your goal or syllabus" placeholder="Undergraduate thermodynamics, or paste a syllabus"></textarea>
     <div class="row"><button class="btn" data-act="plan-make" ${ready ? "" : "disabled"}>Make a plan (1 AI call)</button><label class="btn">Use a PDF or text file<input id="planFile" type="file" accept=".pdf,.txt,.md" hidden></label></div>${rows}</details>`;
 }
-async function quickStart(topic) {
-  $("topic").value = topic; showTab("workbench"); setPane("sources");
-  await fetchSources(); setPane("workout"); setView("lecture");
-  await actions["lecture-build"]($("lecBtn"));
+/* Every new topic starts here, as a course or one lesson. If you already have a course on it, that opens. */
+function learnTopic(topic, key = "") {
+  const t = String(topic || "").trim(), had = courses().find(c => norm(c.title) === norm(t)); if (had) return openLessonAt(had.id, lessonKey(had.lessons[Math.min(had.at, had.lessons.length - 1)]));
+  topicDraft = t; subjectDraft = DISCIPLINES[key] ? key : detectSubject(t) || S.discipline; courseScreen = "new"; showTab("guided"); window.scrollTo(0, 0);
 }
 
 /* ---------- Report a wrong answer ---------- */
@@ -7512,7 +7515,7 @@ Object.assign(actions, {
     const text = $("planIn").value.trim(); if (text.length < 4) return toast("Describe a goal, or paste a syllabus or contents page.");
     return busy(el, "Planning…", async () => { const p = await makePlan(text); $("planIn").value = ""; renderToday(); toast(`Planned ${p.topics.length} topics for ${p.goal}`); });
   },
-  "plan-start": el => { setDiscipline(el.dataset.k); quickStart(el.dataset.v); },
+  "plan-start": el => { setDiscipline(el.dataset.k); learnTopic(el.dataset.v, el.dataset.k); },
   "plan-clear": async el => {
     if (!await ask(`Remove the plan "${el.dataset.v}"? Topics you've already studied stay in your graph.`, "Remove plan")) return;
     const g = kg(), drop = g.nodes.filter(n => n.data.plan === el.dataset.v && n.data.queued).map(n => n.data.id);
@@ -8284,7 +8287,7 @@ function renderPractice() {
   const recent = load("prism_studied", []).filter(t => !l || t.key !== studiedKey(l)).slice(0, 3);
   const qf = practiceCard("⚡", "Quick Fire", "2–3 min · free",
     `<p class="small">Facts and one-step applications from your cards, with an application question every third item. Misses come back in the same round.</p>
-     <div class="spread"><span class="small muted">${round.length ? `${round.length} ready now` : "Nothing due. Build a lecture and its check questions make a round."}${streak ? ` · ${streak} day${streak === 1 ? "" : "s"} in a row` : ""}</span>
+     <div class="spread"><span class="small muted">${round.length ? `${round.length} ready now` : "Nothing due. Cards you keep make a round."}${streak ? ` · ${streak} day${streak === 1 ? "" : "s"} in a row` : ""}</span>
      <button class="btn primary" data-act="qf-start">Start</button></div>`, "qf-card");
   const tutor = practiceCard("💬", "Socratic Tutor", "about 5 min",
     l ? `<p class="small">Three questions on <b>${esc(l.topic)}</b>, weakest ideas first, marked as you go. Then you teach it back to a confused student.${s ? ` <span class="muted">Drill level ${s.level} of 5.</span>` : ""}</p>
@@ -8297,7 +8300,7 @@ function renderPractice() {
   const exam = practiceCard("🎓", "Exam", "at milestones",
     ms.length ? ms.map(m => `<div class="spread"><div><b>${esc(m.t)}</b>${m.d ? `<p class="small muted">${esc(m.d)}</p>` : ""}</div><button class="btn" data-act="${m.a}" data-v="${esc(m.v)}">${esc(m.b)}</button></div>`).join("")
       : `<p class="small muted">An exam is offered when you've earned one: after you apply a topic in its workout or reach Level 4 of the drill, or when you finish a lecture series.</p>`, ms.length ? "ready" : "locked");
-  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + situationsCard() + qf + tutor + bug + exam;
+  box.innerHTML = `<div class="item stack"><strong>Spaced revision</strong>${jumpTab("queue","Open review queue")}${recommendedStudy(courses()[0])}</div>` + situationsCard() + qf + (l || recent.length ? tutor + bug : "") + exam;
 }
 /* ---------- Actions. Lecture: building, reading, checks and cards ---------- */
 Object.assign(actions, {
@@ -12147,6 +12150,11 @@ function makeDraw(now = false) {
   const list = making.names.join("|") + making.planned; if (was !== list) { box.outerHTML = makePanel(); const d = $("makePanel").querySelector("details"); if (d && open != null) d.open = open && !making.draft; $("makePanel").dataset.list = list; return; }
   if (making.draft) $("makeDraft").innerHTML = draftHtml(making.draft);
 }
+/* A topic from "Plan a whole field" counts as started once it has a course, so the plan moves on. */
+function planBegun(title) {
+  const g = kg(), n = g.nodes.find(x => x.data.queued && norm(x.data.label) === norm(title)); if (!n) return;
+  n.data.queued = false; n.data.edited = Date.now(); n.rev = (n.rev || 0) + 1; save("prism_kg", g);
+}
 /* Where you are in a draft, so the finished lesson opens at the same place. */
 function readingPlace() {
   const box = $("makeDraft") || $("guidedPreview") || $("aheadDraft"); if (!box || S.tab !== "guided" || window.scrollY < 60) return null;
@@ -12178,7 +12186,7 @@ async function makeCourse(title, discipline, single, options = {}) {
     delete c.firstRaw;
     if (early) c.lessons[0] = early.u; else if (quick) c.lessons[0].basis = "Check skipped · " + (c.basis || "course settings");
     makeSet({ planned:true, names:c.lessons.map(u => u.name), note:"Finding readings…" });
-    const plan = JSON.parse(JSON.stringify(c)); delete plan.lessons[0].body; rememberCourse(plan); const before = JSON.parse(JSON.stringify(plan)); courseScreen = "resume";
+    const plan = JSON.parse(JSON.stringify(c)); delete plan.lessons[0].body; rememberCourse(plan); planBegun(title); const before = JSON.parse(JSON.stringify(plan)); courseScreen = "resume";
     if (!quick) return null;
     const failed = early ? await early.job : await write(c, c.lessons[0]).then(() => null, e => e);
     if (ctrl.signal.aborted) return null;
@@ -12222,7 +12230,7 @@ function aheadDraw() {
 }
 const courseButton=(act,label,primary=false,i="")=>`<button class="btn${primary?" primary":""}" data-act="guided" data-step="${act}" data-index="${esc(String(i))}">${esc(label)}</button>`;
 const jumpTab=(tab,label)=>`<button class="link" data-act="tab" data-tab="${tab}">${label}</button>`;
-const studyTools=()=>`<div class="row">${jumpTab("workbench","Sources & lectures")}${jumpTab("practice","Practice")}${jumpTab("exam","Exams")}${jumpTab("calibration","Progress")}</div>`;
+const studyTools=()=>`<div class="row">${jumpTab("practice","Practice")}${jumpTab("exam","Exams")}${jumpTab("calibration","Progress")}</div>`;
 let courseScreen="resume",courseWorking="",topicDraft="",subjectDraft="";
 function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
@@ -12940,7 +12948,7 @@ function dailyEnter() { showTab("today"); window.scrollTo(0, 0); const d = daily
 function dailyNext(how = "done") {
   const d = daily(); if (!d || d.finished) return; const p = d.parts[d.step]; if (p) p.end = how;
   d.step++; if (d.step >= d.parts.length) { d.finished = Date.now(); d.done = [...(d.done || []), ...d.parts.flatMap(x => [x.card, x.row, x.text, x.from === "section" ? `${x.key}|${x.i}` : "", x.from === "write" ? "write" : ""].filter(Boolean))]; }
-  dailySave(d); dailyEnter();
+  dailySave(d); if (d.finished) dailyTell(); dailyEnter();
 }
 function markSeen(cid, key, list) { const { u } = findUnit(cid, key); if (!u || list.every(i => u.seen?.includes(i))) return; changeLesson(cid, key, x => { x.seen = [...new Set([...(x.seen || []), ...list])].sort((a, b) => a - b); }); }
 /* The first unaided go is what shows you can do it. A hint or a second try counts as helped, and a doubtful situation counts for nothing. */
@@ -13041,6 +13049,7 @@ async function checkCase(x) {
   } catch (e) { if (e.name !== "AbortError" && !e.quiet) toast(e.message, true); }
   finally { caseWork = null; dailyDraw(true); }
 }
+actions["learn-instead"] = () => learnTopic($("topic").value);
 actions.daily = (el, e) => {
   const op = el.dataset.op, d = daily(), p = d?.parts?.[d.step], x = p?.kind === "use" && p.id && cases().find(y => y.id === p.id);
   if (op === "start") return dailyStart(dailyParts());
@@ -13073,6 +13082,58 @@ $("todayView").addEventListener("input", e => {
   if (e.target.id === "caseAnswer") { const d = daily(), id = d?.parts?.[d.step]?.id; if (id) save(CASES_KEY, cases().map(x => x.id === id ? { ...x, draft:e.target.value } : x)); }
   if (e.target.id === "dailyReply") { const d = daily(); if (d) { d.parts[d.step].reply = e.target.value; dailySave(d); } }
 });
+/* ---------- One question a day (Android app) ----------
+   An optional reminder at a time you choose, and a home screen widget. Both show one line, written here while PRISM is open,
+   because the app can't work anything out while it's closed. No streaks. If you've done today's session it stays quiet,
+   and if you stop opening PRISM the lines run out after two weeks, so it stops too. */
+const DAILY_DAYS = 14;
+function dailyLines(now = Date.now()) {
+  const asked = new Set(questions().flatMap(q => [q.title, ...q.steps.map(s => s.question)]).map(norm)), ideas = ideasNow(), list = cases(), c = courses()[0], u = c?.lessons[c.at];
+  const follow = questions().flatMap(q => (q.steps.at(-1)?.reply?.next || []).map(n => n.question)).filter(t => !asked.has(norm(t))).map(t => ({ t, q:1 }));
+  const fresh = STARTERS.filter(x => !asked.has(norm(x[0]))).map(x => ({ t:x[0], q:1 })), kept = questions().filter(q => q.keep).map(q => ({ t:`Can you still explain it? ${q.title}` }));
+  const left = u?.body && !u.body.blocked ? sectionsLeft(u).map(i => ({ t:`Next in ${c.title}: ${u.body.sections[i].title}` })) : u ? [{ t:`Next in ${c.title}: ${u.name}` }] : [];
+  const wide = [left, follow.length ? follow : fresh, kept, fresh], used = new Set(), out = [];
+  for (let d = 0; d < DAILY_DAYS; d++) {
+    const at = now + d * DAY, due = ideas.some(i => againState(i, list).due <= at) && d % 3 !== 2; let line = due && d % 3 === 0 ? { t:"A real situation is waiting. It needs something you've learned, but it won't say what." } : null;
+    for (let k = 0; !line && k < wide.length; k++) line = wide[(d + k) % wide.length].find(x => !used.has(x.t));
+    line ||= { t:"What are you curious about today?" }; if (!/^A real situation/.test(line.t)) used.add(line.t); out.push({ d:localDay(new Date(at)), ...line });
+  }
+  return out;
+}
+const dailyPrefs = () => ({ on:false, hour:18, minute:30, ...S.ai.daily });
+/* Hands the next two weeks to the Android app. Nothing happens on a computer. */
+function dailyTell(askFirst = false) {
+  if (!NATIVE?.setDaily) return; const p = dailyPrefs(), d = daily();
+  try { NATIVE.setDaily(JSON.stringify({ on:p.on, hour:p.hour, minute:p.minute, ask:askFirst, done:d?.finished ? d.day : "", lines:dailyLines() })); } catch (e) { noteError("daily reminder", e); }
+}
+/* Opened from the reminder or the widget. A question opens that question, and anything else opens today's session. */
+window.__prismDaily = (text = "") => {
+  const go = () => {
+    const line = dailyLines().find(x => x.q && x.t === text), had = questions().find(q => norm(q.title) === norm(text));
+    if (had) return openQuestion(had.id); if (line) return startQuestion(text);
+    showTab("today"); window.scrollTo(0, 0); const parts = daily() ? [] : dailyParts(); if (parts.some(p => p.kind !== "new" || p.from === "section")) dailyStart(parts);
+  };
+  window.prismReady ? go() : window.addEventListener("prismready", go, { once:true });
+};
+function reminderHtml() {
+  const p = dailyPrefs(), state = NATIVE.dailyState?.() || "";
+  return `<h3>One question a day</h3><label class="check"><input id="dailyOn" type="checkbox"${p.on ? " checked" : ""}><span>Remind me once a day, with one question. No streaks, and nothing if you've already done today's session.</span></label>
+    <label class="field">At<input id="dailyAt" type="time" value="${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}"></label>
+    ${p.on && state === "blocked" ? `<p class="small sample-tag">Android is blocking PRISM's notifications. Allow them in your phone's settings, under Apps, PRISM, Notifications.</p>` : ""}
+    <p class="small muted">Android may show it a little later than this to save battery. If you don't open PRISM for two weeks, it stops.</p>
+    <div class="row"><button class="btn" type="button" data-act="daily-widget">Add the home screen widget</button></div>`;
+}
+window.addEventListener("prismready", () => {
+  if (!NATIVE?.setDaily) return;
+  $("studyLevel").closest("[data-s]").insertAdjacentHTML("beforeend", `<div id="dailySettings" class="stack">${reminderHtml()}</div>`);
+  $("dailySettings").addEventListener("change", e => {
+    const p = dailyPrefs(), [h, m] = $("dailyAt").value.split(":").map(Number); S.ai.daily = { on:$("dailyOn").checked, hour:Number.isFinite(h) ? h : p.hour, minute:Number.isFinite(m) ? m : p.minute };
+    persistAI(); dailyTell(e.target.id === "dailyOn" && S.ai.daily.on);
+  });
+  dailyTell();
+}, { once:true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && window.prismReady) dailyTell(); else if ($("dailySettings") && window.prismReady) $("dailySettings").innerHTML = reminderHtml(); });
+Object.assign(actions, { "daily-widget":() => { if (NATIVE.addWidget?.() === false) toast("Your home screen can't add it from here. Press and hold the home screen, choose Widgets, then PRISM.", true); } });
 /* ---------- Saved pictures and videos ----------
    Anything shown beside a lesson or question can be saved, with your own note. Pictures keep a copy on this device for when you're offline,
    and come back in review as "what does this show?". Only the details sync, not the picture files, which keeps syncing quick. */
@@ -13165,13 +13226,18 @@ async function saveToDevice() {
 }
 
 /* ---------- The collection in Library ---------- */
+/* The older workspace is reached only from here. It keeps your earlier lectures, and is still the only place that works from your own files. */
+function renderOlder() {
+  const box = $("olderStudy"); if (!box) return;
+  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>`;
+}
 function renderMedia() {
   const box = $("mediaLibrary"); if (!box) return; const all = savedMedia(), q = seeWords(mediaFind).map(stem2);
   if (!all.length) { box.innerHTML = ""; return; }
   const show = all.filter(m => (!mediaKind || m.kind === mediaKind) && (!q.length || (w => q.every(t => w.has(t)))(new Set(seeWords([m.title, m.caption, m.note, m.mine, m.course, m.topic].join(" ")).map(stem2)))));
   const typing = document.activeElement?.id === "mediaQ2" ? $("mediaQ2").selectionStart : -1;
   box.innerHTML = `<div class="view-head"><div><h2>Pictures and videos</h2><p class="muted">${all.length} saved from your lessons and questions.</p></div></div>
-    <div class="row"><input id="mediaQ2" type="search" aria-label="Search saved pictures and videos" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"]].map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
+    <div class="row"><input id="mediaQ2" type="text" aria-label="Search saved pictures and videos" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"]].map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
     ${show.length ? `<div class="media-grid">${show.slice(0, 120).map(m => `<button class="media-tile" data-act="media-view" data-id="${esc(m.id)}">${m.kind === "pic" ? mediaImg(m) : `<span class="see-thumb">${m.thumb ? `<img src="${esc(safeUrl(m.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span></span>`}<span>${esc(m.title)}</span><span class="small muted">${esc(m.topic || m.course)}</span></button>`).join("")}</div>` : `<p class="muted">Nothing saved matches that.</p>`}`;
   if (typing >= 0) { $("mediaQ2").focus(); $("mediaQ2").setSelectionRange(typing, typing); }
 }
@@ -13362,13 +13428,14 @@ document.addEventListener("change", async e => {
 });
 $("topicForm").addEventListener("submit", e => { e.preventDefault(); busy($("fetchBtn"), "Searching…", fetchSources); });
 $("todayView").addEventListener("submit", e => {
+  if (e.target.id !== "qsForm") return;
   e.preventDefault(); const topic = $("qsTopic").value.trim(), key = $("qsKey")?.value.trim();
   if (!topic) return $("qsTopic").focus();
   if ($("qsKey")) {
     if (!key) return toast("Paste your DeepSeek key, or choose a different AI.");
     S.ai.p.deepseek = { key, model:"deepseek-flash" }; S.ai.active = "deepseek"; S.ai.strong = { provider:"deepseek", model:"deepseek-flash" }; persistAI(); renderAIQuick();
   } else if (!isReady(provCfg(S.ai.active))) return openSettings("ai");
-  busy($("qsGo"), "Starting…", () => quickStart(topic));
+  learnTopic(topic, S.discipline);
 });
 $("visForm").addEventListener("submit", e => { e.preventDefault(); const q = $("visQ").value.trim() || $("topic").value.trim(); if (!q) return toast("Enter something to search for."); $("visQ").value = q; busy($("visBtn"), "Searching…", () => searchVisuals(q, S.visType || "all")); });
 $("urlForm").addEventListener("submit", e => { e.preventDefault(); const u = $("mediaUrl").value.trim(); $("mediaUrl").value = ""; if (u) addMedia(u); });

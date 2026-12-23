@@ -80,7 +80,7 @@ function dailyEnter() { showTab("today"); window.scrollTo(0, 0); const d = daily
 function dailyNext(how = "done") {
   const d = daily(); if (!d || d.finished) return; const p = d.parts[d.step]; if (p) p.end = how;
   d.step++; if (d.step >= d.parts.length) { d.finished = Date.now(); d.done = [...(d.done || []), ...d.parts.flatMap(x => [x.card, x.row, x.text, x.from === "section" ? `${x.key}|${x.i}` : "", x.from === "write" ? "write" : ""].filter(Boolean))]; }
-  dailySave(d); dailyEnter();
+  dailySave(d); if (d.finished) dailyTell(); dailyEnter();
 }
 function markSeen(cid, key, list) { const { u } = findUnit(cid, key); if (!u || list.every(i => u.seen?.includes(i))) return; changeLesson(cid, key, x => { x.seen = [...new Set([...(x.seen || []), ...list])].sort((a, b) => a - b); }); }
 /* The first unaided go is what shows you can do it. A hint or a second try counts as helped, and a doubtful situation counts for nothing. */
@@ -181,6 +181,7 @@ async function checkCase(x) {
   } catch (e) { if (e.name !== "AbortError" && !e.quiet) toast(e.message, true); }
   finally { caseWork = null; dailyDraw(true); }
 }
+actions["learn-instead"] = () => learnTopic($("topic").value);
 actions.daily = (el, e) => {
   const op = el.dataset.op, d = daily(), p = d?.parts?.[d.step], x = p?.kind === "use" && p.id && cases().find(y => y.id === p.id);
   if (op === "start") return dailyStart(dailyParts());

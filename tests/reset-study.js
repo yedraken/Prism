@@ -6,8 +6,8 @@ const seed=()=>p.evaluate(async()=>{S.ai.p.deepseek={key:'K',model:'deepseek-fla
 const look=()=>p.evaluate(async()=>({keys:storedKeys().sort(),packs:(await packs()).length,topic:document.getElementById('topic').value,lecture:!!S.lecture,key:provCfg('deepseek').key}));
 const open=async()=>{await p.click('[data-act=settings]');await p.click('[data-s=data]');};
 await seed();await open();await p.waitForTimeout(60);await p.screenshot({path:'r1.png'});
-await p.click('[data-act=reset-study]');await p.click('#askYes');await p.waitForLoadState();await p.waitForTimeout(150);console.log('study',JSON.stringify(await look()));
+await p.click('[data-act=reset-study]');await Promise.all([p.waitForNavigation(),p.click('#askYes')]);await p.waitForFunction(()=>window.prismReady===true);console.log('study',JSON.stringify(await look()));
 await seed();await open();console.log('disabled before',await p.isDisabled('#resetAll'));await p.fill('#resetWord','reset');console.log('wrong case',await p.isDisabled('#resetAll'));await p.fill('#resetWord','RESET');await p.click('#resetAll');await p.click('#askNo');await p.waitForTimeout(80);console.log('cancel keeps',(await look()).keys.length);
-await p.click('#resetAll');await p.click('#askYes');await p.waitForLoadState();await p.waitForTimeout(150);console.log('all',JSON.stringify(await look()));
-await seed();await open();await p.check('#resetKeys');await p.fill('#resetWord','RESET');await p.click('#resetAll');await p.click('#askYes');await p.waitForLoadState();await p.waitForTimeout(150);console.log('all+keys',JSON.stringify(await look()));
+await p.click('#resetAll');await Promise.all([p.waitForNavigation(),p.click('#askYes')]);await p.waitForFunction(()=>window.prismReady===true);console.log('all',JSON.stringify(await look()));
+await seed();await open();await p.check('#resetKeys');await p.fill('#resetWord','RESET');await p.click('#resetAll');await Promise.all([p.waitForNavigation(),p.click('#askYes')]);await p.waitForFunction(()=>window.prismReady===true);console.log('all+keys',JSON.stringify(await look()));
 console.log('errs',errs,'overflow',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await b.close()})().catch(e=>{console.error(e);process.exit(1)});

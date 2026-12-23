@@ -19,4 +19,15 @@ The AI judges from titles, captions and descriptions. It doesn't see the picture
 
 Wikimedia only serves pictures at set widths. An older saved picture that asks for another width is loaded again at the nearest one it serves.
 
-Code: `src/js/core/see-it.js`, `src/js/prompts/see.js`, `src/js/features/sources/see.js`, `src/js/features/sources/visuals.js`. Tests: `tests/see-it.js`, `tests/unit/see-it.test.js`, `tests/visual-search.js`.
+## Saving
+
+- **Save** puts a picture or video in Library, with where it came from, its licence and your own note.
+- A saved picture keeps a copy on the device, so it shows offline. In a few days review asks what it shows, with its description hidden. You can switch that off for any picture.
+- A saved video asks nothing unless you write a note on it and switch the question on.
+- **Save to device** gives you the picture as a file.
+- Tap a picture to look closer, write a note, or ask about it (1 call). The AI only has its title and caption, and says so if the answer needs more.
+- **Find the parts that matter** reads a video's captions and lists the moments worth watching for this lesson (1 call). It needs captions PRISM can read.
+- **Add your own** takes a YouTube link, a link to a picture, or a picture from your device, beside the section you choose.
+- Details and notes sync. Picture files don't, so a picture from your own device shows only where you added it.
+
+Code: `src/js/core/see-it.js`, `src/js/prompts/see.js`, `src/js/features/sources/see.js`, `src/js/features/sources/visuals.js`. `src/js/features/library/media.js`. Tests: `tests/saved-media.js`, `tests/see-it.js`, `tests/unit/see-it.test.js`, `tests/visual-search.js`.

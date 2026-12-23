@@ -1,6 +1,6 @@
 const courseButton=(act,label,primary=false,i="")=>`<button class="btn${primary?" primary":""}" data-act="guided" data-step="${act}" data-index="${esc(String(i))}">${esc(label)}</button>`;
 const jumpTab=(tab,label)=>`<button class="link" data-act="tab" data-tab="${tab}">${label}</button>`;
-const studyTools=()=>`<div class="row">${jumpTab("workbench","Sources & lectures")}${jumpTab("practice","Practice")}${jumpTab("exam","Exams")}${jumpTab("calibration","Progress")}</div>`;
+const studyTools=()=>`<div class="row">${jumpTab("practice","Practice")}${jumpTab("exam","Exams")}${jumpTab("calibration","Progress")}</div>`;
 let courseScreen="resume",courseWorking="",topicDraft="",subjectDraft="";
 function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;

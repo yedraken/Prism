@@ -95,14 +95,13 @@ function renderMoreToday() {
   const start = (h, keyBox) => `<form class="stack" id="qsForm"><h2>${h}</h2><input id="qsTopic" type="text" aria-label="Topic" placeholder="A topic, such as the Krebs cycle or Stoicism"><div class="dgrid">${chips}</div>${keyBox}<button class="btn primary big" id="qsGo" type="submit">Teach me this</button></form>`;
   if (!ready && !studied.length) {
     box.innerHTML = `${start("What do you want to learn?", `<label class="field"><span>DeepSeek API key</span><input id="qsKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label><p class="small muted"><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Get a DeepSeek key</a>, or <button class="link" type="button" data-act="settings">use a different AI</button>.</p>`)}
-      <p class="small muted">PRISM finds sources, cross-checks them, teaches you a short lecture, then tests you on it.</p>`;
+      <p class="small muted">PRISM finds sources, cross-checks them, teaches you a short lesson, then has you use it on something real.</p>`;
     return;
   }
   const plan = todayPlan(), stats = topicStats().filter(t => t.status !== "Strong").slice(0, 3);
   box.innerHTML = `<div class="stack"><h2>Today</h2>${plan.length ? `<div class="list">${plan.map((p, i) => `<div class="item plan ${i === 0 ? "first" : ""}"><div class="grow"><strong>${esc(p.t)}</strong><p class="small muted">${esc(p.d)}</p></div><button class="btn ${i === 0 ? "primary" : ""}" data-act="${p.a}" data-v="${esc(p.v)}" data-t="${esc(p.v)}" data-k="${esc(p.k || "")}">${esc(p.b)}</button></div>`).join("")}</div>` : `<div class="empty">${load("prism_studied", []).length || queue().length ? "You're up to date. Start a new topic below." : "Welcome. Start your first topic below: pick a discipline, type a topic, and PRISM finds sources and builds a lecture from them."}</div>`}</div>
     ${updatesHtml()}
     ${planHtml(ready)}
-    ${start("Start a new topic", ready ? "" : `<p class="small muted"><button class="link" type="button" data-act="settings">Connect an AI</button> to start.</p>`)}
     ${stats.length ? `<div class="stack"><div class="spread"><h3>Needs attention</h3><button class="link" data-act="tab" data-tab="calibration">See all progress</button></div><div class="list">${stats.map(topicRow).join("")}</div></div>` : ""}`;
 }
 /* Plan a field: paste a syllabus or contents page, attach one, or describe a goal. */
@@ -114,9 +113,9 @@ function planHtml(ready) {
     <textarea id="planIn" rows="4" aria-label="Your goal or syllabus" placeholder="Undergraduate thermodynamics, or paste a syllabus"></textarea>
     <div class="row"><button class="btn" data-act="plan-make" ${ready ? "" : "disabled"}>Make a plan (1 AI call)</button><label class="btn">Use a PDF or text file<input id="planFile" type="file" accept=".pdf,.txt,.md" hidden></label></div>${rows}</details>`;
 }
-async function quickStart(topic) {
-  $("topic").value = topic; showTab("workbench"); setPane("sources");
-  await fetchSources(); setPane("workout"); setView("lecture");
-  await actions["lecture-build"]($("lecBtn"));
+/* Every new topic starts here, as a course or one lesson. If you already have a course on it, that opens. */
+function learnTopic(topic, key = "") {
+  const t = String(topic || "").trim(), had = courses().find(c => norm(c.title) === norm(t)); if (had) return openLessonAt(had.id, lessonKey(had.lessons[Math.min(had.at, had.lessons.length - 1)]));
+  topicDraft = t; subjectDraft = DISCIPLINES[key] ? key : detectSubject(t) || S.discipline; courseScreen = "new"; showTab("guided"); window.scrollTo(0, 0);
 }
 

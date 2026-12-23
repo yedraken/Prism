@@ -90,13 +90,18 @@ async function saveToDevice() {
 }
 
 /* ---------- The collection in Library ---------- */
+/* The older workspace is reached only from here. It keeps your earlier lectures, and is still the only place that works from your own files. */
+function renderOlder() {
+  const box = $("olderStudy"); if (!box) return;
+  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>`;
+}
 function renderMedia() {
   const box = $("mediaLibrary"); if (!box) return; const all = savedMedia(), q = seeWords(mediaFind).map(stem2);
   if (!all.length) { box.innerHTML = ""; return; }
   const show = all.filter(m => (!mediaKind || m.kind === mediaKind) && (!q.length || (w => q.every(t => w.has(t)))(new Set(seeWords([m.title, m.caption, m.note, m.mine, m.course, m.topic].join(" ")).map(stem2)))));
   const typing = document.activeElement?.id === "mediaQ2" ? $("mediaQ2").selectionStart : -1;
   box.innerHTML = `<div class="view-head"><div><h2>Pictures and videos</h2><p class="muted">${all.length} saved from your lessons and questions.</p></div></div>
-    <div class="row"><input id="mediaQ2" type="search" aria-label="Search saved pictures and videos" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"]].map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
+    <div class="row"><input id="mediaQ2" type="text" aria-label="Search saved pictures and videos" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"]].map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
     ${show.length ? `<div class="media-grid">${show.slice(0, 120).map(m => `<button class="media-tile" data-act="media-view" data-id="${esc(m.id)}">${m.kind === "pic" ? mediaImg(m) : `<span class="see-thumb">${m.thumb ? `<img src="${esc(safeUrl(m.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span></span>`}<span>${esc(m.title)}</span><span class="small muted">${esc(m.topic || m.course)}</span></button>`).join("")}</div>` : `<p class="muted">Nothing saved matches that.</p>`}`;
   if (typing >= 0) { $("mediaQ2").focus(); $("mediaQ2").setSelectionRange(typing, typing); }
 }
