@@ -18,6 +18,10 @@ function vSettings(lines, keys) {
   for (const l of lines) { const m = /^\s*([A-Za-z][\w ]{0,18}?)\s*:\s*(.+)$/.exec(l), k = m?.[1].toLowerCase(); if (k && keys.includes(k)) (set[k] ||= []).push(m[2].trim()); else rest.push(l); }
   return { set, rest };
 }
+/* The formula that starts a line, and the cells after it. The bars in |x| are also how cells are divided, so it takes as many cells as it needs to make sense. */
+function vFormula(line, names) {
+  const c = vCells(line); for (let k = 1; k <= c.length; k++) { const source = c.slice(0, k).join("|"), m = /^(?:([A-Za-zα-ωΑ-Ω][\wα-ωΑ-Ω₀-₉ ]{0,40}?)\s*(?:\(\s*x\s*\))?\s*=(?!=))?\s*(.+)$/.exec(plainMath(source, false)), f = m && readFormula(m[2], names); if (f) return { f, key:m[1] || "", source:vClean(source, 120), rest:c.slice(k) }; } return null;
+}
 const vItems = (lines, max, min = 2) => { const out = lines.map(vCells).filter(c => c[0]).slice(0, max).map(c => ({ label:vClean(c[0]), note:vClean(c.slice(1).join(" · "), 280) })); return out.length >= min ? out : null; };
 /* Indentation is nesting. */
 function vTree(lines, max, deepest) {
@@ -102,8 +106,8 @@ visualForm("graph", { name:"A model you can move", for:"a formula or a law, draw
     const whole = Number.isInteger(r[0]) && Number.isInteger(r[1]) && Number.isInteger(start) && span >= 10;
     sliders.push({ key:m[1], start:Math.min(r[1], Math.max(r[0], start)), lo:r[0], hi:r[1], step:whole ? Math.max(1, Math.round(step)) : +step.toPrecision(1), label:vClean(c.slice(1).find(x => !vRange(x)) || m[1], 70) }); known.push(m[1]);
   }
-  for (const l of [...(set.out || []), ...(set.output || [])]) { const c = vCells(l), m = /^([A-Za-zα-ωΑ-Ω][\wα-ωΑ-Ω₀-₉]{0,11})\s*=\s*(.+)$/.exec(plainMath(c[0], false)); if (!m || outs.length >= 5) continue; const f = readFormula(m[2], known.filter(k => k !== "x")); if (!f) continue; outs.push({ key:m[1], f, source:vClean(c[0], 120), label:vClean(c[1] || m[1], 70), unit:vClean(c[2], 24) }); known.push(m[1]); }
-  for (const l of [...(set.curve || []), ...rest]) { const c = vCells(l), m = /^(?:[A-Za-z]\w*\s*(?:\(\s*x\s*\))?\s*=)?\s*(.+)$/.exec(plainMath(c[0], false)); if (!m || curves.length >= 4) continue; const f = readFormula(m[1], known); if (f) curves.push({ f, source:vClean(c[0], 120), label:vClean(c[1] || c[0], 60) }); }
+  for (const l of [...(set.out || []), ...(set.output || [])]) { const r = vFormula(l, known.filter(k => k !== "x")); if (!r?.key || outs.length >= 5) continue; outs.push({ key:r.key, f:r.f, source:r.source, label:vClean(r.rest[0] || r.key, 70), unit:vClean(r.rest[1], 24) }); known.push(r.key); }
+  for (const l of [...(set.curve || []), ...rest]) { const r = curves.length < 4 && vFormula(l, known); if (r && r.key !== "x") curves.push({ f:r.f, source:r.source, label:vClean(r.rest[0] || r.source, 60) }); }
   const axis = k => { const c = vCells(set[k]?.[0] || ""), r = vRange(c[0]); return { range:r, label:vClean(r ? c[1] : c[0], 60) }; }, x = axis("x"), y = axis("y");
   if (curves.length && !x.range) x.range = [-5, 5];
   for (const l of set.point || []) { const c = vCells(l), i = c[0].replace(/^\(|\)$/g, ""), cut = i.lastIndexOf(","), a = readFormula(i.slice(0, cut), known), b = readFormula(i.slice(cut + 1), known); if (cut > 0 && a && b && points.length < 6) points.push({ a, b, label:vClean(c[1], 40) }); }
@@ -141,7 +145,7 @@ visualForm("sketch", { name:"A simple drawing", for:"where position is the point
     if (nums.length < need[shape] || nums.some(n => Math.abs(n) > 400)) continue;
     out.push({ shape, n:nums, color:words.find(x => ["blue", "green", "red", "amber", "grey", "gray"].includes(x)) || "", dash:words.some(x => /^dash|dotted/.test(x)), fill:words.some(x => /^fill/.test(x)), label:vClean(c[1] || (shape === "text" ? words.join(" ") : ""), 44) });
   }
-  return out.length >= 2 ? { w, h, shapes:out } : null;
+  return out.length >= 2 || out.some(s => s.shape === "pen" || s.label) ? { w, h, shapes:out } : null;
 } });
 visualForm("compare", { name:"A comparison", for:"the same questions asked of two or more things", read(lines) { const t = readTable(lines); return t && { ...t }; } });
 

@@ -86,5 +86,6 @@ function visualOrder(v) {
 const fenceToWords = t => String(t ?? "").replace(/```[\w-]+[^\n]*\n[\s\S]*?\n?[ \t]*```/g, m => visualWords(m));
 /* A diagram in words, for the back of a review card, searching and Anki. */
 function visualWords(fence) {
-  return splitBlocks(fence).filter(b => b.type === "fence").map(b => [b.title && plainMath(b.title) + ".", ...b.body.split("\n").filter(l => l.trim() && !/^\s*(?:slider|x|y|scale|unit|size)\s*:/i.test(l)).map(l => plainMath(vCells(l).filter(Boolean).join(": ")))].filter(Boolean).join("\n")).join("\n\n");
+  const words = { flowchart:v => v.edges.map(e => `${v.nodes[e.a].label} ${{ both:"↔", line:"–" }[e.kind] || "→"} ${v.nodes[e.b].label}${e.label ? ` (${e.label})` : ""}`), sketch:v => v.shapes.map(s => s.label), graph:v => [...v.curves, ...v.outs].map(c => c.label === c.source.slice(0, 60) ? c.source : `${c.label}: ${c.source}`).concat(v.points.map(p => p.label)) };
+  return splitBlocks(fence).filter(b => b.type === "fence").map(b => { const v = words[visualName(b.form)] && readVisual(b.form, b.title, b.body); if (v) return [v.title && plainMath(v.title) + ".", ...words[v.form](v).filter(Boolean).map(x => plainMath(x)), v.caption && plainMath(v.caption)].filter(Boolean).join("\n"); return [b.title && plainMath(b.title) + ".", ...b.body.split("\n").filter(l => l.trim() && !/^\s*(?:slider|x|y|scale|unit|size)\s*:/i.test(l)).map(l => plainMath(vCells(l).filter(Boolean).join(": ")))].filter(Boolean).join("\n"); }).join("\n\n");
 }

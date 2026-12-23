@@ -2,18 +2,25 @@
    Is it raining? (ask) @ 120 40
    Is it raining? -> Take an umbrella | yes */
 const FLOW_SHAPES = { ask:"ask", question:"ask", decision:"ask", start:"round", end:"round", round:"round", note:"note", box:"box", step:"box" }, FLOW_COLOURS = ["blue", "green", "red", "amber", "grey"];
-const flowName = x => vClean(String(x).replace(/^\[|\]$/g, ""), 90);
-const flowLabel = id => id.replace(/ #\d+$/, ""); // "Boil #2" is a second box that also says Boil.
-function readFlow(lines, max = 24) {
-  const nodes = [], edges = [], find = (id, make = true) => { let i = nodes.findIndex(n => n.id === id); if (i < 0) i = nodes.findIndex(n => norm(n.id) === norm(id) && !/#\d+$/.test(id)); if (i < 0 && make && id && nodes.length < max) i = nodes.push({ id, label:flowLabel(id), shape:/\?$/.test(flowLabel(id)) ? "ask" : "box", color:"" }) - 1; return i; };
-  const tag = text => { const at = /\s*@\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/.exec(text), body = at ? text.slice(0, at.index) : text, t = /\s*\(([a-z ]+)\)\s*$/i.exec(body), words = t?.[1].toLowerCase().trim().split(/\s+/) || [], ours = words.length && words.every(w => FLOW_SHAPES[w] || FLOW_COLOURS.includes(w)); return { id:flowName(ours ? body.slice(0, t.index) : body), shape:ours ? FLOW_SHAPES[words.find(w => FLOW_SHAPES[w])] : undefined, color:ours ? words.find(w => FLOW_COLOURS.includes(w)) : undefined, x:at ? +at[1] : undefined, y:at ? +at[2] : undefined }; };
-  const place = text => { const t = tag(text), i = find(t.id); if (i >= 0) ["shape", "color", "x", "y"].forEach(k => { if (t[k] !== undefined) nodes[i][k] = t[k]; }); return i; };
+const flowKey = l => norm(l) || l; // "Yes!" and "yes" are the same box. "+" and "−" are not.
+/* A name in quotes is exactly those words, so it can hold an arrow, brackets or a hash. "Boil #2" is a second box that also says Boil. */
+function readFlow(lines, max = 40) {
+  const nodes = [], edges = [];
+  const find = ({ label, copy, exact }) => { let i = nodes.findIndex(n => n.label === label && n.copy === copy); if (i < 0) i = nodes.findIndex(n => n.copy === copy && !(n.exact && exact) && flowKey(n.label) === flowKey(label)); if (i < 0 && label && nodes.length < max) i = nodes.push({ label, copy, exact, shape:/\?$/.test(label) ? "ask" : "box", color:"" }) - 1; return i; };
+  const place = (text, quoted) => {
+    const at = /\s*@\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/.exec(text), body = at ? text.slice(0, at.index) : text, t = /\s*\(([a-z ]+)\)\s*$/i.exec(body), words = t?.[1].toLowerCase().trim().split(/\s+/) || [], ours = words.length && words.every(w => FLOW_SHAPES[w] || FLOW_COLOURS.includes(w));
+    const name = (ours ? body.slice(0, t.index) : body).trim(), alone = /^\u0002(\d+)\u0003(?:\s+#(\d+))?$/.exec(name), copy = alone ? null : /^(.*\S)\s+#(\d+)$/.exec(name), back = x => vClean(x.replace(/\u0002(\d+)\u0003/g, (_, k) => `"${quoted[k]}"`), 90);
+    const i = find(alone ? { label:vClean(quoted[alone[1]], 90), copy:alone[2] || "", exact:true } : { label:back((copy ? copy[1] : name).replace(/^\[|\]$/g, "")), copy:copy?.[2] || "" }); if (i < 0) return i;
+    const n = nodes[i]; if (ours) { n.shape = FLOW_SHAPES[words.find(w => FLOW_SHAPES[w])] || n.shape; n.color = words.find(w => FLOW_COLOURS.includes(w)) || n.color; } if (at) { n.x = +at[1]; n.y = +at[2]; } return i;
+  };
   for (const l of lines) {
-    const c = vCells(l), parts = c[0].split(/\s*(<->|<-->|↔|--?>|→|=>|\s--\s)\s*/);
-    if (parts.length < 3) { place(c[0]); continue; }
-    for (let i = 0; i + 2 < parts.length && edges.length < 48; i += 2) { const a = place(parts[i]), b = place(parts[i + 2]), op = parts[i + 1].trim(); if (a < 0 || b < 0) continue; edges.push({ a, b, label:vClean(c[1] || "", 40), kind:/^<|↔/.test(op) ? "both" : op === "--" ? "line" : "arrow" }); }
+    const c = vCells(l), quoted = [], line = c[0].replace(/"([^"]*)"/g, (_, x) => `\u0002${quoted.push(x) - 1}\u0003`), parts = line.split(/\s*(<->|<-->|↔|--?>|→|=>|\s--\s)\s*/);
+    if (parts.length < 3) { place(line, quoted); continue; }
+    for (let i = 0; i + 2 < parts.length && edges.length < 80; i += 2) { const a = place(parts[i], quoted), b = place(parts[i + 2], quoted), op = parts[i + 1].trim(); if (a < 0 || b < 0) continue; edges.push({ a, b, label:vClean(c[1] || "", 40), kind:/^<|↔/.test(op) ? "both" : op === "--" ? "line" : "arrow" }); }
   }
-  return nodes.length >= 2 && edges.length ? { nodes, edges } : null;
+  // "Trial #1 -> Trial #2" with no plain Trial means the numbers are part of the names.
+  const plain = new Set(nodes.filter(n => !n.copy).map(n => flowKey(n.label))); nodes.forEach(n => { if (n.copy && !n.exact && !plain.has(flowKey(n.label))) n.label += ` #${n.copy}`; });
+  return nodes.length >= 2 && edges.length ? { nodes:nodes.map(({ copy, exact, ...n }) => n), edges } : null;
 }
 /* How big a box has to be for its words. */
 function flowSize(n) {
@@ -78,20 +85,31 @@ function penSimple(pts, near = .7) {
   for (let i = 1; i < pts.length - 1; i++) { const p = pts[i], d = len ? Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len : Math.hypot(p[0] - a[0], p[1] - a[1]); if (d > far) { far = d; at = i; } }
   return far > near ? [...penSimple(pts.slice(0, at + 1), near).slice(0, -1), ...penSimple(pts.slice(at), near)] : [a, b];
 }
-const drawSafe = t => String(t || "").replace(/\s+/g, " ").replace(/\|/g, "/").replace(/(<?-+>|→|↔|=>)/g, "–").trim();
+/* Words on one line of a drawing's text, and the same as one cell of it. */
+const drawLine = t => String(t ?? "").replace(/`{3,}/g, "``").replace(/\s+/g, " ").trim(), drawSafe = t => drawLine(t).replace(/\|/g, "\\|"), drawName = t => drawLine(t).replace(/\|/g, "/");
+const flowPlain = l => /^[\p{L}\p{N}][\p{L}\p{N} ,.'’!?&%/-]*$/u.test(l) && !l.includes("--");
 function flowText(g) {
-  const seen = new Map(), ids = g.nodes.map(n => { const l = drawSafe(n.label).replace(/ #\d+$/, "") || "…", k = norm(l) || l, c = (seen.get(k) || 0) + 1; seen.set(k, c); return c > 1 ? `${l} #${c}` : l; }), at = new Map(g.nodes.map((n, i) => [n.id, i]));
+  const seen = new Map(), at = new Map(g.nodes.map((n, i) => [n.id, i])), ids = g.nodes.map(n => { const l = drawLine(n.label).replace(/"([^"]*)"/g, "“$1”").replace(/"/g, "”").slice(0, 90).trim() || "…", k = flowKey(l), c = (seen.get(k) || 0) + 1; seen.set(k, c); return (flowPlain(l) ? l : `"${l.replace(/\|/g, "\\|")}"`) + (c > 1 ? ` #${c}` : ""); });
   return [...g.nodes.map((n, i) => `${ids[i]} (${[n.shape === "round" ? "start" : n.shape || "box", n.color].filter(Boolean).join(" ")}) @ ${Math.round(n.x)} ${Math.round(n.y)}`), ...g.edges.filter(e => at.has(e.a) && at.has(e.b)).map(e => `${ids[at.get(e.a)]} ${{ both:"<->", line:"--" }[e.kind] || "->"} ${ids[at.get(e.b)]}${e.label ? ` | ${drawSafe(e.label)}` : ""}`)].join("\n");
 }
 const drawNumber = n => +(+n).toFixed(1);
 const shapesText = s => [`size: ${s.w} x ${s.h}`, ...s.list.map(x => `${x.shape} ${x.n.map(drawNumber).join(" ")}${x.color ? " " + x.color : ""}${x.dash ? " dashed" : ""}${x.fill ? " fill" : ""}${x.label ? ` | ${drawSafe(x.label)}` : ""}`)].join("\n");
-/* The letters in a formula that could be anything, so each can have a slider. */
-function formulaLetters(text) {
-  const out = []; for (const w of plainMath(text, false).match(/[A-Za-zα-ωΑ-Ω]+/g) || []) { if (Object.hasOwn(FORMULA_FUNCTIONS, w) || Object.hasOwn(FORMULA_NUMBERS, w) || w === "x") continue; (w.length > 3 ? [w] : [...w]).forEach(l => { if (l !== "x" && !Object.hasOwn(FORMULA_NUMBERS, l) && !out.includes(l)) out.push(l); }); }
-  return out.slice(0, 4);
+/* The letters in a formula that could be anything, so each can have a slider. Names already in use, such as rate or v0, are kept whole. */
+function formulaLetters(text, known = []) {
+  const out = [], add = l => { if (l !== "x" && !Object.hasOwn(FORMULA_NUMBERS, l) && !out.includes(l)) out.push(l); };
+  for (const w of plainMath(text, false).match(/[A-Za-zα-ωΑ-Ω][\wα-ωΑ-Ω₀-₉]*/g) || []) { if (Object.hasOwn(FORMULA_FUNCTIONS, w) || Object.hasOwn(FORMULA_NUMBERS, w)) continue; if (known.includes(w) || /^(?!x)[A-Za-zα-ωΑ-Ω]{1,3}[\d₀-₉]+$/.test(w)) add(w); else for (const run of w.match(/[A-Za-zα-ωΑ-Ω]+/g)) (run.length > 3 ? [run] : [...run]).forEach(add); }
+  return out;
 }
-const formulaBody = t => String(t || "").replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/i, "").trim();
+const formulaBody = t => String(t || "").replace(/^\s*(?:y|[A-Za-z]\s*\(\s*x\s*\))\s*=\s*/, "").trim();
+/* Which letters get sliders, and what is wrong with each formula, if anything. */
+function graphRows(g) {
+  const known = Object.keys(g.vars || {}), rows = g.rows.map(r => { const text = formulaBody(r), own = formulaLetters(text, known); return { text, own, odd:/(^|[^<>=])=/.test(text) && !/\bif\s*\(/.test(text) || own.includes("y") && !known.includes("y") }; });
+  const letters = [...new Set(rows.filter(r => !r.odd).flatMap(r => r.own))].slice(0, 4);
+  return { letters, rows:rows.map(r => ({ text:r.text, bad:!r.text ? "" : r.odd ? "Write it as y = something, with x as the only other unknown" : r.own.some(l => !letters.includes(l)) ? "Only four letters can have sliders" : readFormula(r.text, ["x", ...letters]) ? "" : "Not a formula yet" })) };
+}
+/* The ends of an axis, to about a ten-thousandth of its length, so zooming in far from zero keeps its place. */
+const graphEnds = ([a, b]) => { const p = 10 ** (Math.floor(Math.log10(b - a)) - 4); return [a, b].map(n => +(Math.round(n / p) * p).toPrecision(12)); };
 function graphText(g) {
-  const rows = g.rows.map(formulaBody).filter(Boolean), letters = [...new Set(rows.flatMap(formulaLetters))].slice(0, 4), r = n => +(+n).toPrecision(4);
-  return [...letters.map(k => { const v = g.vars[k] || { at:1, lo:-10, hi:10 }; return `slider: ${k} = ${r(v.at)} | ${r(v.lo)} to ${r(v.hi)}`; }), ...rows.map(t => `curve: y = ${drawSafe(t)}`), `x: ${r(g.x[0])} to ${r(g.x[1])}${g.xName ? ` | ${drawSafe(g.xName)}` : ""}`, g.y ? `y: ${r(g.y[0])} to ${r(g.y[1])}${g.yName ? ` | ${drawSafe(g.yName)}` : ""}` : g.yName ? `y: ${drawSafe(g.yName)}` : "", ...g.points.map(p => `point: ${r(p.x)}, ${r(p.y)}${p.label ? ` | ${drawSafe(p.label)}` : ""}`)].filter(Boolean).join("\n");
+  const { letters, rows } = graphRows(g), r = n => +(+n).toPrecision(8), named = (t, n) => n && drawName(n) ? `${t} | ${drawName(n)}` : t, ends = x => graphEnds(x).join(" to ");
+  return [...letters.map(k => { const v = g.vars[k] || { at:1, lo:-10, hi:10 }; return named(`slider: ${k} = ${r(v.at)} | ${r(v.lo)} to ${r(v.hi)}`, v.label); }), ...rows.map((x, i) => x.text && !x.bad ? named(`curve: y = ${drawSafe(x.text)}`, g.names?.[i]) : ""), named(`x: ${ends(g.x)}`, g.xName), g.y ? named(`y: ${ends(g.y)}`, g.yName) : drawName(g.yName) ? `y: ${drawName(g.yName)}` : "", g.area ? `area: ${g.area.map(r).join(" to ")}` : "", ...g.points.map(p => `point: ${r(p.x)}, ${r(p.y)}${p.label ? ` | ${drawSafe(p.label)}` : ""}`)].filter(Boolean).join("\n");
 }

@@ -62,7 +62,11 @@ Open it from **I'll draw it** under a lesson's **Add a diagram or model**, from 
 | **Graph** | Type a formula. Every loose letter gets a slider. Drag to move, pinch to zoom, tap to mark a point, which lands on the line if it is near. Or paste your own numbers as lines, bars, dots or parts of a whole. |
 | **Shapes** | A pen, lines, arrows, circles, boxes, triangles and words. **Change** picks something up to move, name or recolour it. |
 
-Every change can be undone. A drawing you close by accident is there next time. Drawings are saved as the same text as the lesson's own diagrams (`core/flowchart.js` turns them into text and back), so they sync, come back in review, and open again to be changed.
+Every change can be undone. A drawing you close by accident is there next time, and so are changes to one you had already saved. Drawings are saved as the same text as the lesson's own diagrams (`core/flowchart.js` turns them into text and back), so they sync, come back in review, and open again to be changed.
+
+In a flowchart's text, a name in quotes is exactly those words, so `"Go (red)" -> "A -> B"` joins two boxes that say `Go (red)` and `A -> B`. `Boil #2` is a second box that also says Boil. A drawing holds 40 boxes. A graph can use up to four letters besides `x`, and understands `|x|` and `x!`.
+
+A model with worked-out results (`out:`), or points that move with a slider, has more in it than the drawing tool can show, so it opens as text instead.
 
 **Check it** compares a drawing with the lesson: what is right, what contradicts it, and what it can't do without. It takes one AI call.
 

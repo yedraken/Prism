@@ -9,12 +9,12 @@ const vSvg = (w, h, inner, title) => `<svg viewBox="0 0 ${w} ${Math.round(h)}" r
 const vHead = (x, y, angle, cls = "") => { const p = a => `${(x - 8 * Math.cos(angle + a)).toFixed(1)},${(y - 8 * Math.sin(angle + a)).toFixed(1)}`; return `<polygon class="head ${cls}" points="${x.toFixed(1)},${y.toFixed(1)} ${p(.45)} ${p(-.45)}"/>`; };
 /* Curves and points on a pair of axes. */
 function vPlot({ xr, yr, x = "", y = "", curves = [], ghosts = [], points = [], area = "", cats = null, title = "" }) {
-  const W = 340, H = 224, ty = niceTicks(yr[0], yr[1], 4), tx = cats ? null : niceTicks(xr[0], xr[1], 5), wide = Math.max(...ty.map(t => niceNumber(t).length)) * 6.2 + 12, L = Math.min(84, Math.max(26, wide)), R = 12, T = y ? 24 : 10, B = x ? 40 : 24;
+  const W = 340, H = 224, ty = niceTicks(yr[0], yr[1], 4), tx = cats ? null : niceTicks(xr[0], xr[1], 5), tw = tickWords(ty), xw = tx && tickWords(tx, xr[0] >= 1000 && xr[1] <= 2200 && /\b(?:years?|dates?)\b/i.test(x)), wide = Math.max(...tw.map(t => t.length)) * 6.2 + 12, L = Math.min(84, Math.max(26, wide)), R = 12, T = y ? 24 : 10, B = x ? 40 : 24;
   const X = v => L + (v - xr[0]) / (xr[1] - xr[0]) * (W - L - R), Y = v => H - B - (v - yr[0]) / (yr[1] - yr[0]) * (H - T - B), cut = v => Math.max(T - 6, Math.min(H - B + 6, Y(v)));
   const path = pts => { let d = "", pen = false; for (const [a, b] of pts) { if (!Number.isFinite(b) || b > yr[1] + (yr[1] - yr[0]) * .03 || b < yr[0] - (yr[1] - yr[0]) * .03) { pen = false; continue; } d += `${pen ? "L" : "M"}${X(a).toFixed(1)} ${cut(b).toFixed(1)}`; pen = true; } return d; };
-  let s = ty.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/>${vText(L - 6, Y(t), niceNumber(t), { at:"end", size:10.5, cls:"tick" })}`).join("");
+  let s = ty.map((t, i) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/>${vText(L - 6, Y(t), tw[i], { at:"end", size:10.5, cls:"tick" })}`).join("");
   if (cats) { const every = Math.ceil(cats.length / Math.max(2, Math.floor((W - L - R) / (Math.max(...cats.map(c => c.length)) * 6 + 8)))); s += cats.map((c, i) => i % every ? "" : vText(X(i), H - B + 13, c, { size:10.5, cls:"tick" })).join(""); }
-  else s += tx.map(t => vText(X(t), H - B + 13, niceNumber(t), { size:10.5, cls:"tick" })).join("");
+  else s += tx.map((t, i) => vText(X(t), H - B + 13, xw[i], { size:10.5, cls:"tick" })).join("");
   s += `<line class="axis" x1="${L}" x2="${W - R}" y1="${Y(Math.min(yr[1], Math.max(yr[0], 0))).toFixed(1)}" y2="${Y(Math.min(yr[1], Math.max(yr[0], 0))).toFixed(1)}"/>`;
   if (!cats && xr[0] < 0 && xr[1] > 0) s += `<line class="axis" y1="${T}" y2="${H - B}" x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}"/>`;
   if (area) s += `<path class="area" d="${area.length ? `M${X(area[0][0]).toFixed(1)} ${cut(0).toFixed(1)}` + area.map(p => `L${X(p[0]).toFixed(1)} ${cut(p[1]).toFixed(1)}`).join("") + `L${X(area[area.length - 1][0]).toFixed(1)} ${cut(0).toFixed(1)}Z` : ""}"/>`;
@@ -43,7 +43,7 @@ function modelView(v, at) {
 /* A typed formula, set as maths: P*(1+r/100)^x reads as it would on paper. */
 function formulaShown(source) {
   if (/[$\\]/.test(source)) return typeset(source);
-  const tex = source.replace(/\bsqrt\(([^()]*)\)/g, "\\sqrt{$1}").replace(/\^\(([^()]*)\)/g, "^{$1}").replace(/\^(-?\w{2,})/g, "^{$1}").replace(/\b(sin|cos|tan|ln|log|exp|min|max)\b/g, "\\$1 ").replace(/(?<![\\\w])([A-Za-z]{2,})(?![\w{])/g, "\\mathrm{$1}").replace(/(\d)\s*\*\s*(\d)/g, "$1\\times $2").replace(/\*/g, "\\,").replace(/%/g, "\\%");
+  const tex = source.replace(/\babs\(([^()|]*)\)/g, "|$1|").replace(/\bsqrt\(([^()]*)\)/g, "\\sqrt{$1}").replace(/\^\(([^()]*)\)/g, "^{$1}").replace(/\^(-?\w{2,})/g, "^{$1}").replace(/\b(sin|cos|tan|ln|log|exp|min|max)\b/g, "\\$1 ").replace(/(?<![\\\w])([A-Za-z]{2,})(?![\w{])/g, "\\mathrm{$1}").replace(/(\d)\s*\*\s*(\d)/g, "$1\\times $2").replace(/\*/g, "\\,").replace(/%/g, "\\%");
   return (!/\bif\(/.test(source) && formulaMarkup(tex, false)) || esc(plainMath(source.replace(/\*/g, " × ")));
 }
 Object.assign(visualDraw, {

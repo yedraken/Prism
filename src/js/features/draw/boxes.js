@@ -11,6 +11,8 @@ function boxEdges(g, sel) {
   const at = new Map(g.nodes.map(n => [n.id, boxAt(n)])), pair = flowPairs(g.edges);
   return g.edges.map((e, i) => { const a = at.get(e.a), b = e.a === e.b ? a : at.get(e.b); if (!a || !b) return ""; const p = flowPath(a, b, null, pair[i], g.nodes.filter(n => n.id !== e.a && n.id !== e.b).map(n => at.get(n.id))); return `<g class="dw-edge${sel === e.id ? " on" : ""}" data-edge-id="${e.id}"><path class="hit" d="${p.d}"/>${flowEdgeSvg(e, p)}${e.label ? vText(p.mid.x, p.mid.y, e.label, { size:12.5, cls:"halo flabel", w:110 }) : ""}</g>`; }).join("");
 }
+/* More boxes than this can't be read on a phone, or by the AI. */
+const BOX_MOST = 40, boxFull = g => g.nodes.length >= BOX_MOST && (drawing.note = "That's as many boxes as one drawing can hold.", drawDraw(), true);
 let boxDrag = null;
 drawParts.boxes = {
   html(d, s) {
@@ -21,7 +23,7 @@ drawParts.boxes = {
     return `<div class="dw-area dw vz" tabindex="0" aria-label="Drawing area"><div class="dw-world"><svg class="dw-lines" aria-hidden="true"></svg>${g.nodes.map(x => { const b = boxAt(x), on = s.sel === x.id; return `<div class="dw-box ${x.shape} ${x.color}${on ? " on" : ""}" role="button" tabindex="0" data-box="${x.id}" aria-label="${esc(x.label || "Empty box")}" style="left:${x.x - b.w / 2}px;top:${x.y - b.h / 2}px;width:${b.w}px;height:${b.h}px"><span>${esc(plainMath(x.label)) || "…"}</span>${on ? ["up", "right", "down", "left"].map(w => `<i class="dw-dot ${w}" data-dot="${w}" role="button" aria-label="Join ${w}"></i>`).join("") : ""}</div>`; }).join("")}</div></div><div class="dw-bar stack">${bar}</div>`;
   },
   paint(d, s) {
-    const area = $("drawBody").querySelector(".dw-area"), world = area.firstElementChild, g = d.boxes, bs = g.nodes.map(boxAt), W = Math.max(area.clientWidth - 2, ...bs.map(b => b.x + b.w / 2 + 70)), H = Math.max(area.clientHeight - 2, ...bs.map(b => b.y + b.h / 2 + 90));
+    const area = $("drawBody").querySelector(".dw-area"), world = area.firstElementChild, g = d.boxes, bs = g.nodes.map(boxAt), W = Math.max(0, area.clientWidth - 2, ...bs.map(b => b.x + b.w / 2 + 70)), H = Math.max(0, area.clientHeight - 2, ...bs.map(b => b.y + b.h / 2 + 90));
     world.style.width = W + "px"; world.style.height = H + "px"; const svg = world.firstElementChild; svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = boxEdges(g, s.sel) + (boxDrag?.link ? `<path class="dw-link" d="M${boxDrag.from.x} ${boxDrag.from.y}L${boxDrag.p.x} ${boxDrag.p.y}"/>` : "");
   },
   down(e, d, s) {
@@ -39,12 +41,12 @@ drawParts.boxes = {
   },
   up(e, d, s) {
     const k = boxDrag; if (!k || !e.isPrimary) return; boxDrag = null; if (e.type === "pointercancel") return drawDraw(); const g = d.boxes;
-    if (k.empty) { if (k.moved) return; if (s.sel) { s.sel = null; return drawDraw(); } drawStep(); s.sel = boxAdd(g, k.p.x, k.p.y).id; drawDraw(); return boxFocus(); }
+    if (k.empty) { if (k.moved) return; if (s.sel) { s.sel = null; return drawDraw(); } if (boxFull(g)) return; drawStep(); s.sel = boxAdd(g, k.p.x, k.p.y).id; drawDraw(); return boxFocus(); }
     if (k.edge) { s.sel = k.edge; return drawDraw(); }
     if (!k.link) { if (k.moved) { drawDraw(); return; } const same = s.sel === k.id; s.sel = k.id; drawDraw(); if (same) boxFocus(); return; }
-    const hit = k.moved && boxUnder(g, k.p, k.id); drawStep(); let to = hit;
+    const hit = k.moved && boxUnder(g, k.p, k.id), old = hit && g.edges.find(x => x.a === k.id && x.b === hit.id); if (old) { s.sel = old.id; return drawDraw(); } if (!hit && boxFull(g)) return; drawStep(); let to = hit;
     if (!to) { const [x, y] = k.moved ? [k.p.x, k.p.y] : boxBeside(g, k.from, k.way); to = boxAdd(g, x, y); }
-    if (!g.edges.some(x => x.a === k.id && x.b === to.id)) g.edges.push({ id:"e" + uid(), a:k.id, b:to.id, label:"", kind:"arrow" });
+    g.edges.push({ id:"e" + uid(), a:k.id, b:to.id, label:"", kind:"arrow" });
     s.sel = hit ? g.edges[g.edges.length - 1].id : to.id; drawDraw(); if (!hit) { this.show(to); boxFocus(); }
   },
   show(n) { const a = $("drawBody").querySelector(".dw-area"), b = boxAt(n); if (n.y + b.h / 2 + 30 > a.scrollTop + a.clientHeight) a.scrollTop = n.y + b.h / 2 + 40 - a.clientHeight; if (n.x + b.w / 2 + 20 > a.scrollLeft + a.clientWidth) a.scrollLeft = n.x + b.w / 2 + 30 - a.clientWidth; },
@@ -58,8 +60,8 @@ const boxChange = fn => { const s = drawing, t = boxOf(s.sel) || s.d.boxes.edges
 Object.assign(actions, {
   "box-shape":el => boxChange(n => { n.shape = el.dataset.s; }), "box-colour":el => boxChange(n => { n.color = el.dataset.c; }), "edge-kind":el => boxChange(e => { e.kind = el.dataset.k; }), "edge-flip":() => boxChange(e => { [e.a, e.b] = [e.b, e.a]; }),
   "box-delete":() => { const s = drawing, g = s.d.boxes; drawStep(); g.nodes = g.nodes.filter(n => n.id !== s.sel); g.edges = g.edges.filter(e => e.id !== s.sel && e.a !== s.sel && e.b !== s.sel); s.sel = null; drawDraw(); },
-  "box-add":() => { const s = drawing, g = s.d.boxes, a = $("drawBody").querySelector(".dw-area"); let x = a.scrollLeft + a.clientWidth / 2, y = a.scrollTop + 50; for (let k = 0; k < 14 && !boxFree(g, x, y); k++) y += 66; drawStep(); const n = boxAdd(g, x, y); s.sel = n.id; drawDraw(); drawParts.boxes.show(n); boxFocus(); },
-  "box-next":() => { const s = drawing, g = s.d.boxes, n = boxOf(s.sel); if (!n) return; drawStep(); const [x, y] = boxBeside(g, n, "down"), to = boxAdd(g, x, y); g.edges.push({ id:"e" + uid(), a:n.id, b:to.id, label:n.shape === "ask" ? ["yes", "no"][g.edges.filter(e => e.a === n.id).length] || "" : "", kind:"arrow" }); s.sel = to.id; drawDraw(); drawParts.boxes.show(to); boxFocus(); },
+  "box-add":() => { const s = drawing, g = s.d.boxes; if (boxFull(g)) return; const a = $("drawBody").querySelector(".dw-area"); let x = a.scrollLeft + a.clientWidth / 2, y = a.scrollTop + 50; for (let k = 0; k < 14 && !boxFree(g, x, y); k++) y += 66; drawStep(); const n = boxAdd(g, x, y); s.sel = n.id; drawDraw(); drawParts.boxes.show(n); boxFocus(); },
+  "box-next":() => { const s = drawing, g = s.d.boxes, n = boxOf(s.sel); if (!n || boxFull(g)) return; drawStep(); const [x, y] = boxBeside(g, n, "down"), to = boxAdd(g, x, y); g.edges.push({ id:"e" + uid(), a:n.id, b:to.id, label:n.shape === "ask" ? ["yes", "no"][g.edges.filter(e => e.a === n.id).length] || "" : "", kind:"arrow" }); s.sel = to.id; drawDraw(); drawParts.boxes.show(to); boxFocus(); },
   "box-tidy":() => { const g = drawing.d.boxes; drawStep(); const at = new Map(g.nodes.map((n, i) => [n.id, i])), l = flowLayout({ nodes:g.nodes.map(({ x, y, ...n }) => n), edges:g.edges.map(e => ({ ...e, a:at.get(e.a), b:at.get(e.b) })) }), w = $("drawBody").querySelector(".dw-area").clientWidth, dx = Math.max(6, (w - l.W) / 2 - (l.routes?.some(r => r.lane) ? 14 : 0)); g.nodes.forEach((n, i) => { n.x = Math.round(l.at[i].x + dx); n.y = Math.round(l.at[i].y + 6); }); drawDraw(); }
 });
 let boxTyping = null;

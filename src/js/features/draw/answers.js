@@ -4,7 +4,7 @@ const drawnParts = new Map();
 const drawnMark = fence => { for (const [k, f] of drawnParts) if (f === fence) return k; const k = `[drawing ${drawnParts.size + 1}]`; drawnParts.set(k, fence); return k; };
 const DRAWN_FENCE = /```[\w-]+[^\n]*\n[\s\S]*?\n?[ \t]*```/g;
 /* What a saved answer looks like in the box, and what the box says once its drawings are put back. */
-const answerShown = text => String(text ?? "").replace(DRAWN_FENCE, f => drawnMark(f));
+const answerShown = text => String(text ?? "").replace(DRAWN_FENCE, f => visualName(/^```([\w-]+)/.exec(f)[1]) ? drawnMark(f) : f); // Code you typed stays as you typed it.
 const answerText = el => el ? el.value.replace(/\[drawing \d+\]/g, k => drawnParts.has(k) ? `\n${drawnParts.get(k)}\n` : k).trim() : "";
 const drawnIn = el => (el.value.match(/\[drawing \d+\]/g) || []).filter(k => drawnParts.has(k));
 const drawnNote = reply => String(reply).includes("```") ? " Part of the answer is a drawing, given as the lines it is made of. In a flowchart \"A -> B | words\" is an arrow from A to B with those words on it, and \"@ x y\" is only where the box sits. Judge what the drawing says, not how neat it is." : "";

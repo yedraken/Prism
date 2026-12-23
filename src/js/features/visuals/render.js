@@ -7,9 +7,12 @@ function tableHtml(t, title = "") {
   const side = i => t.sides?.[i] ? ` style="text-align:${t.sides[i]}"` : "";
   return `<div class="lessonTable" role="region" tabindex="0" aria-label="${esc(title || "Table")}"><table><thead><tr>${t.head.map((h, i) => `<th scope="col"${side(i)}>${typeset(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((x, i) => i ? `<td${side(i)}>${typeset(x)}</td>` : `<th scope="row"${side(i)}>${typeset(x)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
+/* Forgets drawings that have left the page. The newest may not have reached it yet. */
+let liveMost = 160;
+function liveTidy() { const here = new Set([...document.querySelectorAll("[data-vz]")].map(x => x.dataset.vz)); [...liveVisuals.keys()].slice(0, -80).forEach(k => { if (!here.has(k)) liveVisuals.delete(k); }); liveMost = liveVisuals.size + 80; }
 /* opt.bare draws only the diagram. opt.save:false leaves out saving, for one that is already saved. */
 function visualHtml(v, opt = {}) {
-  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > 160) liveVisuals.delete(liveVisuals.keys().next().value);
+  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > liveMost) liveTidy();
   let inner = ""; try { inner = visualDraw[v.form]?.(v, id) || ""; } catch (e) { console.warn("Diagram not drawn", v.form, e); }
   if (!inner) return "";
   const hides = (inner.match(/class="(?:[\w -]*\s)?vz-l\b/g) || []).length >= 3 && !["graph", "compare"].includes(v.form), order = !!visualOrder(v), source = v.fence && !opt.bare;
