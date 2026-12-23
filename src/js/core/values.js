@@ -49,9 +49,3 @@ function sameFormula(p, q) {
   }
   return agree >= 3;
 }
-function sameAnswer(s, a) {
-  const x = numberIn(s.finalValue) ?? evalExpr(s.finalAnswer), y = numberIn(a.finalValue) ?? evalExpr(a.finalAnswer);
-  if (x !== null && y !== null) return closeTo(y, x, s.tolerance);
-  if (sameFormula(s.finalAnswer, a.finalAnswer)) return true;
-  const tidy = t => String(t || "").toLowerCase().replace(/\s+/g, ""), p = tidy(s.finalAnswer), q = tidy(a.finalAnswer); return !!p && !!q && (p === q || p.endsWith(q) || q.endsWith(p));
-}

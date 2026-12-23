@@ -47,7 +47,6 @@ function renderTopicProgress() {
 /* ---------- Today: the next useful thing ---------- */
 function todayPlan() {
   const now = Date.now(), q = queue().filter(c => !c.flagged && (c.dueAt || 0) <= now), facts = q.filter(isFact).length, long = q.length - facts, plan = [], stats = topicStats();
-  if (S.exam && !S.exam.result) plan.push({ t:`Finish your exam: ${S.exam.title}`, d:"Your answers are saved.", b:"Continue", a:"go-tab", v:"exam" });
   waitingPlan().forEach(w => plan.push(w));
   seriesPlan().forEach(w => plan.push(w)); // The next lecture of a series you've started. // A topic you branched away from comes back once its prerequisite is studied.
   const mins = (n, kind) => Math.max(1, Math.round(n * paceOf(kind) / 60));
@@ -59,8 +58,6 @@ function todayPlan() {
   if (np) plan.push({ t:`Next in your plan: ${np.node.data.label}`, d:`${np.plan}: ${np.left} of ${np.total} topics to go. Its prerequisites are done.`, b:"Start", a:"plan-start", v:np.node.data.label, k:np.node.data.planKey || S.discipline });
   const weak = stats.find(t => t.status === "Weak" || t.status === "Fading");
   if (weak) plan.push({ t:`Go back to ${weak.topic}`, d:weak.status === "Weak" ? "This is one of your weakest topics." : "It's starting to fade.", b:"Study", a:"tp-open", v:weak.topic, k:weak.key });
-  const pool = load("prism_studied", []), last = load("prism_exams", [])[0], tested = stats.filter(t => t.status === "Strong");
-  if (tested.length >= 2 && (!last || now - last.date > 7 * DAY) && pool.length >= 2) plan.push({ t:"Try an exam", d:`You've got ${tested.length} strong topics to combine.`, b:"Set up", a:"go-tab", v:"exam" });
   return plan.slice(0, 4);
 }
 /* Once a month, free: checks whether a paper behind a saved lecture was retracted, and whether a well-cited review has appeared on a fast-moving topic. */
@@ -99,7 +96,7 @@ function renderMoreToday() {
     return;
   }
   const plan = todayPlan(), stats = topicStats().filter(t => t.status !== "Strong").slice(0, 3);
-  box.innerHTML = `<div class="stack"><h2>Today</h2>${plan.length ? `<div class="list">${plan.map((p, i) => `<div class="item plan ${i === 0 ? "first" : ""}"><div class="grow"><strong>${esc(p.t)}</strong><p class="small muted">${esc(p.d)}</p></div><button class="btn ${i === 0 ? "primary" : ""}" data-act="${p.a}" data-v="${esc(p.v)}" data-t="${esc(p.v)}" data-k="${esc(p.k || "")}">${esc(p.b)}</button></div>`).join("")}</div>` : `<div class="empty">${load("prism_studied", []).length || queue().length ? "You're up to date. Start a new topic below." : "Welcome. Start your first topic below: pick a discipline, type a topic, and PRISM finds sources and builds a lecture from them."}</div>`}</div>
+  box.innerHTML = `<div class="stack"><h2>Today</h2>${plan.length ? `<div class="list">${plan.map((p, i) => `<div class="item plan ${i === 0 ? "first" : ""}"><div class="grow"><strong>${esc(p.t)}</strong><p class="small muted">${esc(p.d)}</p></div><button class="btn ${i === 0 ? "primary" : ""}" data-act="${p.a}" data-v="${esc(p.v)}" data-t="${esc(p.v)}" data-k="${esc(p.k || "")}"${p.from ? ` data-from="${esc(p.from)}"` : ""}>${esc(p.b)}</button></div>`).join("")}</div>` : `<div class="empty">${load("prism_studied", []).length || queue().length ? "You're up to date. Start a new topic below." : "Welcome. Start your first topic below: pick a discipline, type a topic, and PRISM finds sources and builds a lecture from them."}</div>`}</div>
     ${updatesHtml()}
     ${planHtml(ready)}
     ${stats.length ? `<div class="stack"><div class="spread"><h3>Needs attention</h3><button class="link" data-act="tab" data-tab="calibration">See all progress</button></div><div class="list">${stats.map(topicRow).join("")}</div></div>` : ""}`;

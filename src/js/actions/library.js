@@ -1,4 +1,10 @@
 /* ---------- Actions. Library: packs, notes, the knowledge graph and teaching ---------- */
+/* The mistake the student starts with: one you keep making on this topic if there is one, or else the lecture's own pitfall. */
+function noviceSeed(l, key = l.discipline || S.discipline) {
+  const words = new Set(topicWords(l.topic)), m = relevantMistakes(key).filter(x => !/^Couldn't answer:/.test(x.mistake || "")).find(x => norm(x.topic || "") === norm(l.topic) || conceptMatch(x.concept, l.topic) || topicWords(`${x.concept} ${x.mistake}`).some(w => words.has(w)));
+  if (m) return { id:m.id, mistake:String(m.mistake || m.concept) };
+  const x = (l.sections || []).find(s => s.pitfall?.mistake); return { id:"", mistake:x?.pitfall?.mistake || `I don't really get ${l.topic}.` };
+}
 Object.assign(actions, {
   "tr-add": () => {
     const text = $("trIn").value.trim(), v = S.playing; if (!text) return toast("Paste the transcript first.");
@@ -19,20 +25,6 @@ Object.assign(actions, {
       if (S.novice.id && qs.length === 3 && qs.every(q => q.right === true)) { const all = mistakes(), m = all.find(x => x.id === S.novice.id); if (m) { m.fixed = true; save("prism_misconceptions", all); } }
       $("noviceOut").innerHTML = `${qs.map(q => `<div class="item"><strong>${esc(q.q)}</strong><p class="small"><b>They said:</b> ${esc(q.studentAnswer)}</p><p class="small"><span class="chip ${q.right ? "good" : "bad"}">${q.right ? "Right" : "Wrong"}</span> ${esc(q.right ? "" : q.why)}</p>${q.right ? "" : `<p class="small muted"><b>Correct:</b> ${esc(q.correct)}</p>`}</div>`).join("")}<p class="small"><b>${qs.filter(q => q.right).length} of ${qs.length} right.</b> ${esc(r.verdict || "")}</p>`;
     });
-  },
-  "graph-warm": () => {
-    const e = S.exam, g = kg(), byId = Object.fromEntries(g.nodes.map(n => [n.data.id, n.data])), labels = [...new Set(g.edges.map(x => x.data.label).filter(Boolean))];
-    const touch = d => d && e.topics.some(t => conceptMatch(d.label, t));
-    const pick = g.edges.filter(x => x.data.label && (touch(byId[x.data.source]) || touch(byId[x.data.target]))).slice(0, 5);
-    if (pick.length < 3 || labels.length < 3) { $("warmBody").innerHTML = `<p class="small muted">Your graph doesn't have enough links for these topics yet. Explore them in the Library's graph first.</p>`; return $("warmDlg").showModal(); }
-    S.warm = pick.map(x => { const others = labels.filter(l => l !== x.data.label).sort(() => Math.random() - .5).slice(0, 2); return { from:byId[x.data.source]?.label, to:byId[x.data.target]?.label, right:x.data.label, opts:[x.data.label, ...others].sort(() => Math.random() - .5) }; });
-    $("warmBody").innerHTML = `<p class="small muted">Before the exam, recall how these ideas connect. Tap the link that belongs in each gap.</p>${S.warm.map((w, i) => `<div class="item stack" id="warm-${i}"><p><b>${esc(w.from)}</b> → ___ → <b>${esc(w.to)}</b></p><div class="row">${w.opts.map((o, j) => `<button class="chipbtn" data-act="warm-pick" data-i="${i}" data-j="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")}`;
-    $("warmDlg").showModal();
-  },
-  "warm-pick": el => {
-    const w = S.warm[+el.dataset.i], o = w.opts[+el.dataset.j], ok = o === w.right, box = $("warm-" + el.dataset.i);
-    box.querySelector("p").innerHTML = `<b>${esc(w.from)}</b> → <span class="chip ${ok ? "good" : "bad"}">${esc(w.right)}</span> → <b>${esc(w.to)}</b>`;
-    box.querySelector(".row").innerHTML = `<span class="small">${ok ? "Right." : `Not "${esc(o)}".`}</span>`;
   },
   "pack-save": el => busy(el, "Saving…", async () => { const p = await packSave(el.dataset.lec === "1"); toast(`Saved for offline: ${p.topic}`); }),
   "pack-open": async el => { const p = (await packs()).find(x => x.key === el.dataset.k); if (p) packOpen(p); },

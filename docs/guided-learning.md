@@ -68,7 +68,7 @@ Score each dimension 0 for missing or wrong, 1 for partial and 2 for clear and c
 3. Every essential step in the worked example is visible.
 4. A contrast explains a plausible misconception.
 5. Independent work changes the input and requires transfer.
-6. The exam is solvable from the teaching and stated data.
+6. A problem from **Go deeper** is solvable from the teaching and stated data.
 7. The key and partial credit rules accept legitimate alternatives.
 8. Feedback locates the first consequential mistake and offers a useful next move.
 

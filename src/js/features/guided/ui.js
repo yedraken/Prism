@@ -1,16 +1,16 @@
 const courseButton=(act,label,primary=false,i="")=>`<button class="btn${primary?" primary":""}" data-act="guided" data-step="${act}" data-index="${esc(String(i))}">${esc(label)}</button>`;
 const jumpTab=(tab,label)=>`<button class="link" data-act="tab" data-tab="${tab}">${label}</button>`;
-const studyTools=()=>`<div class="row">${jumpTab("practice","Practice")}${jumpTab("exam","Exams")}${jumpTab("calibration","Progress")}</div>`;
+const studyTools=()=>`<div class="row">${jumpTab("practice","Practice")}${jumpTab("calibration","Progress")}</div>`;
 let courseScreen="resume",courseWorking="",topicDraft="",subjectDraft="";
 function guidedHome(){
  const c=courses()[0],u=c?.lessons[c.at],due=queue().filter(x=>!x.flagged&&(x.dueAt||0)<=Date.now()).length;
- const waiting=S.exam&&!S.exam.result?`<div class="item">${jumpTab("exam","Continue your unfinished paper")}</div>`:"",focusing=load(focusKey,null);
+ const going=deeps().find(x=>!x.doneAt),waiting=going?deepGoing(going):"",focusing=load(focusKey,null);
  if(dailyRunning()){$("todayView").innerHTML=dailyPanel()+`<div id="moreToday" class="stack" hidden></div>`;return;}
  const paused=daily()?.closed&&!daily().finished?`<div class="item spread"><strong>You stopped part way through today's five minutes.</strong><button class="btn primary" data-act="daily" data-op="resume">Carry on</button></div>`:"";
  const session=paused||dailyPanel(),main=!/data-op="(?:start|resume)"/.test(session);
  const course=`<div class="learning stack"><span class="eyebrow">${c?esc(c.title):"Longer study"}</span>
- <h2>${u?esc(u.name):c?"Ready for assessment":"Study a whole subject"}</h2>
- <p>${u?esc(u.use||u.goal):c?"Apply your skills to fresh problems.":"Choose a topic and Prism will build a course around it."}</p>
+ <h2>${u?esc(u.name):c?"Put it all together":"Study a whole subject"}</h2>
+ <p>${u?esc(u.use||u.goal):c?"You've read every lesson. Now take on a real problem that needs several of them.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",main)}${c?courseButton("new","New course"):""}</div></div>`;
  $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
  ${waiting}${focusing?focusView():""}${session}
@@ -70,7 +70,7 @@ function guidedRender(){
  if(making){box.innerHTML=makePanel();return;}
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread course-head"><span class="eyebrow">${esc(c.title)}</span><button class="link" data-act="guided" data-step="new" data-index="">New topic</button></div>${courseMeter(c)}
- <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":`<h2>${u?esc(u.name):"Course assessment"}</h2>${u?`<p class="muted">${esc(u.goal)}</p>`:""}`}${u?courseLesson(c,u):courseButton("paper","Set a 30-minute exam",true)}</article>${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div>`:""}<h3 class="menu-title">This course</h3><div class="menu">${courseOutline(c)}${curriculumMap(c)}${u?coveragePanel(c,u):""}${authorPanel(c)}
+ <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":u?`<h2>${esc(u.name)}</h2><p class="muted">${esc(u.goal)}</p>`:""}${u?courseLesson(c,u):courseEnd(c)}</article>${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div>`:""}<h3 class="menu-title">This course</h3><div class="menu">${courseOutline(c)}${curriculumMap(c)}${u?coveragePanel(c,u):""}${authorPanel(c)}
  <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}</div>`:""}`)+studyTools();
  resumeStream(c,u);if(c&&courseScreen!=="new")aheadStart(c,u);
  if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
@@ -158,12 +158,6 @@ async function guidedAction(el){
  }
  if(step==="revisit"){c.at=+index;if(c.lessons[c.at].done){c.lessons[c.at].phase=0;c.lessons[c.at].passed=false;}}
  if(step==="back"){const next=c.lessons.findIndex(x=>!x.done);c.at=next<0?c.lessons.length:next;}
- if(step==="paper"){
-   if(S.exam&&!S.exam.result){showTab("exam");return;}
-   const due=new Set(queue().filter(v=>v.courseId===c.id&&v.dueAt<=Date.now()).flatMap(v=>v.skillIds||[]));
-   const sel=c.lessons.map(x=>({skills:x.skills.map(s=>({id:s.id,name:s.name,criterion:s.criterion,score:skillScore(s),due:due.has(s.id)})),review:assessmentContext(x),topic:x.name,discipline:c.discipline,mode:x.mode,goal:x.goal,concepts:x.concepts,demand:c.pace?.demand,material:taughtText(x.body)}));
-   return setPaper(el,sel,30,c.id,c.level);
- }
  rememberCourse(c,before.find(x=>x.id===c.id));open();
  if(step==="repair"||step==="repair-compare")$("guidedView").querySelector("aside.item.stack")?.scrollIntoView({block:"center"});
 }

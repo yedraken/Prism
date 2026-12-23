@@ -1,6 +1,5 @@
-// Version 2.3: Practice. Four short modes in one tab: Quick Fire (due cards and one-step applications, timed, free, resumable),
-// a short Socratic Tutor session ending in a free teach-back, Bug Hunt (a flipped link in your own causal map), and an Exam that
-// is offered at milestones. The Exam tab is gone from the bottom bar, and Today offers Quick Fire for due cards.
+// Practice: Go deeper, Quick Fire (due cards and one-step applications, timed, free, resumable) and Bug Hunt (a flipped link in
+// your own causal map). Today offers Quick Fire for due cards.
 const APP=require('./_app');const {chromium}=require('playwright');
 const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
 (async()=>{const b=await chromium.launch();const c=await b.newContext();const p=await c.newPage();await p.setViewportSize({width:412,height:900});
@@ -23,13 +22,12 @@ await p.evaluate(()=>{
   counts();saveSession();return flushStore();
 });
 
-// 1. The bottom bar has Practice, not Exam; Practice shows four modes, and the exam waits for a milestone.
+// 1. What Practice offers.
 const nav=await p.evaluate(()=>[...document.querySelectorAll('.tab')].map(t=>t.dataset.tab));
 ok('the bottom bar has Practice and no Exam tab',nav.includes('practice')&&!nav.includes('exam'),JSON.stringify(nav));
 await p.click('.tab[data-tab=practice]');
-const H=await p.evaluate(()=>({cards:[...document.querySelectorAll('.practice-card h3')].map(h=>h.textContent),locked:!!document.querySelector('.practice-card.locked'),qf:document.querySelector('.qf-card')?.textContent||''}));
-ok('Practice offers Quick Fire, the Tutor, Bug Hunt and the Exam',H.cards.length===4&&/Quick Fire/.test(H.cards[0])&&/Tutor/.test(H.cards[1])&&/Bug Hunt/.test(H.cards[2])&&/Exam/.test(H.cards[3]),JSON.stringify(H.cards));
-ok('with nothing earned yet, the exam is locked and says how to unlock it',H.locked&&/after you apply a topic/.test(await p.textContent('#practiceBox')));
+const H=await p.evaluate(()=>({cards:[...document.querySelectorAll('.practice-card h3')].map(h=>h.textContent),qf:document.querySelector('.qf-card')?.textContent||''}));
+ok('Practice offers Go deeper on the open lecture, Quick Fire and Bug Hunt',H.cards.length===3&&/Go deeper/.test(H.cards[0])&&/Quick Fire/.test(H.cards[1])&&/Bug Hunt/.test(H.cards[2])&&!!await p.$('#practiceBox [data-act=deep-go][data-from^="O|lifesci"]'),JSON.stringify(H.cards));
 ok('Quick Fire says how many are ready, counting the open lecture\'s checks',/8 ready now/.test(H.qf),H.qf.slice(0,200));
 
 // 2. Today offers Quick Fire for due cards.
@@ -74,36 +72,6 @@ const B2=await p.textContent('#practiceBox');
 ok('the right pick shows the real direction with the source sentence',/Found it/.test(B2)&&/aldosterone raises sodium reabsorption/i.test(B2)&&/Your source/.test(B2),B2.slice(0,300));
 ok('Bug Hunt results are kept',await p.evaluate(()=>load('prism_bughunt',[])[0]?.found===true));
 await p.click('[data-act=bug-close]');
-
-// 6. A Tutor session: three counted questions, then a free teach-back; a missed idea goes to Review.
-await p.evaluate(()=>{const l=S.lecture,s={v:1,key:studiedKey(l),lectureId:l.id,topic:l.topic,discipline:'lifesci',at:Date.now(),
-  skills:[{id:'K1',kind:'core',text:'Aldosterone raises sodium reabsorption, and water follows.',terms:[],section:0,diag:null,pass:0,fails:0,asked:0},{id:'K2',kind:'core',text:'Blood volume sets blood pressure.',terms:[],section:1,diag:null,pass:0,fails:0,asked:0}],
-  diag:[],cart:{skills:[{id:'K1',anchors:['sodium','water follows'],syn:{},traps:[],probe:'A drug blocks aldosterone. What happens to sodium and water?',unprompted:'Predict the effect on urine volume.',model:'Less sodium is reabsorbed, so less water follows and urine volume rises.',checks:{},commits:{}},
-    {id:'K2',anchors:['volume','pressure'],syn:{},traps:[],probe:'After a bleed, what happens to blood pressure?',unprompted:'Predict pressure after a transfusion.',model:'Blood volume falls, so pressure falls.',checks:{},commits:{}}]},
-  devils:[],devilsPassed:[],level:2,checks:0,turns:0,done:{},history:[],audit:[],stage:'drill',conf:null,credited:[]};
-  s.turn=socNext(s);S.soc=s;socSave()});
-await p.click('.tab[data-tab=practice]');
-ok('the Tutor card offers a session on the open lecture',/Three questions on Renal sodium/.test(await p.textContent('#practiceBox')));
-await p.click('#practiceBox [data-act=tutor-start]');await p.waitForSelector('.tutor-bar');
-ok('a session shows its progress bar over the drill',/question 1 of 3, then teach it back/.test(await p.textContent('.tutor-bar')));
-for(let k=0;k<3;k++)await p.evaluate(()=>{const t=S.soc.turn,a=t.skill==='K1'?'Less sodium is reabsorbed in the kidney, so less water follows it back into the blood.':'Blood volume falls after the bleed, so the pressure in the arteries falls too.';socAnswer(a,75);renderSocratic()});
-const T=await p.evaluate(()=>({teach:S.soc.session.teach,n:S.soc.session.n,box:!!$('tutorTeach'),bar:document.querySelector('.tutor-bar')?.textContent||''}));
-ok('after three questions the session asks you to teach it back',T.teach&&T.n===3&&T.box&&/teach it back/.test(T.bar),JSON.stringify(T));
-await p.fill('#tutorTeach','Aldosterone makes the kidney keep more sodium, and water follows the sodium by osmosis, so more fluid stays in the body. That is why blocking it leads to more urine and a drier patient.');
-await p.click('[data-act=tutor-teach]');
-const T2=await p.evaluate(()=>({res:S.soc.session.result?.per?.map(x=>x.id+':'+x.pass),done:S.soc.session.done,txt:$('socraticView').textContent,card:queue().some(c=>c.kind==='card'&&/explain to a confused student/.test(c.scenario))}));
-ok('the teach-back is marked for free against each idea you were asked about',T2.done&&JSON.stringify(T2.res)==='["K1:true","K2:false"]',JSON.stringify(T2.res));
-ok('the summary shows what you covered, and the idea you left out goes to Review',/Tutor session done/.test(T2.txt)&&/3 of 3 questions right/.test(T2.txt)&&/covered 1 of the 2 ideas/.test(T2.txt)&&T2.card,T2.txt.slice(0,240));
-await p.click('[data-act=tutor-again]');
-ok('another session starts fresh, at the same drill level',await p.evaluate(()=>S.soc.session.n===0&&!S.soc.session.done&&S.soc.level>=2));
-ok('the Tutor made no AI call',calls.length===0,String(calls.length));
-
-// 7. Milestones: a topic you've applied unlocks an exam, which opens the exam screen under Practice.
-await p.evaluate(()=>{unlockTransfer('Renal sodium','workout');showTab('practice')});
-const E=await p.evaluate(()=>document.querySelector('.practice-card.ready')?.textContent||'');
-ok('applying a topic unlocks an exam offer',/Renal sodium is ready for an exam/.test(E),E.slice(0,200));
-await p.click('.practice-card.ready [data-act=go-tab]');
-ok('the exam opens, with Practice marked in the bottom bar',await p.evaluate(()=>!document.querySelector('[data-view=exam]').hidden&&document.querySelector('.tab[aria-current=page]')?.dataset.tab==='practice'));
 
 await p.evaluate(()=>showTab('practice'));await p.screenshot({path:'practice.png',fullPage:true});
 console.log('errs',errs);await b.close()})();

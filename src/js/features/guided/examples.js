@@ -8,8 +8,7 @@ const teachingExamples={
    worked:"For turn 17, two complete rounds use 14 turns. The three remaining turns go to runners 1, 2 and 3. Write 17 = 2 × 7 + 3. Read it as two rounds of seven and three extra turns.",
    contrast:"At turn 14 there are no extra turns. The flag is still with runner 7 at the end of that turn. Runner 1 takes turn 15.",
    guided:"Five runners have completed two rounds. Who carries the flag on turn 12? Two further turns take us to runner 2.",
-   transfer:"An indicator cycles amber, blue, white, starting with amber at flash 1. What colour is flash 15? White, because five entire cycles end on white.",
-   exam:"A rotating shift has six people. A colleague says that shifts 18 and 25 end with the same person. Test the claim. Credit counting the gap of seven and explaining the one-position change."
+   transfer:"An indicator cycles amber, blue, white, starting with amber at flash 1. What colour is flash 15? White, because five entire cycles end on white."
  },
  mechanism:{
    course:"How queues grow",
@@ -19,8 +18,7 @@ const teachingExamples={
    worked:"Start with twelve people waiting. Six arrive during the next minute and four leave. There are now fourteen. Keep four departures but return to four arrivals. The extra two people stay in the queue count.",
    contrast:"If five leave each minute while four arrive, the queue shrinks by one per minute. It takes two minutes to remove the extra two.",
    guided:"Ten are waiting and two join. How many must leave to bring the count to nine? Three, because the desk must serve both new arrivals and one more.",
-   transfer:"A printer receives as many pages per minute as it prints. Will an existing stack of jobs clear? The unfinished page count stays constant.",
-   exam:"Compare two schedules that process the same total volume but have different peak waits. Award credit for tracing the counts minute by minute and linking the peak to the order of events."
+   transfer:"A printer receives as many pages per minute as it prints. Will an existing stack of jobs clear? The unfinished page count stays constant."
  },
  argument:{
    course:"Evaluating arguments by analogy",
@@ -30,8 +28,7 @@ const teachingExamples={
    worked:"Imagine two drills, one stored by the library and one on a shop shelf. Only the library drill can reach residents unable to pay a hire fee. That supports the access argument. It still leaves the cost of maintenance open.",
    contrast:"Suppose every drill needs an expensive inspection after use. Shared ownership still improves access. The inspection raises a separate question about funding each loan.",
    guided:"Which feature supports free lending, the colour of the drill or the cost barrier? Only the barrier connects the example to access.",
-   transfer:"A city compares free bus travel with free parks. Give one relevant difference. A bus has a fixed number of seats per trip, so an answer can challenge the comparison through crowding.",
-   exam:"Assess an invented analogy between museums and streaming services. Credit a relevant similarity, a serious objection and a conclusion calibrated to the evidence. Accept either verdict."
+   transfer:"A city compares free bus travel with free parks. Give one relevant difference. A bus has a fixed number of seats per trip, so an answer can challenge the comparison through crowding."
  },
  history:{
    course:"Explaining a turning point from records",
@@ -41,8 +38,7 @@ const teachingExamples={
    worked:"In this invented archive, a May survey records cracked supports. A June order funds repairs. A July flood is followed by a closure the same day. The survey supports an earlier weakness. The timing makes the flood a plausible trigger, although timing alone cannot prove it.",
    contrast:"Move the closure to the day before the flood. The earlier weakness is still documented. The flood can no longer explain the initial closure.",
    guided:"Which record establishes that the weakness predates the flood? The May survey directly describes the damage.",
-   transfer:"A minister credits an August speech with starting a strike. A July strike notice announces an August start. What claim does the notice weaken? That the speech initiated the decision.",
-   exam:"Give a short invented timeline and two conflicting accounts. Credit sequence, evidence for a mechanism and an explicit limit on what the documents establish."
+   transfer:"A minister credits an August speech with starting a strike. A July strike notice announces an August start. What claim does the notice weaken? That the speech initiated the decision."
  },
  interpretation:{
    course:"Reading a narrator closely",
@@ -52,8 +48,7 @@ const teachingExamples={
    worked:"Take the word “never” seriously. It allows no exceptions. The phrase “three times” puts pressure on that certainty. A reader can suspect longing without claiming to know exactly what the narrator feels.",
    contrast:"Replace “three times” with “once on my way out”. The suggestion of anxiety weakens because the visit now fits an ordinary errand.",
    guided:"Which word makes the denial absolute? “Never” rules out even one exception.",
-   transfer:"“I had forgotten the tune. My fingers found every note.” What detail complicates the claim? The accurate playing suggests a form of memory remains.",
-   exam:"Provide a new two-sentence passage. Credit a defensible interpretation tied to specific words and an account of how a competing reading handles the same words."
+   transfer:"“I had forgotten the tune. My fingers found every note.” What detail complicates the claim? The accurate playing suggests a form of memory remains."
  },
  application:{
    course:"Choosing a useful average",
@@ -63,13 +58,12 @@ const teachingExamples={
    worked:"The times are 8, 5, 60, 9 and 7 minutes. Ordering them gives 5, 7, 8, 9, 60. The outer pair goes first, then 7 and 9. The middle time is eight minutes.",
    contrast:"Change 60 to 120. The slowest receipt is still the slowest, so the middle receipt stays put. A total staffing estimate would need to account for that extra hour.",
    guided:"After removing 1 and 40 from 1, 3, 6, 8, 40, which number is central? Six has one remaining neighbour on either side.",
-   transfer:"Find the median price among 12, 4, 19, 7, 9. Ordering the prices puts 9 in the middle.",
-   exam:"A manager wants to show typical service time and total labour. Supply five times with an outlier. Credit selecting and calculating a suitable measure for each decision."
+   transfer:"Find the median price among 12, 4, 19, 7, 9. Ordering the prices puts 9 in the middle."
  }
 };
 function exampleBrief(mode,stage){
  const ref=teachingExamples[mode]||teachingExamples.application;
- const fields=stage==="exam"?["transfer","exam"]:stage==="research"?["opening","worked","contrast"]:["opening","teaching","worked","contrast","guided","transfer"];
+ const fields=stage==="research"?["opening","worked","contrast"]:["opening","teaching","worked","contrast","guided","transfer"];
  return `Teaching reference only. The target academic level and coverage override the simplicity of the sample. Borrow its reasoning, pacing and standard of explanation. Use new examples specific to the requested topic. Never copy its facts, phrasing, tasks or answer into the response. ${JSON.stringify(Object.fromEntries(fields.map(k=>[k,ref[k]])))}`;
 }
 function planExamples(){

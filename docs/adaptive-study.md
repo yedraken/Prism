@@ -10,7 +10,7 @@ Read, Cards and Quiz use the same saved text. Scroll position is device-local. E
 
 ## Interpreting evidence
 
-The 0–5 estimate uses up to 24 recent observations per skill, decaying earlier weights by 15% per subsequent observation. A diagnostic or self-rating has weight 0.5, supported practice 1, independent practice 2, delayed recall 3 and transfer or exams 4. Evidence without independent success is capped at 2. This is a study heuristic, not a calibrated grade. Skills are scoped to their course. A missed question can include a short intervention with a simpler check and transfer before the original retry. These follow-ups come from the marking call and do not replace independently verified practice. A paper part under 70% adds a recovery target. Exam distribution percentages guide the planner, while total marks, taught skill references and coverage are validated separately.
+The 0–5 estimate uses up to 24 recent observations per skill, decaying earlier weights by 15% per subsequent observation. A diagnostic or self-rating has weight 0.5, supported practice 1, independent practice 2, delayed recall 3 and transfer, which includes going deeper, 4. Evidence without independent success is capped at 2. This is a study heuristic, not a calibrated grade. Skills are scoped to their course. A missed question can include a short intervention with a simpler check and transfer before the original retry. These follow-ups come from the marking call and do not replace independently verified practice. A paper part under 70% adds a recovery target. Exam distribution percentages guide the planner, while total marks, taught skill references and coverage are validated separately.
 
 ## Regression procedure
 

@@ -126,23 +126,20 @@
           <button class="btn" id="micBtn" data-act="mic" title="Dictate into the box you last clicked"><span id="micLabel">Dictate</span></button>
         </div>
       </div>
-      <div class="seg" id="workTabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="seg" id="workTabs" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <button data-act="view" data-v="lecture" aria-pressed="true">Lecture</button>
-        <button data-act="view" data-v="socratic" aria-pressed="false">Drill</button>
         <button data-act="view" data-v="workout" aria-pressed="false">Workout</button>
       </div>
       <div class="build" id="buildBox" hidden role="status"></div>
       <div class="stack warmup" id="priorBox" hidden></div>
       <div class="stack" id="lectureView"></div>
-      <div class="stack" id="challengeView" hidden></div>
-      <div class="stack" id="socraticView" hidden></div>
       <div class="stack" id="workoutView" hidden>
       <button class="link" id="cfgToggle" data-act="config" hidden>Change mode or generate a new workout</button>
       <div class="config stack" id="config">
       <div class="setup">
         <div class="field"><span>Workout mode</span>
           <div class="seg" id="modeSeg" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-            <button data-act="mode" data-mode="oxford" aria-pressed="true" title="Three progressive exam challenges">Oxford examiner</button>
+            <button data-act="mode" data-mode="oxford" aria-pressed="true" title="Three steps, each harder than the last">Step by step</button>
             <button data-act="mode" data-mode="reverse" aria-pressed="false" title="Correct a student's misconceptions">Reverse tutor</button>
             <button data-act="mode" data-mode="redteam" aria-pressed="false" title="Find the planted flaws in an authoritative piece">Red team</button>
           </div>
@@ -232,14 +229,14 @@
     <div class="stack" id="queueList"></div>
   </section>
 
-  <!-- EXAM -->
   <!-- PRACTICE -->
   <section data-view="practice" hidden style="max-width:760px;margin:0 auto">
     <div class="view-head"><div><h2>Practice</h2><p class="muted">Pick what fits the time you have. Each one is short and picks up where you left off.</p></div></div>
     <div class="stack" id="practiceBox"></div>
   </section>
 
-  <section data-view="exam" hidden style="max-width:900px;margin:0 auto"><div id="examView" class="stack"></div></section>
+  <!-- GO DEEPER -->
+  <section data-view="deep" hidden style="max-width:760px;margin:0 auto"><div id="deepView" class="stack"></div></section>
 
   <!-- CALIBRATION -->
   <section data-view="calibration" hidden>
@@ -356,7 +353,6 @@
       <label class="field"><span>When sources disagree</span>
         <select id="depth"><option value="1">Show both sides only (no extra AI calls)</option><option value="2">Also work out why (1 extra call)</option><option value="3">Also search for more evidence (up to 2 extra calls)</option></select></label>
       <label class="field"><span>YouTube API key (optional, for more reliable video search)</span><input id="ytKey" type="password" autocomplete="off" spellcheck="false" placeholder="Leave empty to use public search"></label>
-      <label class="check"><input id="interleave" type="checkbox"><span>Interleaving: let exams combine unrelated disciplines. Off keeps each exam within related subjects.</span></label>
       <label class="check"><input id="autoPack" type="checkbox"><span>Save every search for offline automatically.</span></label>
       <label class="check"><input id="verify" type="checkbox"><span>Check lectures, workouts and review cards against your sources. This adds 1 AI call to each, using your faster model. Lecture checks run in the background.</span></label>
       <label class="check"><input id="aiPassages" type="checkbox"><span>Let the AI help choose passages from long sources. When a source is too long to send whole, PRISM picks its best passages by keyword for free. This adds 1 short AI call to each lecture that needs it, and the sources' words are never rewritten.</span></label>
@@ -406,7 +402,7 @@
     <div class="stack" data-s="data" hidden>
       <div class="stack">
         <h3>Backup</h3>
-        <p class="small muted">Your notes, exams, reviews and progress are stored on this device, so clearing the app's data deletes them. A backup never includes your API keys. Restoring one shows what's different first, then merges it item by item, the way sync does, so you can also carry work between devices with a backup file.</p>
+        <p class="small muted">Your notes, answers, reviews and progress are stored on this device, so clearing the app's data deletes them. A backup never includes your API keys. Restoring one shows what's different first, then merges it item by item, the way sync does, so you can also carry work between devices with a backup file.</p>
         <p class="small" id="backupLine"></p>
         <div class="row"><button class="btn" data-act="backup">Download backup</button><label class="btn">Restore or merge a backup<input id="restoreIn" type="file" accept=".json" hidden></label></div>
       </div>
@@ -420,13 +416,13 @@
       </div>
       <div class="stack lec-block">
         <h3>Reset</h3>
-        <div class="item plan"><div class="grow"><strong>Current study</strong><p class="small muted">Clears your topic, sources, lecture, workout and any unfinished exam. Everything saved stays.</p></div><button class="btn" data-act="reset-study">Clear</button></div>
+        <div class="item plan"><div class="grow"><strong>Current study</strong><p class="small muted">Clears your topic, sources, lecture and workout. Everything saved stays.</p></div><button class="btn" data-act="reset-study">Clear</button></div>
         <div class="item plan"><div class="grow"><strong>Progress</strong><p class="small muted">Deletes your topic list, workout scores, confidence log and recorded mistakes. Your questions, notes, review cards, past papers and saved packs stay.</p></div><button class="btn" data-act="reset-progress">Clear</button></div>
-        <div class="item plan"><div class="grow"><strong>Exams</strong><p class="small muted">Deletes any unfinished exam, your past papers and their scores.</p></div><button class="btn" data-act="reset-exams">Clear</button></div>
+        <div class="item plan"><div class="grow"><strong>Past papers</strong><p class="small muted">Deletes the papers you sat before Go deeper replaced exams, and their scores.</p></div><button class="btn" data-act="reset-papers">Clear</button></div>
       </div>
       <div class="stack lec-block">
         <h3>Reset everything</h3>
-        <p class="small muted">Permanently deletes your questions, exams, reviews, notes, knowledge graph, offline packs, topics, progress, flagged answers, saved disagreements, custom prompts and scorecard. If sync is on, your synced copy is cleared too, and your other devices clear when they next sync. Files in a connected Obsidian folder aren't touched. Download a backup first if you might want them back.</p>
+        <p class="small muted">Permanently deletes your questions, problems, past papers, reviews, notes, knowledge graph, offline packs, topics, progress, flagged answers, saved disagreements, custom prompts and scorecard. If sync is on, your synced copy is cleared too, and your other devices clear when they next sync. Files in a connected Obsidian folder aren't touched. Download a backup first if you might want them back.</p>
         <label class="check"><input id="resetKeys" type="checkbox"><span>Also remove my API keys and settings.</span></label>
         <label class="field"><span>Type RESET to confirm</span><input id="resetWord" type="text" autocomplete="off" spellcheck="false"></label>
         <div class="row"><button class="btn danger" id="resetAll" data-act="reset-all" disabled>Reset everything</button></div>
@@ -502,10 +498,10 @@
     <div class="stack" id="noviceBody"></div>
   </div>
 </dialog>
-<dialog id="warmDlg" aria-labelledby="warmTitle">
+<dialog id="paperDlg" aria-labelledby="paperTitle">
   <div class="dlg">
-    <div class="spread"><h3 id="warmTitle">Rebuild the links</h3><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="stack" id="warmBody"></div>
+    <div class="spread"><h3 id="paperTitle"></h3><button class="btn icon" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="stack" id="paperBody"></div>
   </div>
 </dialog>
 <dialog id="flagDlg" aria-labelledby="flagTitle">

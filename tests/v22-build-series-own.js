@@ -3,7 +3,7 @@
 // rewrite keeps the first lecture), and the lecture shows before the disagreement check ends. A series is tracked per topic:
 // a planned syllabus survives a reload, the Library and Today list it, and a started series shows every lecture and the next one.
 // Your own figures and data reach the lecture as sources, are placed in a section, and a table is drawn as a chart on the device.
-// The Exam tab is gone from the study switcher; the exam is a link at the end of a lecture.
+// The study switcher has Lecture and Workout, and a lecture ends with a way to go deeper.
 const APP=require('./_app');const {chromium}=require('playwright');
 const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
 const NOTES='Kidneys filter blood in the nephron. The loop of Henle concentrates urine. Aldosterone raises sodium reabsorption in the collecting duct. Filtration rate falls as pressure falls.';
@@ -32,7 +32,7 @@ const lecCalls=()=>prompts.filter(t=>/lecturer preparing/.test(t)).length;
 // 1. Replies are recorded by default, for testing.
 ok('recording AI replies is on by default',await p.evaluate(()=>S.ai.logAI===true));
 
-// 2. The study switcher has Lecture, Drill and Workout; the exam is a link at the end of a lecture.
+// 2. The study switcher has Lecture and Workout. Going deeper is a line at the end of a lecture.
 const sw=await p.evaluate(()=>[...document.querySelectorAll('[data-act="view"]')].filter(e=>e.closest('.seg,.switch,.tabs,nav')||true).map(e=>e.dataset.v+':'+e.textContent.trim()));
 ok('no Exam tab while you build or read a lecture',!sw.some(x=>/^exam:Exam$/.test(x)),JSON.stringify(sw));
 
@@ -40,10 +40,10 @@ ok('no Exam tab while you build or read a lecture',!sw.some(x=>/^exam:Exam$/.tes
 await setup('Kidney filtration');drops=1;let n0=lecCalls();
 await p.evaluate(()=>buildLecture('Kidney filtration',$('lecBtn')));
 await p.waitForFunction(()=>S.lecture?.topic==='Kidney filtration'&&S.build?.end,null,{timeout:10000});
-const R=await p.evaluate(()=>({aw:window.awake,exam:/Sit a timed exam on this lecture/.test($('lectureView').textContent)}));
+const R=await p.evaluate(()=>({aw:window.awake,deep:$('lectureView').querySelector('.deep-line [data-act=deep-go]')?.dataset.from}));
 ok('a dropped connection is retried once and the lecture arrives',lecCalls()-n0===2,String(lecCalls()-n0));
 ok('the screen stays awake while building, then is released',R.aw[0]===true&&R.aw[R.aw.length-1]===false,JSON.stringify(R.aw));
-ok('the lecture ends with a link to a timed exam',R.exam);
+ok('the lecture ends with a way to go deeper on it',/^O\|.*kidney filtration/.test(R.deep),R.deep);
 
 // 4. Cancel works during the lecture call, and the panel always finishes.
 await setup('Kidney concentration');let release;hold=new Promise(r=>release=r);

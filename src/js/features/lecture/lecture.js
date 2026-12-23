@@ -92,3 +92,12 @@ function effectiveLevel() {
 }
 const LEVEL_TEXT = { beginner:"Assume no background. Define every term, use everyday analogies and go one idea at a time.", intermediate:"Assume the basics are known. Focus on mechanisms and connections.", advanced:"Assume strong background. Skip basics and focus on edge cases, debates and fine distinctions." };
 function renderLevel() { const n = $("levelNote"); if (n) n.textContent = S.ai.level === "auto" ? `Auto is using ${effectiveLevel()}, based on your recent ${DISCIPLINES[S.discipline].name} scores.` : ""; }
+
+/* ---------- Topics you've studied ---------- */
+const studiedKey = l => `${l.discipline || S.discipline}|${norm(l.topic)}`;
+function saveStudied(l) {
+  const key = `${l.discipline}|${norm(l.topic)}`, had = load("prism_studied", []), old = had.find(x => x.key === key), all = had.filter(x => !(x.topic.toLowerCase() === l.topic.toLowerCase() && x.discipline === l.discipline));
+  revive(key); // Studying it again brings it back after a progress reset. Earlier lectures in a series count as prerequisites, so passing a later one credits them.
+  all.unshift({ key, topic:l.topic, discipline:l.discipline, prereqs:[...new Set([...(l.prerequisites || []).map(p => p.concept), ...(l.series?.prev || [])].filter(Boolean))], creditAt:old?.creditAt, socratic:old?.socratic, mode:topicMode(l), modeSet:l.modeSet || undefined, transferAt:old?.transferAt, date:Date.now() });
+  kv.set("material:" + key, { text:lectureWords(l), at:Date.now() }); save("prism_studied", all.slice(0, 80));
+}

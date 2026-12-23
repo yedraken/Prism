@@ -3,7 +3,7 @@
    the topic breaks without it, whether a short bridge is enough or it needs a full lecture, and carries a 15-second applied
    check marked on the device. A bridge chosen before the lecture is woven into the same lecture call; one added later reuses
    "Add what's missing" (1 call). A full lecture branches into the prerequisite and leaves the topic waiting on Today, and the
-   prerequisite's lecture, drill and workout aim their transfer questions back at the topic that needs it. */
+   prerequisite's lecture and workout aim their transfer questions back at the topic that needs it. */
 const GENERIC_PREREQ = /^(?:basic |introductory |general |elementary |high[- ]school )?(?:mathematics|maths|math|chemistry|biology|physics|algebra|statistics|critical thinking|reading|writing|logic|history|philosophy|economics|psychology|science|english|literacy|numeracy|study skills|anatomy|physiology|calculus)$/i;
 /* Course-sized names, the topic itself and broken checks are dropped; "after" may only point at earlier items, so the map can't loop. */
 function cleanPrereqs(raw, topic) {
@@ -116,13 +116,6 @@ function implyPrereqs(topic) {
   mapItems(l).forEach(it => { if (prereqStatus(it, stats).s === "untested") { k[norm(it.title)] = "implied"; n++; } });
   if (n) save("prism_known", k); return n;
 }
-/* A drill answer that fails all the way down is traced to the prerequisite behind its section, if you haven't shown you have it. */
-function prereqBehind(l, sectionNo) {
-  const stats = topicStats(), list = mapItems(l).filter(it => it.sections.includes(sectionNo) && ["untested", "gap", "weak", "fading", "suspect", "learning"].includes(prereqStatus(it, stats).s));
-  const it = list.find(x => x.depth === "foundation") || list[0]; if (!it) return null;
-  const k = knownMap(); if (!k[norm(it.title)] || k[norm(it.title)] === "gap") { k[norm(it.title)] = "suspect"; save("prism_known", k); }
-  return it;
-}
 /* After the build: woven bridges are marked, and the search's checks and the parent topic travel with the lecture. */
 function afterBuildPrereqs(l, topic) {
   const found = S.preMap && S.preMap.topic === norm(topic) ? S.preMap.items : [];
@@ -167,4 +160,4 @@ Object.assign(actions, {
     clearWaiting(w.topic); setDiscipline(w.discipline); return actions["tp-open"]({ dataset:{ t:w.topic, k:`${w.discipline}|${norm(w.topic)}` } });
   }
 });
-function refreshMaps() { renderPreMap(); if (S.lecture && S.view === "lecture") { S.lecKey = null; renderLecture(); } if (S.tab === "today") renderToday(); if (S.soc) renderSocratic(); }
+function refreshMaps() { renderPreMap(); if (S.lecture && S.view === "lecture") { S.lecKey = null; renderLecture(); } if (S.tab === "today") renderToday(); }

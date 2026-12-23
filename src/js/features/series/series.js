@@ -76,7 +76,7 @@ function renderSeries() {
 /* A series you've started: every lecture, where you are, and the way on. Shown in Sources and in the Library. */
 function trackerHtml(s, here = "") {
   const next = seriesNext(s), done = s.lectures.filter(x => ["built", "done", "placed"].includes(x.status)).length, mark = x => x.status === "done" ? "✓" : x.status === "built" ? "●" : x.status === "placed" ? "↷" : "○";
-  return `<div class="stack" style="gap:10px"><div class="spread"><div><h3>${esc(s.topic)}</h3><p class="small muted">Lecture series · ${done} of ${s.lectures.length} ${done === 1 ? "lecture" : "lectures"} ready</p></div>${next >= 0 ? `<button class="btn primary" data-act="series-open" data-v="${esc(s.id)}" data-k="${next}">${done ? "Continue" : "Start"}: lecture ${next + 1}</button>` : seriesComplete(s) ? `<button class="btn primary" data-act="series-exam" data-v="${esc(s.id)}">Series exam</button>` : ""}</div>
+  return `<div class="stack" style="gap:10px"><div class="spread"><div><h3>${esc(s.topic)}</h3><p class="small muted">Lecture series · ${done} of ${s.lectures.length} ${done === 1 ? "lecture" : "lectures"} ready</p></div>${next >= 0 ? `<button class="btn primary" data-act="series-open" data-v="${esc(s.id)}" data-k="${next}">${done ? "Continue" : "Start"}: lecture ${next + 1}</button>` : seriesComplete(s) ? `<button class="btn primary" data-act="deep-go" data-from="S|${esc(s.id)}">Go deeper</button>` : ""}</div>
     <ol class="series-list">${s.lectures.map((x, i) => `<li class="series-row ${x.status || ""}${norm(x.title) === here ? " here" : ""}"><b class="num">${mark(x)}</b><div class="grow"><b>${i + 1}. ${esc(x.title)}</b>${x.covers ? `<span class="small muted">${esc(x.covers)}</span>` : ""}</div><button class="link" data-act="series-open" data-v="${esc(s.id)}" data-k="${i}">${["built", "done"].includes(x.status) ? "Open" : x.status === "placed" ? "Study anyway" : "Build"}</button></li>`).join("")}</ol>
     <p class="small muted">✓ passed · ● built · ↷ skipped by placement · ○ not built yet. Each lecture is saved when it's built, so you can stop and come back.</p></div>`;
 }
@@ -120,7 +120,7 @@ function seriesAfterBuild(l, sc, ledger) {
   s.edited = Date.now(); s.rev = (s.rev || 0) + 1; saveSeries(all);
   l.series = { id:s.id, k:sc.k, n:s.lectures.length, topic:s.topic, prev:s.lectures.slice(0, sc.k).map(y => y.title) };
 }
-/* Passing a lecture's workout or drill marks it done. Earlier lectures are its prerequisites, so they're credited the usual way. */
+/* Passing a lecture's workout, or showing it's solid by going deeper, marks it done. Earlier lectures are its prerequisites, so they're credited the usual way. */
 function seriesMark(topic) {
   const all = seriesAll(); let n = 0;
   all.forEach(s => s.lectures.forEach(x => { if (norm(x.title) === norm(topic) && x.status !== "done") { x.status = "done"; s.edited = Date.now(); s.rev = (s.rev || 0) + 1; n++; } }));
@@ -128,45 +128,32 @@ function seriesMark(topic) {
 }
 const seriesComplete = s => s.lectures.every(x => ["built", "done", "placed"].includes(x.status)) && s.lectures.some(x => x.status !== "placed");
 /* The bar on a series lecture: where you are, every lecture's state, and the way on. */
-function lectureResult(id){
- const paper=id&&load("prism_exams",[]).find(p=>p.lectureId===id);
- return paper?paper.percent+"%":"";
-}
 function seriesBarHtml(l) {
   const s = l?.series && seriesById(l.series.id); if (!s) return "";
   const k = s.lectures.findIndex(x => x.lectureId === l.id || norm(x.title) === norm(l.topic));
   const mark = x => x.status === "done" ? "✓" : x.status === "built" ? "●" : x.status === "placed" ? "↷" : "○";
   return `<div class="series-bar stack" style="gap:6px"><p class="small"><b>Lecture ${k + 1} of ${s.lectures.length}</b> in your series on <b>${esc(s.topic)}</b></p>
-    <div class="row series-steps">${s.lectures.map((x, i) => `<button class="chipbtn" data-act="series-open" data-v="${esc(s.id)}" data-k="${i}" aria-pressed="${i === k}" title="${esc(x.title)}">${mark(x)} ${i + 1}. ${lectureResult(x.lectureId)} ${esc(x.title.length > 28 ? x.title.slice(0, 27) + "…" : x.title)}</button>`).join("")}</div></div>`;
+    <div class="row series-steps">${s.lectures.map((x, i) => `<button class="chipbtn" data-act="series-open" data-v="${esc(s.id)}" data-k="${i}" aria-pressed="${i === k}" title="${esc(x.title)}">${mark(x)} ${i + 1}. ${esc(x.title.length > 28 ? x.title.slice(0, 27) + "…" : x.title)}</button>`).join("")}</div></div>`;
 }
 function seriesNextHtml(l) {
   const s = l?.series && seriesById(l.series.id); if (!s) return "";
   const k = s.lectures.findIndex(x => x.lectureId === l.id || norm(x.title) === norm(l.topic)), next = s.lectures.findIndex((x, i) => i > k && !["built", "done", "placed"].includes(x.status));
   return `<div class="item stack series-next">
-    <strong>Check lecture ${k+1} of ${s.lectures.length}${lectureResult(l.id)?" · Last mark "+lectureResult(l.id):""}</strong>
-    <button class="btn" data-act="series-check">Test this lecture only · 15 min · 4+ calls</button>
     ${next >= 0 ? `<p class="small muted">Next in the series, building on this one:</p><button class="btn primary" data-act="series-open" data-v="${esc(s.id)}" data-k="${next}">Lecture ${next + 1}: ${esc(s.lectures[next].title)}</button>`
-    : seriesComplete(s) ? `<p class="small"><b>You've worked through every lecture in ${esc(s.topic)}.</b> One exam mixes them all, so you have to tell which lecture's method each part needs.</p><button class="btn primary" data-act="series-exam" data-v="${esc(s.id)}">Take the series exam (30 min)</button>` : ""}</div>`;
+    : seriesComplete(s) ? `<p class="small"><b>You've worked through every lecture in ${esc(s.topic)}.</b> Now take on one real problem that needs several of them at once.</p><button class="btn primary" data-act="deep-go" data-from="S|${esc(s.id)}">Go deeper</button>` : ""}</div>`;
 }
-/* Today: the next lecture of each series you're part-way through, or its exam. */
+/* Today: the next lecture of each series you're part-way through, or a problem that needs them all. */
 function seriesPlan() {
   const out = seriesAll().map(s => {
     const k = seriesNext(s);
     if (k >= 0) return { t:`Next in ${s.topic}: lecture ${k + 1} of ${s.lectures.length}`, d:s.lectures[k].title, b:k || s.lectures.some(x => x.status) ? "Continue" : "Start", a:"series-open", v:s.id, k:String(k) };
-    if (seriesComplete(s) && !s.examAt) return { t:`Series exam on ${s.topic}`, d:`All ${s.lectures.length} lectures are done. One paper mixes them.`, b:"Set up", a:"series-exam", v:s.id };
+    if (seriesComplete(s) && !s.examAt && !deeps().some(x => x.from === `S|${s.id}`)) return { t:`Put ${s.topic} together`, d:`All ${s.lectures.length} lectures are done. One real problem needs several of them.`, b:"Go deeper", a:"deep-go", v:s.id, from:`S|${s.id}` };
     return null;
   }).filter(Boolean);
   // A plan you didn't start yet isn't forgotten.
   const o = offersAll().find(x => x.scope === "series" && !x.dismissed && Date.now() - (x.at || Date.now()) < 21 * DAY && !seriesAll().some(s => norm(s.topic) === x.key && s.discipline === x.discipline));
   if (o) out.push({ t:`You planned a ${o.lectures.length}-lecture series on ${o.topic}`, d:"Pick it up where you left off.", b:"Look at the plan", a:"series-resume", v:o.key, k:o.discipline });
   return out.slice(0, 3);
-}
-async function seriesExam(el, id) {
-  const s = seriesById(id); if (!s) return;
-  const pool = await examPool(), sel = s.lectures.map(x => pool.find(t => t.key === `${s.discipline}|${norm(x.title)}`)).filter(Boolean);
-  if (sel.length < 2) return toast("Build at least two of the series' lectures first.");
-  const all = seriesAll(), me = all.find(x => x.id === id); me.examAt = Date.now(); me.edited = Date.now(); me.rev = (me.rev || 0) + 1; saveSeries(all);
-  showTab("exam"); return setPaper(el, sel, 30, null, courseLevel(sel[0].discipline));
 }
 /* Asked for: one call that splits the typed topic into a series, when the search didn't, or related searches are off. */
 async function seriesPlanCall(topic, key) {
@@ -195,16 +182,7 @@ Object.assign(actions, {
     keepOffer(o); saveSession(); renderSeries();
   },
   "series-start": el => { const o = S.seriesOffer; if (!o) return; o.lectures.forEach(x => { if (x.status === "missed") x.status = ""; }); return busy(el, "Starting…", () => seriesStart(o)); },
-  "series-check": async el=>{
-    const l=S.lecture;
-    if(!l?.series)return;
-    if(S.exam&&!S.exam.result){showTab("exam");return;}
-    const k=l.discipline||S.discipline;
-    await setPaper(el,[{topic:l.topic,discipline:k,material:lectureText(l),mode:l.topicMode==="formal_procedural"?"formal":null}],15,l.id,l.level||courseLevel(k));
-    if(S.exam?.lectureId===l.id&&!S.exam.result)showTab("exam");
-  },
   "series-open": el => seriesOpen(el.dataset.v, +el.dataset.k),
-  "series-exam": el => seriesExam(el, el.dataset.v),
   "series-plan": el => { const topic = $("topic").value.trim(); if (!topic) return toast("Enter a topic first."); return busy(el, "Planning…", () => seriesPlanCall(topic, S.discipline)); }
 });
 document.addEventListener("submit", e => { if (e.target.id !== "seriesAddForm") return; e.preventDefault(); const o = S.seriesOffer, t = $("seriesAdd").value.trim(); if (!o || !t || o.lectures.length >= 8) return; o.lectures.push({ id:uid(), title:t.slice(0, 90), covers:"", check:null, status:"" }); keepOffer(o); saveSession(); renderSeries(); });

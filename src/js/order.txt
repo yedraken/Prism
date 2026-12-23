@@ -17,12 +17,12 @@ core/truth-tables.js
 core/sources.js
 core/fact-checks.js
 core/lecture-checks.js
-core/exam-marking.js
-core/socratic-checks.js
+core/values.js
 core/practice.js
 core/use-it.js
 core/see-it.js
 core/again.js
+core/deep.js
 core/course-merge.js
 core/question-loop.js
 core/json-fix.js
@@ -42,8 +42,6 @@ prompts/disputes.js
 prompts/sources.js
 prompts/review.js
 prompts/teaching.js
-prompts/exam.js
-prompts/socratic.js
 prompts/red-team-and-plan.js
 prompts/series.js
 prompts/prereqs.js
@@ -52,6 +50,7 @@ prompts/use-it.js
 prompts/see.js
 prompts/visuals.js
 prompts/again.js
+prompts/deep.js
 
 # Services: storage, the AI providers, speech, sync, and app state.
 services/helpers.js
@@ -88,26 +87,15 @@ features/lecture/levels-and-gaps.js
 features/lecture/render.js
 features/library/library.js
 features/review/review.js
-features/exam/exam-setup.js
-features/exam/paper.js
-features/exam/marking.js
-features/exam/render.js
 features/today/progress-and-today.js
 features/library/reports-transcripts-anki.js
 features/today/calibration.js
-features/socratic/state.js
-features/socratic/question-tree.js
-features/socratic/turns.js
-features/socratic/audit.js
-features/socratic/render.js
-features/socratic/start-and-voice.js
 features/modes/red-team-seminar-plan.js
 features/lecture/prereqs.js
 features/diagrams/diagrams.js
 features/series/series.js
 features/own-media/own-media.js
 features/practice/quick-fire.js
-features/practice/tutor.js
 features/practice/bug-hunt.js
 features/practice/hub.js
 
@@ -115,11 +103,9 @@ features/practice/hub.js
 actions/lecture.js
 actions/workout.js
 actions/review.js
-actions/exam.js
 actions/media.js
 actions/library.js
 actions/settings.js
-actions/socratic.js
 actions/practice.js
 
 # Events and start-up. Always last.
@@ -178,10 +164,12 @@ features/guided/teach.js
 features/guided/make.js
 features/guided/ui.js
 features/guided/benchmark.js
-features/guided/exam.js
 features/ask/ask.js
 features/guided/use.js
 features/today/session.js
+features/deep/deep.js
+features/deep/screen.js
 features/today/reminder.js
 features/library/media.js
+features/library/papers.js
 start.js

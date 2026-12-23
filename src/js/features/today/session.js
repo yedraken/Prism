@@ -3,7 +3,7 @@
    The situation doesn't say which idea it needs. Where you are is kept on this device. */
 const DAILY_KEY = "prism_daily", CASES_KEY = "prism_cases";
 const cases = () => load(CASES_KEY, []);
-const ideasNow = () => againIdeas(savedCourses().map(mapSkills), questions());
+const ideasNow = () => againIdeas(savedCourses().map(mapSkills), questions(), deeps());
 const daily = () => { const d = load(DAILY_KEY, null); return d?.day === localDay() ? d : null; };
 const dailySave = d => { save(DAILY_KEY, d); };
 let caseWork = null, caseTried = "";
@@ -45,12 +45,16 @@ function dailyParts(done = []) {
 async function makeCase(pick, { background = false, signal } = {}) {
   const ideas = [pick.idea, ...pick.partners], unit = findUnit(pick.idea.from, pick.idea.id.split("|").slice(2).join("|")).u;
   const before = [...(unit?.uses || []).map(x => x.where), ...cases().slice(0, 8).map(x => x.where)].filter(Boolean).slice(-12), opt = { strong:true, job:"workout", formal:pick.idea.mode === "formal", fresh:true, background, signal };
-  let x = readAgain(await ai(againPrompt(ideas, before), opt), ideas);
-  if (!x || x.leak) x = readAgain(await ai(againPrompt(ideas, before, x ? "An earlier version gave the idea away in its wording, so be careful." : ""), opt), ideas) || x;
-  if (!x) throw new AIError("The situation came back incomplete. Try again.");
+  // If going deeper left something shaky, and nothing since has settled it, the situation turns on that.
+  const s = pick.idea.shaky, note = s?.text.length && s.at >= againState(pick.idea, cases()).last ? `When they last worked on IDEA 1, this wasn't secure: ${JSON.stringify(s.text)}. Make the situation turn on it, without saying so.` : "";
+  const write = async more => readAgain(await ai(againPrompt(ideas, before, [note, more].filter(Boolean).join(" ")), opt), ideas);
+  let x = await write(""); if (!x || x.leak) x = await write(x ? "An earlier version gave the idea away in its wording, so be careful." : "") || x;
+  if (!x) throw new AIError("The situation came back incomplete. Try again."); if (signal?.aborted) throw aborted();
+  // Written ahead of time, there's time to have it solved by someone who can't see the solution, and to replace a faulty one.
+  if (background) try { let second = await secondLook(x, { signal }); if (second && (second.missing || second.differs)) { const y = await write(`An earlier version was faulty: ${second.missing || "two people solving it reached different numbers"}. Give everything it needs, and check the working.`); if (y && !y.leak) { x = y; second = await secondLook(x, { signal }); } } if (second) x.second = second; } catch (e) { if (e.name === "AbortError") throw e; }
   if (signal?.aborted) throw aborted();
   const now = Date.now(), made = { id:uid(), at:now, edited:now, rev:1, discipline:pick.idea.discipline, ...x }; delete made.leak;
-  save(CASES_KEY, trimCases([made, ...cases()])); syncSoon(); return made;
+  save(CASES_KEY, trimCases([made, ...cases()])); syncSoon(); if (!background) secondLook(made).then(second => { if (second) changeCase(made.id, y => { y.second = second; }); }).catch(() => {}); return made;
 }
 /* Today's situation is written when you open PRISM, so it's ready when you start. At most one a day. */
 async function dailyAhead() {

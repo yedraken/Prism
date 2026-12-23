@@ -31,27 +31,9 @@ async function smoke(){
  await removeTest('#courseLibrary [data-course="my-course"]',true);
  ok(!courses().length&&tombs(load("prism_deleted",[])).has(keep.id),"last lecture removed and synced");
  courseScreen="resume";
- const slots=[1,2].map(i=>({ids:[1],objective:"goal"+i,difficulty:"medium",marking:"answer",marks:6+i}));
- const part=i=>({number:String(i),text:"Compute the total when "+i+" units are added to 10 units.",marks:i+6,marking:"answer",_workedSolution:"Add ten.",_markScheme:{finalAnswer:String(10+i),finalMarks:2,commonWeakness:"Subtraction",firstClassAnswer:"Correct sum"}});
- const sel=[{topic:"Propositional logic",discipline:"philosophy",material:"Addition"}];
- let calls=0,failed=false;
- ai=async prompt=>{
-  calls++;
-  if(prompt.startsWith("Design"))return {parts:slots};
-  if(prompt.startsWith("Write only"))return {questions:calls===2?[part(1),part(2)]:[part(2)]};
-  if(prompt.startsWith("Solve each")){ok(!prompt.includes("_markScheme"),"blind solver saw key");return {solutions:[1,2].map(number=>({number,solvable:true,reasoning:"sum"}))};}
-  if(prompt.startsWith("Review each"))return {checks:[1,2].map(number=>({number,pass:number===1||calls>4,reason:"solution"}))};
-  throw Error("Unexpected model call");
- };
- const qs=await verifiedPaper(sel,15,"beginner",()=>{});
- ok(qs.length===2&&calls===7&&qs.every(q=>q.keyChecked),"replacement");
- ai=async p=>p.startsWith("Design")?{parts:slots}:{questions:[]};
- try{await verifiedPaper(sel,15,"beginner",()=>{});}catch(e){failed=e.message.includes("No paper");}
- ok(failed,"invalid paper must fail");
  ok(!focusedLesson({problem:"Too long ".repeat(100)}),"reject oversized opening");
  const u={concepts:["Likelihood","Base rate"]},body={problem:"Start",sections:[{title:"Start",text:"Example"},{title:"Next",text:"Reason"}],tasks:[]};
- ok(examSample("a".repeat(40000)+"tail").endsWith("tail"),"end of lesson");
- ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"exam").includes(teachingExamples[k].exam)),"all six exemplars");
+ ok(Object.keys(paths).every(k=>teachingExamples[k].path.length>=4&&exampleBrief(k,"lesson").includes(teachingExamples[k].transfer)),"all six exemplars");
  save("prism_learning_options",{checkFirst:true});S.ai.ahead=false; // These checks go one step at a time. tests/course-speed.js covers writing ahead.
  const requests=[];
  const planned=()=>({lessons:["Read one claim","Apply the rule","Compare two outcomes"].map((name,i)=>({name,goal:name+" in a case",mode:"formal",concepts:["Likelihood","Base rate"],searchTerms:"reading formulas"}))});
@@ -261,8 +243,6 @@ async function smoke(){
  const card=queue().find(q=>q.skillIds?.includes(first.skills[0].id));
  reviewCard(card,3,80,"",Date.now()+2*DAY);
  ok(courses()[0].lessons[0].skills[0].history.at(-1).kind==="recall","delayed recall");
- const recovery=examRecovery({lectureId:learner.id,questions:[{skillIds:[first.skills[1].id],text:"A new case",marks:10,_workedSolution:"Solution",objective:"Transfer"}]},[{mark:4}]);
- ok(recovery.length===1&&courses()[0].lessons[0].skills[1].history.at(-1).kind==="exam","exam plan");
  await step("mode","scroll");ok($("cardStream")&&$("cardStream").children.length>1,"scroll cards");
  await step("mode","review");ok($("guidedView").textContent.includes("What changes?"),"review check");
  await step("mode","lecture");ok(!$("cardStream"),"return to prose");
@@ -297,15 +277,12 @@ async function smoke(){
  ok(assessmentMethod("socsci","mechanism","Supply and demand")[0]==="Market analysis","economics application");
  const syllabus={id:"series7",topic:"Economics",lectures:seven.lessons.map((l,i)=>({title:l.name,lectureId:"l"+i}))};
  saveSeries([syllabus]);
- const oldPaper=setPaper,oldLecture=S.lecture,oldExam=S.exam,tests=[];
- S.exam=null;setPaper=async(el,sel,m,id)=>tests.push({sel,m,id});
+ const oldLecture=S.lecture;
  for(let i=0;i<2;i++){
   S.lecture={id:"l"+i,discipline:"socsci",topic:syllabus.lectures[i].title,series:{id:syllabus.id},sections:[{heading:"Topic",teaching:"Case "+i}]};
-  ok(seriesNextHtml(S.lecture).includes("Check lecture "+(i+1)+" of 7"),"series test entry");
-  await actions["series-check"]({});
-  ok(tests[i].id==="l"+i&&tests[i].sel.length===1&&tests[i].sel[0].material.includes("Case "+i),"series exam scoped to one lecture");
+  ok(fromLecture(S.lecture)==="O|socsci|"+norm(syllabus.lectures[i].title),"going deeper is about one lecture");
  }
- setPaper=oldPaper;S.lecture=oldLecture;S.exam=oldExam;
+ S.lecture=oldLecture;
  // Adaptive learning, generation and interactive graphics regressions.
  const multi=structuredClone(seven);multi.at=2;
  multi.lessons[0].done=multi.lessons[1].done=true;

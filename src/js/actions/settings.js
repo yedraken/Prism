@@ -55,22 +55,21 @@ Object.assign(actions, {
     S.ai.active = "deepseek"; persistAI(); renderAIQuick(); renderStrong(); status("Using DeepSeek Flash for everything, with more thinking on important jobs.", true);
   },
   "reset-study": async () => {
-    if (!await ask("Clear your topic, sources, lecture, workout and any unfinished exam?", "Clear current study")) return;
-    drop("prism_session"); drop("prism_exam"); await flushStore(); location.reload();
+    if (!await ask("Clear your topic, sources, lecture and workout?", "Clear current study")) return;
+    drop("prism_session"); await flushStore(); location.reload();
   },
   "reset-progress": async () => {
     if (!await ask("Delete your guided courses, topic list, scores, confidence log and recorded mistakes? Your questions, saved pictures and videos, notes, review cards, past papers and saved packs stay.", "Delete progress")) return;
     load("prism_studied", []).forEach(x => kv.del("material:" + x.key));
-    const keys = [courseKey, "prism_cases", "prism_studied", "prism_calibration", "prism_misconceptions", "prism_metacog", "prism_redteam"]; keys.forEach(k => { forget(load(k, [])); drop(k); });
+    const keys = [courseKey, "prism_cases", "prism_deep", "prism_studied", "prism_calibration", "prism_misconceptions", "prism_metacog", "prism_redteam"]; keys.forEach(k => { forget(load(k, [])); drop(k); });
     if ($("setDlg").open) $("setDlg").close();
-    S.pool = null; counts(); showTab(S.tab); syncSoon(); toast("Progress deleted");
+    counts(); showTab(S.tab); syncSoon(); toast("Progress deleted");
   },
-  "reset-exams": async () => {
+  "reset-papers": async () => {
     const past = load("prism_exams", []), log = load("prism_calibration", []), gone = log.filter(x => /^Exam: /.test(x.topic));
-    if (!await ask(`Delete ${past.length} past paper${past.length === 1 ? "" : "s"}, their scores and any unfinished exam?`, "Delete exams")) return;
-    forget(past); forget(gone); save("prism_calibration", log.filter(x => !gone.includes(x)));
-    past.forEach(x => kv.del("paper:" + x.id)); ["prism_exams", "prism_exam"].forEach(drop);
-    S.exam = null; S.exSel = []; clearInterval(S.exTick); $("setDlg").close(); counts(); showTab(S.tab); syncSoon(); toast("Exams deleted");
+    if (!await ask(`Delete ${past.length} past paper${past.length === 1 ? "" : "s"} and ${past.length === 1 ? "its score" : "their scores"}?`, "Delete past papers")) return;
+    forget(past); forget(gone); save("prism_calibration", log.filter(x => !gone.includes(x))); past.forEach(x => kv.del("paper:" + x.id)); drop("prism_exams");
+    $("setDlg").close(); counts(); showTab(S.tab); syncSoon(); toast("Past papers deleted");
   },
   "reset-all": async () => {
     if ($("resetWord").value.trim() !== "RESET") return;
@@ -121,12 +120,12 @@ Object.assign(actions, {
     const d = S.restore?.data; if (!d) return;
     await mergeBackup(d); const n = S.restore.rows.reduce((a, r) => a + r.added.length + r.updated.length + r.removed.length, 0);
     S.restore = null; $("mergeDlg").close(); backupLine(); toast(`Backup merged: ${n} change${n === 1 ? "" : "s"}`);
-    if (!["workbench", "today", "exam"].includes(S.tab)) showTab(S.tab);
+    if (!["workbench", "today", "deep"].includes(S.tab)) showTab(S.tab);
   }),
   "restore-replace": async el => {
     const d = S.restore?.data; if (!d) return;
     if (!await ask("Replace everything with this backup? Anything you've added or changed since it was made will be overwritten, and things you've deleted since come back. Your API keys aren't affected.", "Replace everything")) return;
-    await busy(el, "Restoring…", async () => { await replaceBackup(d); S.restore = null; $("mergeDlg").close(); backupLine(); toast("Backup restored"); if (!["workbench", "today", "exam"].includes(S.tab)) showTab(S.tab); });
+    await busy(el, "Restoring…", async () => { await replaceBackup(d); S.restore = null; $("mergeDlg").close(); backupLine(); toast("Backup restored"); if (!["workbench", "today", "deep"].includes(S.tab)) showTab(S.tab); });
   },
   theme: () => {
     const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark"), t = dark ? "light" : "dark";

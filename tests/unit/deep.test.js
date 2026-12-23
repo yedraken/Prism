@@ -1,0 +1,26 @@
+// Going deeper: which step comes next, what is kept, and how it shapes the next problem and when an idea returns.
+const { loadCore, test, eq, ok } = require('../unit.js');
+const { readDeep, readSecond, readDeepReply, readDeepEnd, deepMove, deepNow, deepHistory, deepRung, deepUsed, deepShaky, mergeDeep, trimDeep, againIdeas, againState } = loadCore();
+const ideas = [{ id:'L|c|a', name:'Validity', skills:[{ id:'k1' }, { id:'k2' }] }, { id:'L|c|b', name:'Truth tables', skills:[{ id:'k3' }] }];
+const raw = { where:'An email', material:'m', task:'t', hint:'h', worked:'w', final:'12 kg', edge:{ ask:'e?', hint:'', answer:'ea' }, needs:[2, 9, 'x'] };
+const start = (x = {}) => ({ id:'x', at:1, edited:1, rev:1, ...readDeep(raw, ideas), turns:[{ id:'t1', kind:'try', at:1, ask:'t', answer:'w' }], ...x });
+let n = 0; const go = (x, back, change = {}) => { const t = deepNow(x); Object.assign(t, { said:'mine', ...change }); deepMove(x, t, back, 10 + n, 'n' + n++); return deepNow(x)?.kind || ''; }, q = { ask:'q?', hint:'', answer:'a' };
+test('a problem must be whole, and says which ideas it needs', () => { eq([readDeep(raw, ideas).ideas, readDeep(raw, ideas).names], [['L|c|b'], ['Truth tables']]); eq(readDeep({ ...raw, needs:[] }, ideas).ideas, ['L|c|a']); eq(readDeep({ ...raw, worked:'' }, ideas), null); eq(readDeep({ ...raw, edge:{} }, ideas).edge, null); });
+test('answer, look closer, its limits, improve it', () => { const x = start(); eq(go(x, { settled:false, holds:'h', next:q }), 'push'); eq(go(x, { settled:true, holds:'h', next:q }), 'edge'); eq(go(x, { settled:true, holds:'h', next:null }), 'rework'); eq(deepNow(x).draft, 'mine'); eq(go(x, null), ''); });
+test('a second go at the same point, and no more than that', () => { const x = start(); go(x, { settled:false, next:q }); eq(go(x, { settled:false, next:q }), 'push'); eq(go(x, { settled:false, next:q }), 'edge'); });
+test('when a question does not come back, the planned one is used, or the step is left out', () => { eq(go(start(), { settled:true, next:null }), 'edge'); const x = start(); go(x, { settled:true, next:null }); eq(deepNow(x).ask, 'e?'); eq(go(start({ edge:null }), { settled:true, next:null }), 'rework'); });
+test('being shown the answer moves on to the limits, not to more of the same', () => eq(go(start(), null, { said:'', shown:true }), 'edge'));
+test('a second solver flags what is missing, and numbers that disagree', () => { eq([readSecond({ solution:'s', solvable:true, final:'12.05 kg' }, '12 kg').differs, readSecond({ solution:'s', solvable:true, final:'15 kg' }, '12 kg').differs, readSecond({ solution:'s', final:'It follows' }, 'It does not').differs], [false, true, false]); eq(readSecond({ solution:'s', solvable:false, missing:'The mass.' }).missing, 'The mass.'); eq(readSecond({}), null); });
+test('a reply needs a verdict and something to say', () => { eq(readDeepReply({ holds:'h' }), null); eq(readDeepReply({ settled:true }), null); eq(readDeepReply({ settled:true, holds:'h', next:{ ask:'q' } }).next, null); });
+const end = readDeepEnd({ grew:'g', solid:[{ text:'one', skills:['1.2', '9.9'] }], shaky:[{ text:'two', fix:'f', ideas:[2] }, { text:'' }], eye:{ first:'a', ignore:'b' }, strong:'s', next:{ question:'q?', why:'w' } }, ideas);
+test('the summary ties what is solid and shaky to ideas and skills', () => { eq([end.solid[0].ideas, end.solid[0].skills, end.shaky.length, end.shaky[0].ideas, end.eye.change], [['L|c|a'], ['k2'], 1, ['L|c|b'], '']); eq(readDeepEnd({ solid:[], shaky:[] }, ideas), null); eq(readDeepEnd({ solid:[{ text:'x' }] }, ideas.slice(0, 1)).solid[0].ideas, ['L|c|a']); });
+const D = 864e5, T = 1000 * D, done = (at, solid, shaky, x = {}) => ({ id:'d' + at, at, doneAt:at, ideas:['L|a|s-A'], names:['A'], end:{ solid:solid.map(text => ({ text, ideas:['L|a|s-A'] })), shaky:shaky.map(text => ({ text, ideas:['L|a|s-A'] })) }, turns:[], ...x });
+test('problems get messier, then open, only as they go well', () => { const l = [done(T, ['a'], []), done(T + D, [], ['b']), done(T + 2 * D, ['c'], [])], r = deepHistory(l, ['L|a|s-A']); eq(r.map(x => x.at), [T + 2 * D, T + D, T]); eq([deepRung([]), deepRung(r.slice(1)), deepRung(r), deepRung([...r, ...r])], [0, 1, 2, 2]); eq(deepHistory(l, ['other']), []); });
+test('something shaky comes back in two days, something solid waits longer', () => {
+  const c = [{ id:'a', title:'A', discipline:'maths', lessons:[{ name:'A', goal:'g', mode:'formal', edited:T, seen:[0], skills:[{ id:'s-A', name:'S' }], body:{ overview:'o', sections:[{ text:'t' }] } }] }], wait = l => { const [i] = againIdeas(c, [], l), s = againState(i, []); return [Math.round((s.due - s.last) / D), i.shaky.text]; };
+  eq(wait([done(T, ['x'], [])]), [3, []]); eq(wait([done(T, ['x'], ['usually'])]), [2, ['usually']]); eq(wait([done(T, ['x'], ['usually']), done(T + 3 * D, ['x'], [])]), [3, []]);
+});
+test('the copy that got further wins, and old ones lose only their long text', () => {
+  const a = start(), b = start({ edited:99 }); go(a, { settled:true, holds:'h', next:q }); eq(mergeDeep(a, b), a); eq(mergeDeep(b, a), a);
+  const many = Array.from({ length:40 }, (_, i) => done(i + 1, ['x'], [], { material:'long', rule:'r' + i })), t = trimDeep(many); eq([t.length, t.filter(x => x.material).length, t.at(-1).rule, t.at(-1).end.solid[0].text], [40, 30, 'r0', 'x']);
+});

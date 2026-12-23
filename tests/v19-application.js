@@ -102,11 +102,11 @@ const F=await p.evaluate(()=>({eq:boolEquiv('P unless Q'.replace('unless','or'),
  tgValid:validWidget({type:'toggle',widget:{vars:[{sym:'P'},{sym:'Q'}],premises:['P → Q','Q'],conclusion:'P'}}),tgNoCm:validWidget({type:'toggle',widget:{vars:[{sym:'P'},{sym:'Q'}],premises:['P → Q','P'],conclusion:'Q'}}),
  dbg:validWidget({type:'debugger',widget:{lines:['a','b','c'],badLine:2,reasons:[{text:'x',correct:true},{text:'y',correct:false}]}}),dbgBad:validWidget({type:'debugger',widget:{lines:['a','b','c'],badLine:5,reasons:[{text:'x',correct:true}]}}),
  types:[workoutTypes(S.lecture,'philosophy'),workoutTypes({topic:'Ego depletion',discipline:'psychology',sections:[]},'psychology'),WORKOUT_TYPES.wellbeing,WORKOUT_TYPES.religion,WORKOUT_TYPES.artmedia].map(x=>x.join('/')),
- effort:[effortFor({job:'workout'}),effortFor({job:'workout',formal:true}),effortFor({job:'socratic'}),(()=>{S.ai.think={...S.ai.think,workout:'off'};const e=effortFor({job:'workout'});S.ai.think.workout='low';return e})()]}));
+ effort:[effortFor({job:'workout'}),effortFor({job:'workout',formal:true}),(()=>{S.ai.think={...S.ai.think,workout:'off'};const e=effortFor({job:'workout'});S.ai.think.workout='low';return e})()]}));
 ok('truth tables: equivalence and countermodels',F.eq&&F.cm==='[{"B":false,"T":true}]',F.cm);
 ok('a toggle needs a real countermodel; a debugger needs a real bad line',F.tgValid&&!F.tgNoCm&&F.dbg&&!F.dbgBad,JSON.stringify(F));
 ok('workout types by mode and discipline, with no matching or chronology left',F.types.join(' | ')==='debugger/toggle/text | sniper/switchboard/text | switchboard/choice/text | sniper/choice/text | switchboard/choice/text',F.types.join(' | '));
-ok('workouts and drill questions always think; formal topics think hard',JSON.stringify(F.effort)==='["low","high","low","low"]',JSON.stringify(F.effort));
+ok('workouts always think; formal topics think hard',JSON.stringify(F.effort)==='["low","high","low"]',JSON.stringify(F.effort));
 const R=await p.evaluate((T3)=>{const lec=lectureText(S.lecture);const step=(q,ws)=>({sourceEvidence:'Affirming the consequent, from P → Q and Q to P, is invalid',_secretFlawOrMechanism:'x',scenarioOrFlawedText:'',question:q,_worked_solution:ws,type:'text'});
  const msgs=list=>checkWorkout(list,lec,'Propositional logic','philosophy',[],{lecture:lec,applied:true,inventOk:true}).filter(m=>/recall/.test(m));
  return {copy:msgs([step('Invented: Ana in Leeds argues that if her train is late she misses the 9:05 seminar. Which argument form is this?',T3),step('x',''),step('y','')].slice(0,3)),
@@ -133,52 +133,6 @@ m=await p.textContent('#wg-1');ok('toggle: a setting that keeps the conclusion t
 await p.evaluate(()=>{S.cartridge[1].st.lockUntil=0});await p.click('[data-act=wg-tg][data-k=F][data-b="0"]');await p.click('[data-act=wg-check-tg]');
 ok('toggle: any real countermodel solves it, checked by truth table',await p.evaluate(()=>S.cartridge[1].st.done));
 await p.setViewportSize({width:380,height:800});ok('new widgets fit a phone',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1280,height:900});
-
-// ---------- 4. Drill: rewrite, exact checks, commitment, appeal, misapplications, botched attempt ----------
-await p.click('[data-v=socratic]');await p.waitForSelector('[data-act=socratic-start]');const d0=calls.length;
-await p.click('[data-act=socratic-start]');for(let i=0;i<3;i++){await p.waitForSelector('[data-act=soc-diag-skip]');await p.click('[data-act=soc-diag-skip]');}
-await p.waitForFunction(()=>S.soc?.stage==='drill',null,{timeout:10000});
-const dc=calls.slice(d0);
-ok('question tree thinks hard, works answers first and carries the moves',dc[0].effort==='high'&&/"_worked_solution"/.test(dc[0].t)&&/"probe_commit"/.test(dc[0].t)&&/find a countermodel to an invalid argument/.test(dc[0].t)&&/"misapplications"/.test(dc[0].t)&&/"flawed_attempt"/.test(dc[0].t));
-ok('a definition in disguise gets exactly one rewrite of that skill',dc.length===2&&/Rewrite only skills K1/.test(dc[1].t)&&/definition or description in disguise/.test(dc[1].t),JSON.stringify(dc.map(x=>x.t.slice(-200,-150))));
-const D=await p.evaluate(()=>{const s=S.soc,k1=cartSkill(s,'K1'),k3=cartSkill(s,'K3');
- const run=(kind,skill,ans,conf=95,pick=null)=>{s.pending=null;s.turn={kind,skill,q:'q'};s.appeal=null;const r=socAnswer(ans,conf,pick);return {pass:r.pass,notes:r.notes.join(' '),appeal:!!r.appeal}};
- return {k1:k1.probe.slice(0,20),checks:Object.keys(k1.checks).join(','),
-  f1:run('probe','K1','I would write it as P -> G, since only if marks the necessary condition.'),
-  f2:run('probe','K1','It is G → P because the goods come first.'),
-  c1:run('break','K3','B = F, T = T makes both premises true.'),c2:run('break','K3','B is true and T is true.'),c3:run('break','K3','T true.'),
-  w1:run('probe','K2','The lease is silent about the fee once the inspection happens, because unless is an or.',95,(cartSkill(s,'K2').commits.probe.answer+1)%3),
-  devils:s.devils.map(d=>d.misuse?'misuse':'rival')}});
-ok('the rewritten skill replaced the bad one, with exact checks',D.k1==='A contract says "Pay'&&D.checks==='probe,unprompted,break',JSON.stringify(D));
-ok('formula answers: any equivalent form passes, a wrong one gets the row where it fails',D.f1.pass&&!D.f2.pass&&/wrong truth value when G true, P false|wrong truth value when G false, P true|when P/.test(D.f2.notes)&&!D.f2.appeal,JSON.stringify([D.f1,D.f2]));
-ok('countermodel answers checked by truth table, with a clear reason',D.c1.pass&&!D.c2.pass&&/conclusion/.test(D.c2.notes)&&!D.c3.pass&&/Give a true or false value for B/.test(D.c3.notes),JSON.stringify([D.c1,D.c2,D.c3]));
-ok('a wrong call is a clear fail, with no AI check offered',!D.w1.pass&&/The right call is “The clause does not settle it”/.test(D.w1.notes)&&!D.w1.appeal,JSON.stringify(D.w1));
-ok('Level 4 has misapplications instead of an invented debate on a formal topic',JSON.stringify(D.devils)==='["misuse","misuse"]',JSON.stringify(D.devils));
-// The right call with a real reason in unexpected words: one small check, which saves the words that worked.
-const A0=await p.evaluate(()=>{const s=S.soc;s.pending=null;s.turn={kind:'probe',skill:'K2',q:cartSkill(s,'K2').probe};const r=socAnswer('Because unless just means an either-or, the inspection on day three leaves the fee open: the lease is silent about what happens then.',95,cartSkill(S.soc,'K2').commits.probe.answer);renderSocratic();return {appeal:!!r.appeal,pass:r.pass,checks:s.checks}});
-ok('right call, real reason, unexpected words: the check is offered',A0.appeal&&!A0.pass,JSON.stringify(A0));
-const j0=calls.length;await p.click('[data-act=soc-appeal]');await p.waitForFunction(()=>S.soc.last?.pass===true,null,{timeout:8000});
-const A1=await p.evaluate(()=>{const s=S.soc,c=cartSkill(s,'K2');return {calls:0,syn:c.syn,h:s.history.at(-1).appealed,appeals:s.appeals,free:socCheck('The lease is silent here, and it means an either-or, so nothing is fixed.',c.anchors,S.lecture,{syn:c.syn}).pass}});
-const jc=calls.slice(j0);
-ok('the check is one call at low thinking, and upholds the answer',jc.length===1&&/^Judge one answer/.test(jc[0].t)&&jc[0].effort==='low'&&A1.h==='upheld'&&A1.appeals===1,JSON.stringify([jc.length,jc[0]?.effort,A1.h]));
-ok('only words really in the answer are saved, and the same phrasing then passes for free',JSON.stringify(A1.syn)==='{"does not settle it":["the lease is silent"],"reads as or":["means an either-or"]}'&&A1.free,JSON.stringify(A1));
-const A2=await p.evaluate(()=>{const s=S.soc;s.appeals=3;s.pending=null;s.turn={kind:'probe',skill:'K2',q:'q'};return !!socAnswer('Because unless is an either-or kind of thing, the outcome for the tenant on that day remains completely open.',95,cartSkill(S.soc,'K2').commits.probe.answer).appeal});
-ok('no more than 3 checks a drill',A2===false);
-// Reaching Level 4 unlocks transfer cards for the topic.
-await p.evaluate(()=>{save('prism_spaced_queue',[{id:'T1',kind:'transfer',topic:'Propositional logic',scenario:'old story',expertKey:'k',dueAt:Date.now()+9*864e5,st:2}]);const s=S.soc;s.level=3;s.checks=5;socLevelUp(s)});
-const TU=await p.evaluate(()=>({open:transferOpen('Propositional logic'),due:(load('prism_spaced_queue',[])[0].dueAt-Date.now())/864e5}));
-ok('passing Level 3 unlocks transfer cards and brings them to tomorrow',TU.open&&TU.due<1.01&&TU.due>.9,JSON.stringify(TU));
-// Level 5: find the botched line for free, then the fix is audited.
-await p.evaluate(()=>{const s=S.soc;s.level=5;s.stage='teach';s.turn={kind:'teach'};socEnterTeach(s);renderSocratic()});
-await p.click('[data-act=soc-step][data-j="0"]');await p.click('[data-act=soc-step][data-j="2"]');
-ok('the faulty line is found on the device, second try',await p.evaluate(()=>S.soc.fixTap.found===true&&S.soc.fixTap.tries===1));
-await p.fill('#socFix','Line 3 should say R does not follow: O is true with R false too, so both premises hold and the conclusion fails.');
-await p.fill('#socSyn','First translate each clause into a formula, then build the truth table, then look for a row where every premise is true and the conclusion false. That row is a countermodel, so the argument is invalid; if none exists it is valid.');
-await p.click('[data-act=soc-conf][data-v="95"]');const a0=calls.length;await p.click('[data-act=soc-teach]');await p.waitForFunction(()=>S.soc.l5,null,{timeout:8000});
-const ac=calls.slice(a0)[0]?.t||'';
-ok('one audit call grades the fix against the key',/Part 3\. A confused student tried this problem/.test(ac)&&/Line 3 is the faulty one/.test(ac)&&!/Play a student/.test(ac));
-ok('found + fix passed + synthesis passed = Level 5',await p.evaluate(()=>S.soc.mastered&&S.soc.l5.fix.verdict==='pass'),JSON.stringify(await p.evaluate(()=>S.soc.l5)));
-ok('the audit screen names the fix verdict',/Fix: pass/.test(await p.textContent('#socraticView')));
 
 // ---------- 5. Review: a missed transfer card comes back tomorrow with a new story ----------
 await p.evaluate(()=>{save('prism_spaced_queue',[{id:'T2',kind:'transfer',topic:'Modal logic',scenario:'A Leeds cafe sign says "Closed unless the owner is in."',expertKey:'Not settled.',dueAt:Date.now()-1000,st:3,last:Date.now()-3*864e5}]);S.ai.variants=true;showTab('queue')});
