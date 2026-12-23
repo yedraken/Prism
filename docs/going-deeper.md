@@ -35,7 +35,7 @@ Writing a problem takes two calls. The second solves it without seeing the solut
 ## What happens afterwards
 
 - Something shaky brings its lesson back as a real situation in two days. Something solid waits longer.
-- Skills that were solid or shaky count towards the course, like any other use of them. A faulty problem counts for nothing.
+- Skills that were solid count towards the course. Shaky ones count against it only if the mistake was never put right. A faulty problem counts for nothing.
 - Older lectures have no skills, so what is shaky becomes a review card.
 - Problems get messier only after one goes well, with more solid than shaky.
 
