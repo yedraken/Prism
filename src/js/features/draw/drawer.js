@@ -41,12 +41,13 @@ function drawBack(from, to) { const s = drawing; if (!s[from].length) return; s[
 const drawIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const drawDone = to => to.kind === "answer" ? "Add to my answer" : to.kind === "library" ? (to.id ? "Save changes" : "Save to Library") : to.raw ? "Save changes" : "Add to lesson";
 function drawDraw() {
-  const s = drawing, d = s.d, one = drawOne(), scroll = $("drawBody").querySelector(".dw-area"), at = scroll ? [scroll.scrollLeft, scroll.scrollTop] : null, focus = document.activeElement?.closest("#drawDlg") ? document.activeElement : null, key = focus?.dataset.f || focus?.id, caret = focus && "selectionStart" in focus ? focus.selectionStart : null;
+  const s = drawing, d = s.d, one = drawOne(), down = $("drawBody").scrollTop, scroll = $("drawBody").querySelector(".dw-area"), at = scroll ? [scroll.scrollLeft, scroll.scrollTop] : null, focus = document.activeElement?.closest("#drawDlg") ? document.activeElement : null, key = focus?.dataset.f || focus?.id, caret = focus && "selectionStart" in focus ? focus.selectionStart : null;
   if (document.activeElement?.id !== "drawTitle") $("drawTitle").value = d.title; $("drawUndo").disabled = !s.undo.length; $("drawRedo").disabled = !s.redo.length;
   $("drawBody").innerHTML = `<div class="seg" role="group" aria-label="What to draw">${Object.entries(DRAW_MODES).map(([k, t]) => `<button data-act="draw-mode" data-m="${k}" aria-pressed="${d.mode === k}">${t}</button>`).join("")}</div>
     ${one.html(d, s)}${s.note ? `<p class="small muted" role="status">${esc(s.note)}</p>` : ""}${drawCheckHtml(s)}`;
   const off = drawEmpty(d) ? " disabled" : ""; $("drawFoot").innerHTML = `<button class="btn primary" data-act="draw-done"${off}>${drawDone(s.to)}</button>${drawLesson() ? `<button class="btn" data-act="draw-check"${off}>Check it · 1 call</button>` : ""}${s.to.kind === "library" || s.to.raw ? "" : `<button class="btn" data-act="draw-library" aria-label="Save to Library"${off}>Library</button>`}`;
   one.paint?.(d, s); const area = $("drawBody").querySelector(".dw-area"); if (at && area) { area.scrollLeft = at[0]; area.scrollTop = at[1]; }
+  $("drawBody").scrollTop = down; // Redrawing must not move the page under your finger.
   if (key) { const f = $("drawBody").querySelector(`[data-f="${CSS.escape(key)}"], #${CSS.escape(key)}`); if (f) { f.focus({ preventScroll:true }); if (caret != null && "setSelectionRange" in f) try { f.setSelectionRange(caret, caret); } catch {} } }
 }
 const drawClear = d => drawEmpty(d) ? "" : `<button class="link" data-act="draw-clear">Clear</button>`;
