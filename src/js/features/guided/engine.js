@@ -106,11 +106,12 @@ ${refs.length?"Collate the sources and cross-check their claims. Cite only mater
 }
 function newLecturePrompt(c,u,refs){
  // What never changes comes first, so a provider that reuses the start of a prompt has most of this one ready.
- const brief=paceFor(c,u).depth==="brief",visuals=paceFor(c,u).visual!=="off";
+ const pace=paceFor(c,u),visuals=pace.visual!=="off",amount=pace.depth==="brief"?"one":pace.visual==="often"?"one in nearly every section, up to four":"one or two";
+ const used=visuals?[...new Set(c.lessons.filter(x=>x!==u&&x.body?.sections).flatMap(x=>lessonVisuals(x.body).map(v=>v.form)))]:[];
  return `${novemberStyle.split("The standard for feedback:")[0].replace(/- Put any worked example.*?\n/,"").replace(/- Use plain text inside JSON strings.*?\n/,"")}
 Match the voice, not the example's subject.
-${visuals?visualGuide("",brief?"one":"one or two"):TEXT_GUIDE}
-${lectureContext(c,u,refs)}${visuals?specialGuide(c.title+" "+u.name+" "+u.goal):""}
+${visuals?visualGuide("",amount):TEXT_GUIDE}
+${lectureContext(c,u,refs)}${visuals?specialGuide(c.title+" "+u.name+" "+u.goal):""}${used.length?"\nKinds of diagram earlier lessons used: "+used.join(", ")+". Where another kind shows the idea as well, use that one.":""}
 Use overview as the opening paragraph the student reads first. Give them a way into the central idea in two or three everyday sentences, roughly 35–65 words. Start with a familiar observation, a simple case or a striking detail from the evidence. Explain the basic relationship in ordinary words so a newcomer can follow it. Save specialist vocabulary, lists of conditions and the full conclusion for the body. Avoid a synopsis, a quiz or a tour of what comes next.
 ${isPredicateLesson(c.title,u,{})?"For quantified inference include a line-by-line instantiation and derivation with each rule named. Distinguish propositional abstraction from the quantified argument.":""}
 Move into depth in the first section. Pick up the opening detail. Explain the actors and their relationship in plain language, then explain the mechanism before symbols. Motivate notation by a question and define each symbol. Work through an application and its limits. Explicitly resolve the opening case. Each section must add a distinct inference within the overall word guide. Do not repeat the opening or spend a whole section on basics. Even at advanced or accelerated settings keep this short entry point. In later lessons use a fresh case that builds on prior work. Let the chosen level and pace govern the reasoning that follows. Keep the full intellectual substance of the lecture.
@@ -258,7 +259,7 @@ async function preparePractice(c,u,button,background=false){
  const prompt=`Set practice on this finished lecture. ${testBrief(p,concepts)} ${teachingBrief(c.discipline,u.mode)}
 ${assessmentBrief(c.discipline,u.mode,c.title+" "+u.name)} Use constructed responses. Assess only lecture ${c.lessons.indexOf(u)+1} of ${c.lessons.length}, objective ${JSON.stringify(u.goal)}. Do not assume future lectures. ${assessmentContext(u)}
 ${recallBrief} Aim for 40–75 words per question, maximum 110. Keep all marker instructions in the hidden reason. Give every question a different reasoning operation, not a reskinned problem. In logic use e.g. formalisation, error analysis and constructing a countermodel if taught. Only require independent application of explained skills. Skill stages in order: ${JSON.stringify(u.skills?.map(skillStage))}.
-Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. ${TEXT_SHORT} Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"flash":{"front":"","back":""},"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
+Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. ${TEXT_SHORT} Where reading a diagram is part of the skill, a question may show one as evidence, fenced as in the lecture but with new content. Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"flash":{"front":"","back":""},"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
 ${taughtText(b)}`;
  // Questions that pass are kept, and only the rest are written again.
  const kept=[],uncovered=()=>concepts.map((_,i)=>i+1).filter(n=>!kept.some(t=>t.covers.includes(n)));

@@ -25,7 +25,23 @@ const VISUAL_LINES = {
   line:"change over time, from figures given in the lecture. 1950 | 2.5 ⏎ x: Year ⏎ y: Billions",
   scatter:"whether two amounts go together. 160 | 5 ⏎ x: Height ⏎ y: Shoe size",
   graph:"a law or formula the reader can move, for any quantity that depends on others. slider: r = 5 | 0 to 20 | Interest rate (%) ⏎ curve: y = 100*(1+r/100)^x | Savings ⏎ x: 0 to 40 | Years ⏎ y: Value (£) ⏎ out: T = 72/r | Years to double | years ⏎ A curve uses x. Leave curves out if only results matter. Write formulas here plainly, not in LaTeX",
-  sketch:"only when position itself is the point: geometry, forces, light, layout. 100 wide, 70 high, 0 0 at top left. line 10 60 90 60 | ground ⏎ arrow 50 20 50 45 red | weight ⏎ circle 50 30 12 | Sun ⏎ rect 10 10 30 20 | box ⏎ dot 5 5 | P ⏎ arc 50 50 20 0 90 | θ ⏎ poly 20 60 80 60 80 20 fill | area"
+  sketch:"only when position itself is the point: geometry, forces, light, layout. 100 wide, 70 high, 0 0 at top left. line 10 60 90 60 | ground ⏎ arrow 50 20 50 45 red | weight ⏎ circle 50 30 12 | Sun ⏎ rect 10 10 30 20 | box ⏎ dot 5 5 | P ⏎ arc 50 50 20 0 90 | θ ⏎ poly 20 60 80 60 80 20 fill | area",
+  exchange:"messages, moves or goods passing between parties, in order. Kidney -> Lungs | what passes | note",
+  ranges:"overlapping lives, reigns, eras, or ranges. Plato | 428 to 348 BC | note ⏎ Optional: unit: °C",
+  change:"what one event or process changed. before: 1750 ⏎ after: 1850 ⏎ because: steam power ⏎ Where people worked | at home | in factories",
+  arc:"the rise and fall of a story, crisis or illness, where shape matters more than figures. Opening | 20 | note ⏎ heights run 0 to 100 ⏎ y: Tension",
+  pyramid:"levels with few at the top, or each resting on the next. Top first. Level | note",
+  hub:"unordered themes, causes or uses around one subject. centre: Frankenstein ⏎ Ambition | note",
+  gloss:"a line read piece by piece: another language, a word's parts, notation. Each row has the same number of cells. Je | ne | sais | pas ⏎ I | not | know | not ⏎ = I don't know",
+  formula:"what each symbol means. $F = ma$ ⏎ F | the push | newtons ⏎ m | mass | kg",
+  split:"where an amount goes as it divides. unit: % ⏎ Sunlight -> Ground | 50 ⏎ Ground -> Heat | 20",
+  funnel:"numbers that shrink stage by stage. Grass | 10,000 kJ | note",
+  analogy:"something strange explained by something familiar. heads: A circuit | Water in pipes ⏎ Voltage = Pressure | why alike ⏎ breaks: where the likeness ends",
+  grid:"every combination of two things, or a table of strengths. | | A | a | ⏎ | A | AA | *Aa* | ⏎ stars mark the cell to notice, and cells that are all numbers are shaded",
+  balance:"reasons, evidence or forces on two sides. sides: For | Against ⏎ + reason | note ⏎ - reason | note ⏎ verdict: what it turns on",
+  voices:"how different thinkers or traditions answer one question. Kant | what he says, in plain words",
+  outof:"a chance or share made easy to picture. total: 1000 ⏎ Test positive and have it | 9 | note ⏎ rest: Clear",
+  spread:"whole groups of values compared. Class A | 48, 50, 52, 55, 60 ⏎ x: Marks ⏎ medians are worked out for you",
 };
 /* Special tools are only mentioned to a lesson they suit, so adding more never makes other prompts longer. */
 const specialVisuals = topic => [...visualForms].filter(([, x]) => x.when?.test(topic || ""));
@@ -37,8 +53,8 @@ Prices rise | shopping costs more
 Workers ask for more pay
 Costs go up | so firms raise prices again
 \`\`\`
-Kinds, chosen by the shape of the idea and not by the subject. Here ⏎ means start a new line:
-${Object.entries(VISUAL_LINES).map(([k, x]) => `${k} · ${x}`).join("\n")}
-Labels up to 5 words, notes up to 12. Indent with two spaces. Usually ${most} tables or diagrams in all, and none where words do it better. Lead into each one in the sentence before it, and never repeat it in prose afterwards. Everything in it must be taught in the lecture. Label invented numbers as an example. Don't draw what something looks like, such as a face, an organ, a building or a map: real photographs and labelled pictures are found separately.`;
+Kinds, chosen by the shape of the idea and not by the subject. First ask which of these questions the hard part of the teaching answers, then take the kind that fits it exactly. Here ⏎ means start a new line.
+${Object.entries(VISUAL_GROUPS).map(([g, name]) => `${name.toUpperCase()}\n${[...visualForms].filter(([k, x]) => x.group === g && VISUAL_LINES[k]).map(([k]) => `${k} · ${VISUAL_LINES[k]}`).join("\n")}`).join("\n")}
+Labels up to 5 words, notes up to 12. Indent with two spaces. Usually ${most}, counting tables and diagrams together, and none where words do it better. Lead into each one in the sentence before it, and never repeat it in prose afterwards. Everything in it must be taught in the lecture. Label invented numbers as an example. Don't fall back on flow or tree when another kind says more. Don't draw what something looks like, such as a face, an organ, a building or a map: real photographs and labelled pictures are found separately.`;
 }
 const specialGuide = topic => { const list = specialVisuals(topic).slice(0, 4); return list.length ? `\nThis topic also has ready-made interactive tools you can place the same way: ${list.map(([k, x]) => `\`\`\`${k}: title\n${x.how || ""}\`\`\` · ${x.for}`).join("\n")}` : ""; };

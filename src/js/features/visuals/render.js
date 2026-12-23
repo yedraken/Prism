@@ -7,12 +7,14 @@ function tableHtml(t, title = "") {
   const side = i => t.sides?.[i] ? ` style="text-align:${t.sides[i]}"` : "";
   return `<div class="lessonTable" role="region" tabindex="0" aria-label="${esc(title || "Table")}"><table><thead><tr>${t.head.map((h, i) => `<th scope="col"${side(i)}>${typeset(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((x, i) => i ? `<td${side(i)}>${typeset(x)}</td>` : `<th scope="row"${side(i)}>${typeset(x)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-function visualHtml(v) {
-  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > 120) liveVisuals.delete(liveVisuals.keys().next().value);
+/* opt.bare draws only the diagram. opt.save:false leaves out saving, for one that is already saved. */
+function visualHtml(v, opt = {}) {
+  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > 160) liveVisuals.delete(liveVisuals.keys().next().value);
   let inner = ""; try { inner = visualDraw[v.form]?.(v, id) || ""; } catch (e) { console.warn("Diagram not drawn", v.form, e); }
   if (!inner) return "";
-  const labels = (inner.match(/class="vz-l\b/g) || []).length;
-  return `<figure class="vz" data-vz="${id}" data-form="${v.form}">${v.title ? `<figcaption>${typeset(v.title)}</figcaption>` : ""}<div class="vz-body">${inner}</div>${v.caption ? `<p class="vz-cap">${typeset(v.caption)}</p>` : ""}${labels >= 3 && !["graph", "compare"].includes(v.form) ? `<button class="link vz-hide" data-act="vz-quiz" aria-pressed="false">Hide the labels</button>` : ""}</figure>`;
+  const hides = (inner.match(/class="(?:[\w -]*\s)?vz-l\b/g) || []).length >= 3 && !["graph", "compare"].includes(v.form), order = !!visualOrder(v), source = v.fence && !opt.bare;
+  const tools = opt.bare ? "" : [hides && `<button class="link" data-act="vz-quiz" aria-pressed="false">Hide labels</button>`, order && `<button class="link" data-act="vz-build" aria-pressed="false">Put in order</button>`, source && opt.save !== false && saveFigureLink(v.fence), source && opt.save !== false && `<button class="link vz-ask" data-act="vz-ask">Ask</button>`].filter(Boolean).join("");
+  return `<figure class="vz" data-vz="${id}" data-form="${v.form}">${v.title ? `<figcaption>${typeset(v.title)}</figcaption>` : ""}<div class="vz-body">${inner}</div>${v.caption ? `<p class="vz-cap">${typeset(v.caption)}</p>` : ""}${tools ? `<div class="vz-tools">${tools}</div>` : ""}</figure>`;
 }
 /* A diagram that can't be read is still shown, as the lines it was written in. */
 const visualFallback = b => { const rows = b.body.split("\n").map(vCells).filter(c => c[0]); return `<figure class="vz">${b.title ? `<figcaption>${typeset(b.title)}</figcaption>` : ""}<ul class="vz-plain">${rows.slice(0, 20).map(c => `<li>${vLabel(c[0])}${vNote(c.slice(1).join(" · "))}</li>`).join("")}</ul></figure>`; };
@@ -22,6 +24,7 @@ function blockHtml(b) {
       const known = visualName(b.form);
       if (b.open && known) return `<figure class="vz vz-wait" role="status">${b.title ? `Drawing “${esc(plainMath(b.title))}”…` : "Drawing a diagram…"}</figure>`;
       const v = known && readVisual(b.form, b.title, b.body);
+      if (v) v.fence = visualFence(known, b.title, b.body);
       return v ? visualHtml(v) || visualFallback(b) : known ? visualFallback(b) : b.body.trim() ? `<pre class="lessonCode"><code>${esc(b.body)}</code></pre>` : "";
     }
     case "table": return tableHtml(b);
@@ -71,5 +74,5 @@ Object.assign(visualDraw, {
 });
 const vKeys = names => names.length ? `<ul class="vz-keys">${names.map((x, i) => `<li style="--c:var(--vz${i})">${typeset(x)}</li>`).join("")}</ul>` : "";
 
-actions["vz-quiz"] = el => { const box = el.closest(".vz"), on = box.classList.toggle("quiz"); box.querySelectorAll(".vz-l.seen").forEach(x => x.classList.remove("seen")); el.setAttribute("aria-pressed", on); el.textContent = on ? "Show all the labels" : "Hide the labels"; };
+actions["vz-quiz"] = el => { const box = el.closest(".vz"); if (box.classList.contains("building")) orderStop(box); const on = box.classList.toggle("quiz"); box.querySelectorAll(".vz-l.seen").forEach(x => x.classList.remove("seen")); el.setAttribute("aria-pressed", on); el.textContent = on ? "Show labels" : "Hide labels"; };
 document.addEventListener("click", e => { const l = e.target.closest?.(".vz.quiz .vz-l"); if (l) l.classList.toggle("seen"); });

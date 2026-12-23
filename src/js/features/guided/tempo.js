@@ -7,7 +7,7 @@ const demandRules={
 };
 function tempoDefaults(){
  const d=S.ai.guidedStudy||{};
- return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:d.visual==="off"?"off":"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
+ return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:["off","often"].includes(d.visual)?d.visual:"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
 }
 function tempoSummary(p){
  return `${tempoNames[p.breadth]} · ${p.depth||"standard"} depth${p.adaptive?" · adaptive":""} · ${p.questions} question${p.questions===1?"":"s"} · ${demandNames[p.demand]}`;

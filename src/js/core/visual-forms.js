@@ -4,8 +4,8 @@
    and a drawing in visualDraw. A form that only suits some topics adds when:/regex/ and is only offered there. */
 const visualForms = new Map();
 const visualForm = (form, x) => visualForms.set(form, x);
-const VISUAL_ALIAS = { process:"flow", steps:"flow", flowchart:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", pyramid:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", matrix:"quadrant", grid:"quadrant", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
-const visualName = form => { const f = String(form || "").toLowerCase(); return visualForms.has(f) ? f : visualForms.has(VISUAL_ALIAS[f]) ? VISUAL_ALIAS[f] : ""; };
+const VISUAL_ALIAS = { process:"flow", steps:"flow", flowchart:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
+const visualName = form => { const f = String(form || "").toLowerCase().replace(/_/g, "-"), a = Object.hasOwn(VISUAL_ALIAS, f) ? VISUAL_ALIAS[f] : ""; return visualForms.has(f) ? f : visualForms.has(a) ? a : ""; };
 
 /* ---------- reading the lines ---------- */
 const vClean = (x, n = 160) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -145,6 +145,8 @@ visualForm("sketch", { name:"A simple drawing", for:"where position is the point
 } });
 visualForm("compare", { name:"A comparison", for:"the same questions asked of two or more things", read(lines) { const t = readTable(lines); return t && { ...t }; } });
 
+/* The text of a diagram, as it is written in a lesson. */
+const visualFence = (form, title, body) => "```" + form + ": " + String(title || "").replace(/\n/g, " ").trim() + "\n" + String(body || "").replace(/```/g, "").replace(/^\n+|\s+$/g, "") + "\n```";
 /* One diagram from its text, or null when there isn't enough to draw. */
 function readVisual(form, title, body) {
   const key = visualName(form); if (!key) return null;

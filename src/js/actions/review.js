@@ -25,7 +25,7 @@ Object.assign(actions, {
   "sup-flag": el => { const q = queue(), c = q.find(x => String(x.id) === el.dataset.id); if (c) { c.flagged = true; c.flagNote = `Newer evidence from your lecture on ${c.superseded?.topic}: ${c.superseded?.claim}`; c.rev = (c.rev || 0) + 1; } save("prism_spaced_queue", q); counts(); renderQueue(); },
   "upd-done": el => { const u = load("prism_updates", []); u.forEach(x => { if (x.id === el.dataset.id) x.done = true; }); save("prism_updates", u); renderToday(); },
   "flash-voice": () => { if (speech.cards) return stopVoice(); speech.cards = true; voiceCard(); },
-  reveal: el => { $("k-" + el.dataset.id).hidden = false; $("g-" + el.dataset.id).hidden = false; el.hidden = true; S.flipAt = Date.now(); },
+  reveal: el => { $("k-" + el.dataset.id).hidden = false; figureReveal(el.closest(".item")); $("g-" + el.dataset.id).hidden = false; el.hidden = true; S.flipAt = Date.now(); },
   "grade-q": (el, e) => {
     if (e?.detail > 1 && Date.now() - (S.flipAt || 0) < 600) return; // The grade buttons slide into the spot you just double-tapped to reveal the answer.
     const q = queue(), it = q.find(i => String(i.id) === el.dataset.id); if (!it) return;

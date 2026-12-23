@@ -15,7 +15,7 @@ Choose prior knowledge separately from pace, depth and assessment. Auto uses sub
 | Focused / Standard / Accelerated | Narrow the scope, connect related ideas or cover more ground. No fixed concept count. |
 | Concise / University lecture / Extended discussion | Approximate writing guides of 250–350, 500–700 and 850–1200 words. Length alone never triggers a rewrite. |
 | Adaptive progression | A first-time pass on every question encourages faster progression. Two or more misses add support. One miss holds the planned pace. Revisits do not affect this count. |
-| Diagrams | Let the writer add a diagram where one helps, or leave them out. Tables and formulas are always used. See [diagrams](diagrams.md). |
+| Diagrams | Use them where they help, as often as possible, or only when you add them. Tables and formulas are always used. See [diagrams](diagrams.md). |
 | One / two / three questions | Independent, guided then independent, or guided followed by error analysis and independent application. |
 | Application / Analysis / Synthesis | Change what the questions require independently of the reading level. |
 
@@ -29,7 +29,7 @@ The plan normally costs one AI call. Each lecture takes one writing call and a s
 
 Expand **Sources for this part** to see quotations that match the retrieved text after spacing normalization. A matching excerpt does not prove the interpretation. Check the reading links, uncertainties and review notes. Related readings and YouTube links remain below the lesson. **Ask about this lesson** sends the question, lecture and recent exchange to the provider. The last twelve exchanges are saved per lesson.
 
-Lessons can hold tables, formulas and about twenty general kinds of diagram, including formulas with sliders. **Add a diagram or model** under a lesson adds, changes or removes them. See [diagrams](diagrams.md).
+Lessons can hold tables, formulas and 36 general kinds of diagram, and tools for particular subjects. **Add a diagram or model** under a lesson adds, changes or removes them. See [diagrams](diagrams.md).
 
 ## Assessment
 

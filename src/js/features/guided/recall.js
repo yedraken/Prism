@@ -13,7 +13,9 @@ function acceptFlash(x){
 function cleanRecall(t){
  return String(t||"").replace(/(?:^|(?<=[.!?])\s+)(?:accept (?:any |a |all )?(?:defensible|equivalent|valid|alternative|reasonable|correct)|award (?:full |partial )?(?:credit|marks)|acceptable answers?\b|deduct (?:points|marks)|the (?:student|learner) must\b)[^]*$/i,"").trim();
 }
-function recallPair(card){
+// A diagram inside a question or answer is put into words, because a card holds only a line or two.
+function recallPair(card){const p=recallParts(card);return p.front.includes("```")||p.back.includes("```")?{...p,front:fenceToWords(p.front),back:fenceToWords(p.back)}:p;}
+function recallParts(card){
  const prefix=card.topic+" · ";
  const source=String(card.scenario||""),question=source.startsWith(prefix)?source.slice(prefix.length):source;
  const original=String(card.expertKey||"");

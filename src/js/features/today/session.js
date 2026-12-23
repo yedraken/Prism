@@ -103,10 +103,10 @@ function dailyRecallHtml(p) {
   const card = p.card && queue().find(c => c.id === p.card), row = !p.card && focusPool().find(r => r.key === p.row);
   if (!card && !row) return `<p>This one has changed or isn't due any more.</p><div>${dailyBtn("next", "Carry on", true)}</div>`;
   const q = card ? recallPair(card) : { front:row.q.question, back:row.q.answer }, detail = q.detail || (row ? row.q.reason : "");
-  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card?.pic ? mediaImg(card.pic, "recall-pic", !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>
+  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card && !card.figure ? cardShows(card, !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>${card?.figure ? cardShows(card, !p.shown) : ""}
     ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span><p>${esc(p.reply)}</p></div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
       <div class="row">${dailyBtn("missed", "Not yet")}${dailyBtn("had", "I had it", true)}</div>`
-    : `<textarea id="dailyReply" rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
+    : `<textarea id="dailyReply"${card?.figure ? " hidden" : ""} rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
 }
 /* Your own ideas, with the right ones among them. */
 function hintNames(x) {
@@ -115,7 +115,7 @@ function hintNames(x) {
 }
 /* A picture from the lesson behind an idea, so what you just did and what you saw join up. */
 function ideaPicture(id) {
-  if (!id.startsWith("L|")) return ""; const [, cid, ...k] = id.split("|"), { c, u } = findUnit(cid, k.join("|")), p = u?.body?.see?.pics?.[0]; if (!p) return "";
+  if (!id.startsWith("L|")) return ""; const [, cid, ...k] = id.split("|"), { c, u } = findUnit(cid, k.join("|")), p = u?.body?.see?.pics?.[0]; if (!p) { const v = u?.body && lessonVisuals(u.body)[0]; return v ? lessonText(v.raw) : ""; } // Its diagram does as well when there is no picture.
   return `<div class="see-slot" data-see="${esc(lessonSee(c, u))}" data-n="${p.section}">${seePicHtml(p)}</div>`;
 }
 function caseHtml(x) {

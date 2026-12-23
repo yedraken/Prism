@@ -794,6 +794,42 @@ progress { appearance: none; border: 0; border-radius: 99px; overflow: hidden; b
 #mediaLibrary, #vaultView > .item, .libseg { margin-bottom: 14px; }
 /* However wide the phone's font is, a long button wraps its words instead of running off the side. */
 @media (max-width: 640px) { .btn { white-space: normal; max-width: 100%; } .chip { white-space: normal; } .vz-legend li span { white-space: normal; text-align: right; } }
+
+/* ---------- Diagrams: the second set ---------- */
+.vz-axis { font-weight: 600; font-size: .82rem; color: var(--muted); margin: 0 0 7px; }
+.vz-breaks { margin: 11px 0 0; padding: 8px 12px; border-left: 3px solid var(--vz0); background: color-mix(in srgb, var(--vz0) 9%, var(--surface)); border-radius: 0 11px 11px 0; font-size: .86rem; }
+.vz-who { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; text-align: center; font-size: .82rem; } .vz-who b { background: color-mix(in srgb, var(--vz0) 20%, var(--surface)); border-radius: 9px; padding: 7px 4px; display: grid; place-items: center; hyphens: auto; }
+.vz-acts { position: relative; padding: 8px 0 4px; } .vz-acts .life { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--edge); } .vz-acts ol { position: relative; display: grid; gap: 13px; }
+.vz-acts .go { display: block; height: 14px; border-bottom: 2.5px solid var(--vz0); position: relative; margin-bottom: 5px; } .vz-acts .go::after { content: ""; position: absolute; bottom: -7px; border: 6px solid transparent; } .vz-acts .right::after { right: -2px; border-left: 9px solid var(--vz0); border-right: 0; } .vz-acts .left::after { left: -2px; border-right: 9px solid var(--vz0); border-left: 0; }
+.vz-acts .say { display: grid; grid-template-columns: 21px minmax(0, auto); gap: 8px; width: fit-content; max-width: 88%; background: var(--raised); padding: 1px 6px 1px 0; } .vz-acts .say[data-side=m] { margin-inline: auto; } .vz-acts .say[data-side=r] { margin-left: auto; }
+.vz-ranges { display: grid; gap: 11px; } .vz-ranges .vz-top, .vz-fun .vz-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .vz-ranges .vz-top small { color: var(--muted); white-space: nowrap; } .vz-ranges .track { display: block; position: relative; height: 13px; margin-top: 4px; border-radius: 7px; background: color-mix(in srgb, var(--fg) 7%, transparent); } .vz-ranges .track i { position: absolute; inset-block: 0; border-radius: 7px; background: var(--c); }
+.vz-ranges .axis { position: relative; height: 16px; margin: 0 18px 0 0; } .vz-ranges .axis span { position: absolute; transform: translateX(-50%); font-size: .74rem; color: var(--muted); white-space: nowrap; } .vz-ranges .axis .edge { transform: none; }
+.vz-change { display: grid; gap: 7px; } .vz-change > div { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 3px 6px; align-items: center; } .vz-change > div > small { grid-column: 1 / -1; color: var(--muted); font-weight: 600; margin-top: 3px; } .vz-change > div > span { background: var(--surface); border-radius: 10px; padding: 8px 10px; align-self: stretch; } .vz-change .now { background: color-mix(in srgb, var(--vz0) 20%, var(--surface)); } .vz-change i { text-align: center; color: var(--vz0); font-weight: 700; font-style: normal; }
+.vz-change .heads { grid-template-columns: minmax(0, 1fr) minmax(28px, .7fr) minmax(0, 1fr); text-align: center; } .vz-change .heads > span { background: none; padding: 0; color: var(--vz0); font-weight: 700; line-height: 1.15; } .vz-change .heads small { display: block; font-weight: 550; font-size: .74rem; }
+.vz-pyr { display: grid; justify-items: center; gap: 3px; } .vz-pyr li { text-align: center; padding: 9px 12px; background: color-mix(in srgb, var(--vz0) var(--mix), var(--surface)); border-radius: 7px; } .vz-pyr .vz-n { color: color-mix(in srgb, var(--fg) 80%, var(--raised)); }
+.vz-hub { display: grid; justify-items: center; } .vz-hub .mid { background: var(--vz0); color: var(--raised); padding: 10px 18px; border-radius: 99px; text-align: center; font-size: .95rem; } .vz-hub ul { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding-top: 18px; position: relative; } .vz-hub ul::before { content: ""; position: absolute; top: 0; bottom: 26px; left: 50%; border-left: 2px solid var(--edge); } .vz-hub li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; } .vz-hub li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.vz-gloss { display: flex; flex-wrap: wrap; gap: 9px 7px; } .vz-gloss > span { display: grid; justify-items: center; align-content: start; gap: 1px; background: var(--surface); border-radius: 9px; padding: 6px 9px; min-width: 34px; } .vz-gloss b { font-size: 1.04rem; } .vz-gloss small { color: var(--muted); text-align: center; } .vz-means { margin: 10px 0 0; font-style: italic; }
+.vz-gloss.dna { gap: 4px; margin-bottom: 9px; } .vz-gloss.dna > span { padding: 5px 7px; } .vz-gloss.dna b, .vz-gloss.dna i { font: 600 .84rem/1.3 ui-monospace, Menlo, Consolas, monospace; } .vz-gloss.dna i { font-weight: 450; color: var(--muted); } .vz-gloss.dna .hit { background: color-mix(in srgb, var(--bad) 24%, var(--surface)); } .vz-gloss.dna .off { opacity: .4; } .vz-gloss .who { flex: 0 0 100%; text-align: left; font-weight: 600; }
+.vz-big { text-align: center; font-size: 1.16rem; padding: 6px 0 12px; overflow-x: auto; } .vz-sym { display: grid; gap: 8px; } .vz-sym li { display: grid; grid-template-columns: minmax(34px, max-content) minmax(0, 1fr); gap: 11px; align-items: baseline; } .vz-sym b { font-size: 1.05rem; text-align: center; } .vz-sym small { color: var(--muted); }
+.vz .ribbon { fill: var(--c); opacity: .38; } .vz .vz-node { fill: var(--c); } .vz-legend.num li { padding-left: calc(14px * var(--in)); } .vz-legend.num b small { color: var(--muted); font-weight: 600; } .vz-legend.num b > span, .vz-legend.num b .vz-l { margin: 0; color: var(--fg); white-space: normal; } .vz-legend.plain li::before { display: none; } .vz-legend li > small { flex-basis: 100%; color: var(--muted); padding-left: 19px; } .vz-legend li:has(> small) { flex-wrap: wrap; row-gap: 0; }
+.vz-fun { display: grid; gap: 11px; } .vz-fun .vz-top span { color: var(--fg); font-weight: 600; white-space: nowrap; } .vz-fun i { display: block; height: 17px; margin: 4px auto; border-radius: 6px; background: var(--c); } .vz-fun small { display: block; color: var(--muted); text-align: center; }
+.vz-like { display: grid; gap: 8px; } .vz-like .heads, .vz-like .pair { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 4px; align-items: center; text-align: center; } .vz-like .heads b:last-child { grid-column: 3; } .vz-like .heads { color: var(--vz0); } .vz-like .pair span { background: var(--surface); border-radius: 10px; padding: 8px 9px; align-self: stretch; display: grid; place-items: center; } .vz-like i { font-style: normal; font-size: .74rem; color: var(--muted); } .vz-like small { grid-column: 1 / -1; color: var(--muted); }
+.vz-grid table { table-layout: fixed; } .vz .vz-grid th, .vz .vz-grid td { min-width: 0; padding: 9px 6px; text-align: center; overflow-wrap: anywhere; } .vz .vz-grid tbody th { max-width: none; min-width: 0; text-align: left; padding-left: 9px; font-size: .82rem; } .vz-grid td { background: color-mix(in srgb, var(--vz0) var(--mix, 0%), var(--surface)); border-left: 1px solid var(--line); } .vz-grid td.mark { box-shadow: inset 0 0 0 2.5px var(--vz0); font-weight: 650; } .vz-grid table:has(th:nth-child(6)) { min-width: 380px; }
+.vz-bal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .vz-bal > div { --c: var(--good); border-top: 3px solid var(--c); background: color-mix(in srgb, var(--c) 8%, var(--surface)); border-radius: 0 0 12px 12px; padding: 8px 10px; } .vz-bal [data-s=b] { --c: var(--bad); } .vz-bal > div > b { color: var(--c); } .vz-bal ul { display: grid; gap: 8px; margin-top: 6px; } .vz-bal li + li { border-top: 1px solid var(--line); padding-top: 8px; }
+.vz-voices { display: grid; gap: 9px; } .vz-voices li { background: color-mix(in srgb, var(--c) 10%, var(--surface)); border-radius: 4px 14px 14px 14px; padding: 9px 13px; } .vz-voices li:nth-child(even) { border-radius: 14px 4px 14px 14px; margin-left: 18px; } .vz-voices li:nth-child(odd) { margin-right: 18px; } .vz-voices b { display: block; color: var(--c); font-size: .84rem; }
+.vz circle.on { fill: var(--c); } .vz circle.off { fill: color-mix(in srgb, var(--fg) 15%, transparent); }
+.vz .whisk { stroke: var(--c); stroke-width: 2; } .vz .vz-qbox { fill: color-mix(in srgb, var(--c) 24%, transparent); stroke: var(--c); stroke-width: 1.6; } .vz .med { stroke: var(--c); stroke-width: 4; } .vz .pt { fill: var(--fg); opacity: .55; }
+.vz-truth td, .vz-truth th { text-align: center !important; min-width: 34px !important; } .vz-truth .out { border-left: 1px solid var(--line); } .vz-truth .t { color: var(--good); font-weight: 650; } .vz-truth .f { color: var(--bad); font-weight: 650; } .vz-truth .breaks { background: color-mix(in srgb, var(--bad) 20%, transparent); } .vz-truth thead th { overflow-wrap: normal; }
+.vz .key { fill: #f4f4f8; stroke: #9a9cb0; stroke-width: 1; } .vz .key.black { fill: #23253a; } .vz .key.on { fill: var(--vz0); stroke: var(--vz0); } .vz .key.black.on { stroke: var(--raised); }
+.vz-verse { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 6px 0; } .vz-verse .foot { display: grid; justify-items: center; padding: 4px 8px; border-left: 1.5px solid var(--edge); } .vz-verse .foot:first-child { border: 0; } .vz-verse .syl { display: flex; gap: 6px; } .vz-verse .syl > span { display: grid; justify-items: center; font-size: 1.02rem; } .vz-verse i { font-style: normal; font-size: .78rem; color: var(--muted); } .vz-verse .on { font-weight: 680; } .vz-verse .on i { color: var(--vz0); font-weight: 700; } .vz-verse small { color: var(--muted); font-size: .74rem; } .vz-verse .odd { background: color-mix(in srgb, var(--warn) 18%, transparent); border-radius: 8px; }
+.vz-atoms { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; text-align: center; } .vz-atoms > div { display: grid; justify-items: center; align-content: start; } .vz-atoms svg { max-width: 160px; } .vz-atoms small { color: var(--muted); } .vz .shell { fill: none; stroke: var(--edge); stroke-width: 1.3; } .vz .inner { fill: var(--muted); } .vz .outer { fill: var(--warn); }
+.vz .join { fill: none; stroke: var(--fg); stroke-width: 1.8; } .vz .rain { fill: color-mix(in srgb, var(--cool) 70%, transparent); } .vz-outs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vz-outs.three > div { padding: 8px 9px; } .vz-live > svg[aria-label="Unit circle"] { max-width: 270px; }
+.vz-ages { display: grid; gap: 3px; } .vz-ages > div { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: center; } .vz-ages .heads b { text-align: center; } .vz-ages > div > b { text-align: center; font-size: .78rem; } .vz-ages span { display: flex; align-items: center; gap: 5px; } .vz-ages .l { justify-content: flex-end; } .vz-ages i { display: block; height: 15px; background: var(--vz0); border-radius: 4px 0 0 4px; } .vz-ages .r i { background: var(--vz4); border-radius: 0 4px 4px 0; } .vz-ages small { color: var(--muted); font-size: .72rem; } .vz-ages .heads { margin-bottom: 4px; }
+
+/* ---------- Using a diagram ---------- */
+.vz-tools { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; } .vz-tools .link { font-size: .82rem; } .vz-ask { display: none; } #guidedView:has(#lectureQuery) .vz-ask { display: inline; }
+.vz-made ol { display: grid; gap: 6px; counter-reset: b; } .vz-made li { counter-increment: b; background: color-mix(in srgb, var(--good) 14%, var(--surface)); border-radius: 11px; padding: 8px 12px; font-weight: 600; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; } .vz-made li::before { content: counter(b); color: var(--good); } .vz-made > p.small { margin: 11px 0 7px; } .vz-pool { display: flex; flex-wrap: wrap; gap: 8px; } .vz .vz-pool .btn { background: var(--surface); text-align: left; justify-content: flex-start; font-weight: 550; }
+.fig-thumb { display: block; height: 132px; overflow: hidden; border-radius: var(--r-sm); background: var(--raised); pointer-events: none; text-align: left; } .fig-thumb .vz { zoom: .5; margin: 0; border: 0; width: 100%; } 
 </style>
 </head>
 <body>
@@ -1060,7 +1096,7 @@ progress { appearance: none; border: 0; border-radius: 99px; overflow: hidden; b
  <label class="field">Prior knowledge<select id="studyLevel"><option value="auto">Auto · based on subject scores</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate · undergraduate</option><option value="advanced">Advanced</option></select></label>
  <label class="field">Lesson pace<select id="studyBreadth"><option value="1">Focused</option><option value="2">Standard</option><option value="3">Accelerated</option></select></label>
  <label class="field">Lecture depth<select id="studyDepth"><option value="brief">Concise</option><option value="standard">University lecture</option><option value="extended">Extended discussion</option></select></label>
- <label class="field">Diagrams<select id="studyVisual"><option value="auto">When useful</option><option value="off">Manual only</option></select></label>
+ <label class="field">Diagrams<select id="studyVisual"><option value="auto">Where they help</option><option value="often">As often as possible</option><option value="off">Only ones I add</option></select></label>
  <label class="row"><input type="checkbox" id="studyAdaptive"> Adjust the next lecture using first-attempt results</label>
  <label class="field">Questions before advancing<select id="studyChecks"><option value="1">1 · Independent problem</option><option value="2">2 · Guided and independent</option><option value="3">3 · Guided, error analysis and independent</option></select></label>
  <label class="field">Question difficulty<select id="studyDemand"><option value="apply">Application</option><option value="analyse">Analysis</option><option value="synthesise">Synthesis</option></select></label>
@@ -2716,8 +2752,8 @@ function niceTicks(lo, hi, want = 5) {
    and a drawing in visualDraw. A form that only suits some topics adds when:/regex/ and is only offered there. */
 const visualForms = new Map();
 const visualForm = (form, x) => visualForms.set(form, x);
-const VISUAL_ALIAS = { process:"flow", steps:"flow", flowchart:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", pyramid:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", matrix:"quadrant", grid:"quadrant", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
-const visualName = form => { const f = String(form || "").toLowerCase(); return visualForms.has(f) ? f : visualForms.has(VISUAL_ALIAS[f]) ? VISUAL_ALIAS[f] : ""; };
+const VISUAL_ALIAS = { process:"flow", steps:"flow", flowchart:"flow", causal:"flow", chain:"flow", decision:"flow", loop:"cycle", hierarchy:"tree", taxonomy:"tree", classification:"tree", outline:"tree", history:"timeline", stack:"layers", levels:"layers", parts:"nested", containment:"nested", structure:"nested", map:"network", web:"network", concept:"network", system:"network", feedback:"network", scale:"spectrum", axis:"spectrum", composition:"share", pie:"share", proportion:"share", bar:"bars", histogram:"bars", chart:"bars", plot:"graph", function:"graph", curve:"graph", model:"graph", simulation:"graph", venn:"sets", overlap:"sets", reasoning:"argument", debate:"argument", derivation:"worked", proof:"worked", solution:"worked", annotated:"annotate", passage:"annotate", drawing:"sketch", comparison:"compare", table:"compare" };
+const visualName = form => { const f = String(form || "").toLowerCase().replace(/_/g, "-"), a = Object.hasOwn(VISUAL_ALIAS, f) ? VISUAL_ALIAS[f] : ""; return visualForms.has(f) ? f : visualForms.has(a) ? a : ""; };
 
 /* ---------- reading the lines ---------- */
 const vClean = (x, n = 160) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -2857,6 +2893,8 @@ visualForm("sketch", { name:"A simple drawing", for:"where position is the point
 } });
 visualForm("compare", { name:"A comparison", for:"the same questions asked of two or more things", read(lines) { const t = readTable(lines); return t && { ...t }; } });
 
+/* The text of a diagram, as it is written in a lesson. */
+const visualFence = (form, title, body) => "```" + form + ": " + String(title || "").replace(/\n/g, " ").trim() + "\n" + String(body || "").replace(/```/g, "").replace(/^\n+|\s+$/g, "") + "\n```";
 /* One diagram from its text, or null when there isn't enough to draw. */
 function readVisual(form, title, body) {
   const key = visualName(form); if (!key) return null;
@@ -2867,6 +2905,158 @@ function readVisual(form, title, body) {
   let data = null; try { data = visualForms.get(key).read(lines, title); } catch {}
   return data ? { form:key, title:vClean(title, 110), caption, ...data } : null;
 }
+/* More general kinds, for shapes the first set couldn't show: who does what to whom, spans, weighing up, what changed, where an amount
+   goes, chances, analogies, rises and falls, and reading something piece by piece. Same rules as core/visual-forms.js. */
+/* A year or an amount: "500 BC", "44 BCE", "1914", "3.5 million". */
+const vYear = x => { const s = String(x ?? "").trim(), n = vNumber(s.replace(/^(?:AD|CE|c\.|ca\.?|about|~)\s*/i, "")), by = /\d\s*(trillion|billion|bn|million|m\b|thousand|k\b)/i.exec(s)?.[1].toLowerCase(); return /\d\s*BC(E)?\b/i.test(s) ? -n : by ? n * { t:1e12, b:1e9, m:1e6, k:1e3 }[by === "thousand" ? "k" : by[0]] : n; };
+const vYears = list => list.every(n => Number.isInteger(n) && Math.abs(n) >= 1000 && Math.abs(n) <= 2200);
+const vShown = (n, years) => years || n < 0 && n > -5000 && Number.isInteger(n) && years !== false ? (n < 0 ? `${-n} BC` : String(n)) : niceNumber(n);
+const vKeyed = (lines, map, max) => lines.map(l => { const m = /^\s*([A-Za-z+\-−][A-Za-z]*)\s*:?\s+?(.+)$/.exec(l.replace(/^(\s*[+\-−])(?=\S)/, "$1 ")), k = map[m?.[1]?.toLowerCase()]; if (!k) return null; const c = vCells(m[2]); return c[0] ? { side:k, label:vClean(c[0], 200), note:vClean(c.slice(1).join(" · "), 240) } : null; }).filter(Boolean).slice(0, max);
+
+visualForm("exchange", { name:"Who does what to whom", group:"happens", for:"messages, moves or goods passing between people, organs, countries or machines, in order", read(lines) {
+  const who = [], acts = [], id = x => { const n = vClean(x, 30); let i = who.findIndex(w => norm(w) === norm(n)); if (i < 0 && who.length < 5 && n) i = who.push(n) - 1; return i; };
+  for (const l of lines) { const c = vCells(l), m = /^(.+?)\s*(?:->|→|=>)\s*(.+)$/.exec(c[0]); if (!m || acts.length >= 12) continue; const a = id(m[1]), b = id(m[2]); if (a >= 0 && b >= 0) acts.push({ a, b, label:vClean(c[1] || "", 120), note:vClean(c.slice(2).join(" · "), 200) }); }
+  return who.length >= 2 && acts.length >= 2 ? { who, acts } : null;
+} });
+visualForm("ranges", { name:"How long or how far each one runs", group:"happens", for:"overlapping lives, reigns, wars or eras, or the range each thing covers", read(lines) {
+  const { set, rest } = vSettings(lines, ["unit", "scale", "x"]), log = /log/i.test(set.scale?.[0] || "");
+  const items = rest.map(vCells).filter(c => c[0] && c[1]).slice(0, 12).map(c => { const p = c[1].split(/\s*(?:\bto\b|–|—|\.\.+|→|->)\s*|(?<=\d)\s*-\s*(?=\d)/), b = vYear(p[1] ?? p[0]); let a = vYear(p[0]); if (p[1] && /BC/i.test(p[1]) && !/BC|AD|CE/i.test(p[0])) a = -Math.abs(a); return { label:vClean(c[0], 60), shown:vClean(c[1], 40), lo:Math.min(a, b), hi:Math.max(a, b), note:vClean(c.slice(2).join(" · "), 200) }; }).filter(x => Number.isFinite(x.lo) && Number.isFinite(x.hi));
+  if (items.length < 2) return null; const lo = Math.min(...items.map(x => x.lo)), hi = Math.max(...items.map(x => x.hi)); if (!(hi > lo) || log && lo <= 0) return null;
+  return { items, lo, hi, log, unit:vClean(set.unit?.[0] || set.x?.[0], 40) };
+} });
+visualForm("change", { name:"Before and after", group:"happens", for:"what one event, idea or process changed", read(lines) {
+  const { set, rest } = vSettings(lines, ["before", "after", "because", "cause"]), rows = rest.map(vCells).filter(c => c[0] && c[1] && c[2]).slice(0, 8).map(c => ({ label:vClean(c[0], 60), from:vClean(c[1], 140), to:vClean(c[2], 140) }));
+  return rows.length ? { rows, before:vClean(set.before?.[0] || "Before", 50), after:vClean(set.after?.[0] || "After", 50), because:vClean(set.because?.[0] || set.cause?.[0], 200) } : null;
+} });
+visualForm("arc", { name:"A rise and fall", group:"happens", for:"the shape of a story, a crisis, an illness or a career, where the ups and downs matter more than exact figures", read(lines) {
+  const { set, rest } = vSettings(lines, ["x", "y"]), items = rest.map(vCells).filter(c => c[0] && Number.isFinite(vNumber(c[1]))).slice(0, 9).map(c => ({ label:vClean(c[0], 70), at:Math.min(100, Math.max(0, vNumber(c[1]))), note:vClean(c.slice(2).join(" · "), 220) }));
+  return items.length >= 3 ? { items, x:vClean(set.x?.[0], 50), y:vClean(set.y?.[0], 50) } : null;
+} });
+visualForm("pyramid", { name:"A pyramid", group:"made", for:"levels where few sit at the top and many at the base, or each rests on the one below", read:lines => { const items = vItems(lines, 7, 3); return items && { items }; } });
+visualForm("hub", { name:"One thing, several sides", group:"made", for:"the themes, causes, uses or viewpoints around one subject, when they have no order", read(lines) { const { set, rest } = vSettings(lines, ["centre", "center", "middle"]), items = vItems(rest, 8, 3), centre = vClean(set.centre?.[0] || set.center?.[0] || set.middle?.[0], 60); return items && centre ? { centre, items } : null; } });
+visualForm("gloss", { name:"Piece by piece", group:"made", for:"a sentence in another language, a word's parts, or a line of notation, with the meaning under each piece", read(lines) {
+  const free = lines.findIndex(l => /^\s*(?:=|meaning\s*:|means\s*:)/i.test(l)), means = free >= 0 ? vClean(lines.splice(free, 1)[0].replace(/^\s*(?:=|\w+\s*:)\s*/, ""), 300) : "";
+  const rows = lines.map(vCells).filter(c => c.length > 1).slice(0, 4), n = Math.min(16, rows[0]?.length || 0); return rows.length >= 2 && n >= 2 && rows.every(r => r.length >= n) ? { parts:Array.from({ length:n }, (_, i) => rows.map(r => vClean(r[i], 60))), means } : null;
+} });
+visualForm("formula", { name:"What each symbol means", group:"made", for:"a formula, law or piece of notation the reader has to be able to read", read(lines) {
+  const at = lines.findIndex(l => /\$|\\/.test(l) || /=/.test(l)); if (at < 0) return null; const first = vCells(lines[at]), source = first[0].replace(/^\$+|\$+$/g, "").trim();
+  const keys = lines.filter((_, i) => i !== at).map(vCells).filter(c => c[0] && c[1]).slice(0, 9).map(c => ({ key:c[0].replace(/\$/g, "").trim().slice(0, 40), label:vClean(c[1], 140), unit:vClean(c[2], 60) }));
+  return source.length < 400 && keys.length >= 2 ? { source, keys } : null;
+} });
+const splitTotal = (edges, i) => Math.max(edges.filter(e => e.b === i).reduce((s, e) => s + e.v, 0), edges.filter(e => e.a === i).reduce((s, e) => s + e.v, 0));
+visualForm("split", { name:"Where it goes", group:"relate", for:"an amount dividing as it moves: energy, money, water, votes, people", read(lines) {
+  const { set, rest } = vSettings(lines, ["unit"]), nodes = [], edges = [], id = x => { const n = vClean(x, 44); let i = nodes.findIndex(w => norm(w) === norm(n)); if (i < 0 && nodes.length < 12 && n) i = nodes.push(n) - 1; return i; };
+  for (const l of rest) { const c = vCells(l), m = /^(.+?)\s*(?:->|→|=>)\s*(.+)$/.exec(c[0]), v = vNumber(c[1]); if (!m || !(v > 0) || edges.length >= 16) continue; const a = id(m[1]), b = id(m[2]); if (a >= 0 && b >= 0 && a !== b) edges.push({ a, b, v }); }
+  if (edges.length < 2) return null;
+  const deep = nodes.map(() => 0); for (let k = 0; k <= nodes.length; k++) { let moved = false; edges.forEach(e => { if (deep[e.b] < deep[e.a] + 1) { deep[e.b] = deep[e.a] + 1; moved = true; } }); if (!moved) break; if (k === nodes.length) return null; } // It goes round in a circle, so it isn't a split.
+  return Math.max(...deep) <= 3 ? { nodes:nodes.map((label, i) => ({ label, deep:deep[i], value:splitTotal(edges, i) })), edges, unit:vClean(set.unit?.[0], 20) } : null;
+} });
+visualForm("funnel", { name:"What's left at each stage", group:"relate", for:"numbers that shrink step by step: energy up a food chain, applicants, survivors, evidence", read(lines) { const items = lines.map(vCells).filter(c => c[0] && vYear(c[1]) > 0).slice(0, 8).map(c => ({ label:vClean(c[0], 70), value:vYear(c[1]), shown:vClean(c[1], 30), note:vClean(c.slice(2).join(" · "), 200) })); return items.length >= 3 ? { items } : null; } });
+visualForm("analogy", { name:"What stands for what", group:"relate", for:"explaining something strange by something familiar, and saying where the likeness ends", read(lines) {
+  const { set, rest } = vSettings(lines, ["heads", "breaks", "limit"]), heads = vCells(set.heads?.[0] || "").slice(0, 2).map(x => vClean(x, 50)), pairs = rest.map(l => { const c = vCells(l), m = /^(.+?)\s*(?:<->|↔|=|~|≈)\s*(.+)$/.exec(c[0]); return m ? { a:vClean(m[1], 80), b:vClean(m[2], 80), note:vClean(c.slice(1).join(" · "), 200) } : c[1] ? { a:vClean(c[0], 80), b:vClean(c[1], 80), note:vClean(c.slice(2).join(" · "), 200) } : null; }).filter(Boolean).slice(0, 8);
+  return heads.length === 2 && pairs.length >= 2 ? { heads, pairs, breaks:vClean(set.breaks?.[0] || set.limit?.[0], 300) } : null;
+} });
+visualForm("grid", { name:"A grid of cases", group:"relate", for:"every combination of two things: crosses, payoffs, right and wrong calls, strengths by row and column", read(lines) {
+  const { set, rest } = vSettings(lines, ["rows", "columns"]), t = readTable(rest.map(l => l.includes("|") ? l : l.trim().split(/\s{2,}|\t/).join(" | "))); if (!t || t.head.length > 8) return null;
+  const nums = t.rows.map(r => r.slice(1).map(x => vNumber(x.replace(/\*/g, "")))), flat = nums.flat(), all = flat.length > 1 && flat.every(Number.isFinite);
+  return { head:t.head, rows:t.rows.slice(0, 10).map((r, i) => ({ label:vClean(r[0], 60), cells:r.slice(1).map((x, k) => ({ text:vClean(x.replace(/^\*+|\*+$/g, ""), 60), mark:/^\*+[^*]/.test(x), n:all ? nums[i][k] : null })) })), lo:all ? Math.min(...flat) : 0, hi:all ? Math.max(...flat) : 0, shaded:all, down:vClean(set.rows?.[0], 40), across:vClean(set.columns?.[0], 40) };
+} });
+visualForm("balance", { name:"Weighing it up", group:"stand", for:"reasons, evidence or forces on two sides of a question", read(lines) {
+  const { set, rest } = vSettings(lines, ["sides", "verdict", "so"]), items = vKeyed(rest, { for:"a", pro:"a", "+":"a", yes:"a", against:"b", con:"b", "-":"b", "−":"b", no:"b" }, 12), heads = vCells(set.sides?.[0] || "").slice(0, 2).map(x => vClean(x, 40));
+  return items.some(x => x.side === "a") && items.some(x => x.side === "b") ? { heads:heads.length === 2 ? heads : ["For", "Against"], items, verdict:vClean(set.verdict?.[0] || set.so?.[0], 300) } : null;
+} });
+visualForm("voices", { name:"Who says what", group:"know", for:"how different people, schools or traditions answer the same question, in their own terms", read(lines) { const items = lines.map(l => { const c = vCells(l), m = c.length > 1 ? null : /^\s*([^:]{2,50}):\s*(.+)$/.exec(l); return m ? { who:vClean(m[1], 50), text:vClean(m[2], 320), note:"" } : c[1] ? { who:vClean(c[0], 50), text:vClean(c[1], 320), note:vClean(c.slice(2).join(" · "), 160) } : null; }).filter(Boolean).slice(0, 7); return items.length >= 2 ? { items } : null; } });
+visualForm("outof", { name:"Out of a hundred", group:"much", for:"making a chance, a rate or a share of people easy to picture", read(lines) {
+  const { set, rest } = vSettings(lines, ["total", "rest", "each"]), total = Math.round(vYear(set.total?.[0]) || 100), items = rest.map(vCells).filter(c => c[0] && vNumber(c[1]) >= 0).slice(0, 5).map(c => ({ label:vClean(c[0], 80), value:vNumber(c[1]), note:vClean(c.slice(2).join(" · "), 200) })), sum = items.reduce((s, x) => s + x.value, 0);
+  if (!items.length || total < 5 || sum > total + 1e-9) return null; if (total - sum > 1e-9) items.push({ label:vClean(set.rest?.[0] || "Everyone else", 80), value:total - sum, note:"", rest:true });
+  const dots = total <= 200 ? total : 100, raw = items.map(x => x.value / total * dots), out = raw.map(Math.floor); raw.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, dots - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
+  return { items:items.map((x, i) => ({ ...x, dots:out[i] })), total, dots };
+} });
+/* Median and quartiles worked out from the values themselves, so they can't be written wrongly. */
+const vQuart = (sorted, q) => { const p = (sorted.length - 1) * q, i = Math.floor(p); return sorted[i] + ((sorted[i + 1] ?? sorted[i]) - sorted[i]) * (p - i); };
+visualForm("spread", { name:"How spread out", group:"much", for:"comparing whole groups of values, not just their averages", read(lines) {
+  const { set, rest } = vSettings(lines, ["x", "unit"]), rows = rest.map(vCells).filter(c => c[0] && c[1]).slice(0, 6).map(c => { const v = c[1].split(/[,;\s]+/).map(vNumber).filter(Number.isFinite).slice(0, 60).sort((a, b) => a - b); return { label:vClean(c[0], 60), values:v, low:v[0], q1:vQuart(v, .25), mid:vQuart(v, .5), q3:vQuart(v, .75), high:v[v.length - 1] }; }).filter(r => r.values.length >= 4);
+  const lo = Math.min(...rows.map(r => r.low)), hi = Math.max(...rows.map(r => r.high)); return rows.length && hi > lo ? { rows, lo, hi, x:vClean(set.x?.[0] || set.unit?.[0], 60) } : null;
+} });
+/* The general kinds, by the question each group answers. Used to lay out the choices for you and for the writer. */
+const VISUAL_GROUPS = { happens:"What happens", made:"What it's made of", relate:"How things relate", stand:"Where things stand", know:"How we know", much:"How much" };
+Object.entries({ happens:"flow cycle timeline", made:"tree nested layers share", relate:"network sets", stand:"spectrum quadrant compare", know:"argument worked annotate", much:"bars line scatter graph sketch" }).forEach(([g, list]) => list.split(" ").forEach(f => { visualForms.get(f).group = g; }));
+Object.assign(VISUAL_ALIAS, { sequence:"exchange", messages:"exchange", swimlane:"exchange", interaction:"exchange", spans:"ranges", gantt:"ranges", periods:"ranges", eras:"ranges", intervals:"ranges", beforeafter:"change", "before-after":"change", transformation:"change", plotline:"arc", story:"arc", mindmap:"hub", facets:"hub", themes:"hub", wheel:"hub", radial:"hub", pyramid:"pyramid", interlinear:"gloss", morphemes:"gloss", parse:"gloss", equation:"formula", symbols:"formula", sankey:"split", flows:"split", budget:"split", narrowing:"funnel", metaphor:"analogy", mapping:"analogy", heatmap:"grid", grid:"grid", punnett:"grid", confusion:"grid", matrix:"grid", crosstab:"grid", proscons:"balance", "pros-cons":"balance", weigh:"balance", forces:"balance", scales:"balance", dialogue:"voices", views:"voices", positions:"voices", perspectives:"voices", icons:"outof", waffle:"outof", frequency:"outof", chance:"outof", box:"spread", boxplot:"spread", distribution:"spread", states:"network", lifecycle:"cycle", ladder:"layers", stairs:"layers", syntax:"tree", fishbone:"tree", causes:"tree", radar:"bars" });
+
+/* ---------- What a diagram can be used for ---------- */
+/* The things in a diagram that have an order, so it can be shuffled and rebuilt from memory. */
+function visualOrder(v) {
+  const list = { flow:v => v.steps.some(s => s.ways.length) ? [] : v.steps.map(s => s.label), cycle:v => v.items.map(x => x.label), timeline:v => v.items.map(x => x.label), layers:v => v.items.map(x => x.label), pyramid:v => v.items.map(x => x.label), funnel:v => v.items.map(x => x.label), arc:v => v.items.map(x => x.label), worked:v => v.rows.map(r => r.line), exchange:v => v.acts.map(a => a.label) }[v?.form]?.(v) || [];
+  const seen = new Set(list.map(norm)); return list.length >= 3 && list.length <= 10 && seen.size === list.length && list.every(Boolean) ? list : null;
+}
+/* Text with any diagram in it put into words, for places that hold only a line or two. */
+const fenceToWords = t => String(t ?? "").replace(/```[\w-]+[^\n]*\n[\s\S]*?\n?[ \t]*```/g, m => visualWords(m));
+/* A diagram in words, for the back of a review card, searching and Anki. */
+function visualWords(fence) {
+  return splitBlocks(fence).filter(b => b.type === "fence").map(b => [b.title && plainMath(b.title) + ".", ...b.body.split("\n").filter(l => l.trim() && !/^\s*(?:slider|x|y|scale|unit|size)\s*:/i.test(l)).map(l => plainMath(vCells(l).filter(Boolean).join(": ")))].filter(Boolean).join("\n")).join("\n\n");
+}
+/* Tools for one subject that work their answer out from a short description: a truth table from a formula, a genetic cross from two parents,
+   a protein from its DNA. The writer only says what to show, so the result can't be miscopied. Each is offered only where when: matches. */
+const subjectForm = (form, name, use, when, how, read) => visualForm(form, { name, for:use, when, how, read });
+
+subjectForm("truth", "Truth table", "whether a statement is always true, or an argument is valid. It fills itself in", /\blogic|boolean|truth.table|propositional|validity|conditional statement/i, "P -> Q\nnot P\nso: not Q\n", lines => {
+  const cols = lines.slice(0, 5).map(l => { const so = /^\s*(?:so|therefore|conclusion)\s*:|^\s*∴/i.test(l), text = plainMath(vCells(l.replace(/^\s*(?:so|therefore|conclusion|premise)\s*:|^\s*∴/i, ""))[0]), ast = parseBool(text); return ast && { text:vClean(text, 60), ast, so }; }); if (!cols.length || cols.some(c => !c)) return null;
+  const vars = [...new Set(cols.flatMap(c => [...boolVars(c.ast)]))].sort(); if (!vars.length || vars.length > 4) return null;
+  const rows = Array.from({ length:2 ** vars.length }, (_, i) => { const env = Object.fromEntries(vars.map((v, k) => [v, !(i >> (vars.length - 1 - k) & 1)])); return { vars:vars.map(v => env[v]), out:cols.map(c => !!evalBool(c.ast, env)) }; });
+  const end = cols.findIndex(c => c.so); if (end >= 0 && cols.length > 1) rows.forEach(r => { r.breaks = r.out.every((x, i) => i === end ? !x : x); });
+  const say = end >= 0 && cols.length > 1 ? (rows.some(r => r.breaks) ? "Not valid. In the marked row every premise is true and the conclusion is false." : "Valid. No row makes every premise true and the conclusion false.") : cols.map(c => { const k = cols.indexOf(c), t = rows.filter(r => r.out[k]).length; return `${c.text}: ${t === rows.length ? "always true" : t ? `true in ${t} of ${rows.length} rows` : "never true"}`; }).join(". ") + ".";
+  return { vars, cols:cols.map(c => ({ text:c.text, so:c.so })), rows, say };
+});
+subjectForm("cross", "Genetic cross", "what two parents' children could inherit. It fills itself in", /genetic|mendel|inherit|allele|punnett|heredit/i, "parents: Aa x Aa\nA | tall\na | short\n", lines => {
+  const { set, rest } = vSettings(lines, ["parents", "cross"]), p = String(set.parents?.[0] || set.cross?.[0] || "").replace(/\s*(?:[x×*]|and)\s+/i, " ").trim().split(/\s+/), genes = x => /^(?:([A-Za-z])\1){1,2}$/i.test(x || "") ? x.match(/../g) : null, a = genes(p[0]), b = genes(p[1]);
+  if (!a || !b || a.length !== b.length || a.some((g, i) => g[0].toLowerCase() !== b[i][0].toLowerCase())) return null;
+  const combos = g => g.reduce((out, pair) => out.flatMap(o => [...pair].map(x => o + x)), [""]), pair = (x, y) => [x, y].sort((m, n) => (m === m.toLowerCase()) - (n === n.toLowerCase())).join(""), top = combos(a), side = combos(b), names = Object.fromEntries(rest.map(vCells).filter(c => /^[A-Za-z]$/.test(c[0]) && c[1]).map(c => [c[0], vClean(c[1], 40)]));
+  const cell = (m, n) => [...m].map((x, i) => pair(x, n[i])).join(""), looks = g => g.match(/../g).map(t => { const k = /[A-Z]/.test(t) ? t.match(/[A-Z]/)[0] : t[0]; return names[k] || (k === k.toUpperCase() ? `dominant ${k}` : `recessive ${k}`); }).join(", ");
+  const rows = side.map(s => top.map(t => { const g = cell(t, s); return { g, look:looks(g) }; })), count = k => { const m = new Map(); rows.flat().forEach(x => m.set(x[k], (m.get(x[k]) || 0) + 1)); return [...m].sort((x, y) => y[1] - x[1]); };
+  return { parents:p.slice(0, 2), top, side, rows, looks:count("look"), kinds:count("g"), of:rows.flat().length };
+});
+const CODON_ORDER = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG", AMINO = { F:"Phe", L:"Leu", S:"Ser", Y:"Tyr", C:"Cys", W:"Trp", P:"Pro", H:"His", Q:"Gln", R:"Arg", I:"Ile", M:"Met", T:"Thr", N:"Asn", K:"Lys", V:"Val", A:"Ala", D:"Asp", E:"Glu", G:"Gly", "*":"Stop" };
+subjectForm("codons", "DNA to protein", "how a gene's letters are read in threes, and what a mutation changes. It fills itself in", /\bdna\b|\brna\b|codon|transcription|protein synthesis|gene expression|mutation|central dogma/i, "dna: ATGGAACTTTAA\nmutant: ATGGTACTTTAA\n", lines => {
+  const { set } = vSettings(lines, ["dna", "rna", "template", "mutant"]), clean = x => String(x || "").toUpperCase().replace(/[^ACGTU]/g, "").replace(/T/g, "U").slice(0, 36), flip = s => [...s].map(c => ({ A:"U", U:"A", G:"C", C:"G" })[c]).join(""), one = s => { const out = []; let stopped = false; for (let i = 0; i + 3 <= s.length; i += 3) { const c = s.slice(i, i + 3), k = [...c].reduce((n, x) => n * 4 + "UCAG".indexOf(x), 0), a = CODON_ORDER[k]; out.push({ c, a:AMINO[a], off:stopped }); if (a === "*") stopped = true; } return out; };
+  const base = set.template ? flip(clean(set.template[0])) : clean(set.dna?.[0] || set.rna?.[0]); if (base.length < 6) return null; const first = one(base), other = set.mutant ? one(set.template ? flip(clean(set.mutant[0])) : clean(set.mutant[0])) : null, dna = !set.rna;
+  if (!other) return { dna, first, other, say:"" }; const live = l => l.filter(x => !x.off).map(x => x.a).join(), at = first.findIndex((x, i) => x.c !== other[i]?.c), early = other.findIndex(x => x.a === "Stop"), was = first.findIndex(x => x.a === "Stop");
+  return { dna, first, other, say:at < 0 ? "The two are the same." : live(first) === live(other) ? "A silent mutation: the letters change but the protein doesn't." : first.length !== other.length || clean(set.mutant[0]).length % 3 !== base.length % 3 ? "Letters were added or lost, so every group of three after that point is read differently." : early >= 0 && (was < 0 || early < was) ? "It makes a stop signal too early, so the protein is cut short." : "One amino acid is swapped for another." };
+});
+/* Spelt the way musicians write them: a C minor chord has E flat, never D sharp. */
+const NOTE_AT = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }, NOTE_SETS = { major:[[0, 4, 7], [0, 2, 4]], minor:[[0, 3, 7], [0, 2, 4]], diminished:[[0, 3, 6], [0, 2, 4]], augmented:[[0, 4, 8], [0, 2, 4]], "7":[[0, 4, 7, 10], [0, 2, 4, 6]], maj7:[[0, 4, 7, 11], [0, 2, 4, 6]], min7:[[0, 3, 7, 10], [0, 2, 4, 6]] }, NOTE_SCALES = { major:[0, 2, 4, 5, 7, 9, 11], minor:[0, 2, 3, 5, 7, 8, 10], dorian:[0, 2, 3, 5, 7, 9, 10], mixolydian:[0, 2, 4, 5, 7, 9, 10], phrygian:[0, 1, 3, 5, 7, 8, 10], lydian:[0, 2, 4, 6, 7, 9, 11], "harmonic minor":[0, 2, 3, 5, 7, 8, 11] };
+const readNote = x => { const m = /^([A-Ga-g])\s*(#|♯|b|♭|\s?sharp|\s?flat)?/.exec(String(x || "").trim()); if (!m) return null; const l = m[1].toUpperCase(), d = /#|♯|sharp/.test(m[2] || "") ? 1 : /b|♭|flat/.test(m[2] || "") ? -1 : 0; return { name:l + (d > 0 ? "♯" : d < 0 ? "♭" : ""), at:(NOTE_AT[l] + d + 12) % 12, letter:l, d, rest:String(x).trim().slice(m[0].length).trim() }; };
+function noteSpell(root, step, letters) { const ls = "CDEFGAB", l = ls[(ls.indexOf(root.letter) + letters) % 7], want = (root.at + step) % 12, d = ((want - NOTE_AT[l] + 18) % 12) - 6; return { name:l + (d > 0 ? "♯".repeat(d) : "♭".repeat(-d)), at:want, up:root.at + step }; }
+subjectForm("keys", "On the keyboard", "the notes of a chord or a scale. It works out the notes", /\bmusic|\bchords?\b|harmony|melod|tonality|(?:major|minor) scale/i, "chord: C minor\n", lines => {
+  const { set, rest } = vSettings(lines, ["chord", "scale", "notes"]), pick = (text, table, word) => { const r = readNote(text); if (!r) return null; const k = r.rest.toLowerCase().replace(/\b(chord|scale|triad|seventh)\b/g, "").trim().replace(/^m$|^min$/, "minor").replace(/^maj$|^$/, "major").replace(/^dim$/, "diminished").replace(/^aug$/, "augmented").replace(/^dominant 7?$|^dom7$/, "7").replace(/^(major|maj) ?7$/, "maj7").replace(/^(minor|min|m) ?7$/, "min7").replace(/^natural minor$/, "minor"); return Object.hasOwn(table, k) ? { r, k, word } : null; };
+  let title = "", notes = null;
+  if (set.chord) { const p = pick(set.chord[0], NOTE_SETS); if (p) { notes = NOTE_SETS[p.k][0].map((s, i) => noteSpell(p.r, s, NOTE_SETS[p.k][1][i])); title = `${p.r.name} ${p.k}`; } }
+  else if (set.scale) { const p = pick(set.scale[0], NOTE_SCALES); if (p) { notes = [...NOTE_SCALES[p.k].map((s, i) => noteSpell(p.r, s, i)), { name:p.r.name, at:p.r.at, up:p.r.at + 12 }]; title = `${p.r.name} ${p.k} scale`; } }
+  else { let last = -1; const l = String(set.notes?.[0] || rest[0] || "").split(/[\s,–-]+/).map(readNote).filter(Boolean).slice(0, 8); notes = l.length ? l.map(n => { let up = n.at; while (up <= last) up += 12; last = up; return { name:n.name, at:n.at, up }; }) : null; }
+  return notes && notes.every(n => n.up < 24) ? { notes, named:title, gaps:notes.slice(1).map((n, i) => n.up - notes[i].up) } : null;
+});
+subjectForm("scansion", "Stress in a line of verse", "hearing a poem's beat. It names the metre", /poet|poem|\bverse|metre|prosody|sonnet|scansion|shakespeare/i, "Shall *I* | com-*pare* | thee *to* | a *sum*- | mer's *day*\n", lines => {
+  const FEET = { "01":"iamb", "10":"trochee", "11":"spondee", "00":"pyrrhic", "001":"anapaest", "100":"dactyl", "010":"amphibrach" }, ADJ = { iamb:"iambic", trochee:"trochaic", spondee:"spondaic", anapaest:"anapaestic", dactyl:"dactylic" }, LONG = ["", "monometer", "dimeter", "trimeter", "tetrameter", "pentameter", "hexameter", "heptameter", "octameter"];
+  const verses = lines.slice(0, 4).map(l => l.split("|").map(f => (f.match(/\*[^*]+\*-?|[^\s*-]+-?/g) || []).map(s => ({ on:s.startsWith("*"), text:s.replace(/\*/g, "") }))).filter(f => f.length)).filter(f => f.length >= 2); if (!verses.length) return null;
+  const out = verses.map(feet => { const kinds = feet.map(f => FEET[f.map(s => +s.on).join("")] || ""), n = {}; kinds.forEach(k => { if (k) n[k] = (n[k] || 0) + 1; }); const main = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return { feet:feet.map((s, i) => ({ s, kind:kinds[i], odd:!!main && kinds[i] !== main[0] })), name:main && main[1] * 2 > feet.length && ADJ[main[0]] && LONG[feet.length] ? `${ADJ[main[0]]} ${LONG[feet.length]}` : "" }; });
+  return { verses:out };
+});
+const ELEMENTS = "H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon,Na Sodium,Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulfur,Cl Chlorine,Ar Argon,K Potassium,Ca Calcium,Sc Scandium,Ti Titanium,V Vanadium,Cr Chromium,Mn Manganese,Fe Iron,Co Cobalt,Ni Nickel,Cu Copper,Zn Zinc,Ga Gallium,Ge Germanium,As Arsenic,Se Selenium,Br Bromine,Kr Krypton".split(",").map(x => x.split(" "));
+subjectForm("atom", "Electron shells", "why an element bonds the way it does. It fills the shells itself", /\batom|electron|periodic table|covalent|ionic|chemical bond|\bions?\b|valence|chemical element/i, "Na | gives one away\nCl | takes one in\n", lines => {
+  const atoms = lines.map(vCells).slice(0, 3).map(c => { const m = /^([A-Za-z]+?)\s*(?:(\d*)([+\-−])|)$/.exec(c[0].replace(/[⁺]/g, "+").replace(/[⁻]/g, "-")), i = ELEMENTS.findIndex(e => m && (e[0].toLowerCase() === m[1].toLowerCase() && m[1].length < 3 || e[1].toLowerCase() === m[1].toLowerCase().replace("sulphur", "sulfur"))); if (i < 0) return null;
+    const z = i + 1, charge = m[3] ? (+m[2] || 1) * (m[3] === "+" ? 1 : -1) : 0, shells = z <= 2 ? [z] : z <= 10 ? [2, z - 2] : z <= 18 ? [2, 8, z - 10] : z <= 20 ? [2, 8, 8, z - 18] : z <= 30 ? [2, 8, z === 24 || z === 29 ? z - 11 : z - 12, z === 24 || z === 29 ? 1 : 2] : [2, 8, 18, z - 28];
+    let left = charge; while (left > 0 && shells.length) { const k = shells.length - 1; shells[k]--; left--; if (!shells[k]) shells.pop(); } while (left < 0) { const cap = shells.length === 1 ? 2 : 8, k = shells.length - 1; if (shells[k] < cap) shells[k]++; else shells.push(1); left++; }
+    return { symbol:ELEMENTS[i][0], name:ELEMENTS[i][1], z, charge, shells, note:vClean(c.slice(1).join(" · "), 160) }; });
+  return atoms.length && atoms.every(Boolean) ? { atoms } : null;
+});
+subjectForm("circle", "Angle on a circle", "what sine and cosine measure", /trigonomet|unit circle|\bsine\b|cosine|circular motion|radian/i, "angle: 30\n", lines => { const { set, rest } = vSettings(lines, ["angle"]), n = vNumber(set.angle?.[0] || rest[0] || "30"); return { at:{ angle:Number.isFinite(n) ? ((n % 360) + 360) % 360 : 30 } }; });
+const PAINTS = ["red", "red-orange", "orange", "yellow-orange", "yellow", "yellow-green", "green", "blue-green", "blue", "blue-violet", "violet", "red-violet"];
+subjectForm("colours", "Colour wheel", "why certain colours clash or sit well together. It names the relationship", /colou?r|painting|palette|impressionis|graphic design|visual composition/i, "blue\norange\n", lines => {
+  const at = [...new Set(lines.join(",").split(/[,|]/).map(x => x.trim().toLowerCase().replace("purple", "violet").replace(/\s+/g, "-")).map(x => { const i = PAINTS.indexOf(x); return i >= 0 ? i : PAINTS.indexOf(x.split("-").reverse().join("-")); }).filter(i => i >= 0))].slice(0, 4).sort((a, b) => a - b); if (at.length < 2) return null;
+  const gaps = at.map((x, i) => (at[(i + 1) % at.length] - x + 12) % 12), widest = Math.max(...gaps), say = at.length === 2 && gaps[0] === 6 ? "Complementary: opposite each other, so each makes the other look stronger." : at.length === 3 && gaps.every(g => g === 4) ? "A triad: evenly spaced, so lively but balanced." : 12 - widest <= 3 ? "Analogous: neighbours, so calm and close in mood." : at.length === 3 && gaps.includes(2) && gaps.filter(g => g === 5).length === 2 ? "Split complementary: one colour against the two beside its opposite." : at.length === 4 && gaps[0] === gaps[2] && gaps[1] === gaps[3] ? "Two pairs of opposites." : "";
+  return { at, say };
+});
+subjectForm("climate", "Climate graph", "a place's year in temperature and rain. It adds up the rain", /climat|rainfall|monsoon|biome|precipitation|savanna|rainforest|desert/i, "Jan | 5 | 55\nFeb | 5 | 41\nMar | 8 | 42\nApr | 10 | 44\nMay | 14 | 49\nJun | 17 | 45\nJul | 19 | 45\nAug | 19 | 50\nSep | 16 | 49\nOct | 12 | 69\nNov | 8 | 59\nDec | 6 | 55\n", lines => { const m = lines.map(vCells).map(c => ({ label:vClean(c[0], 3), t:vNumber(c[1]), r:vNumber(c[2]) })).filter(x => Number.isFinite(x.t) && x.r >= 0); return m.length === 12 ? { m, rain:m.reduce((s, x) => s + x.r, 0), range:Math.max(...m.map(x => x.t)) - Math.min(...m.map(x => x.t)) } : null; });
+subjectForm("ages", "Population pyramid", "a country's ages at a glance", /population|demograph|fertility|ageing|birth rate/i, "sides: Men | Women\n65+ | 7 | 9\n45–64 | 13 | 13\n25–44 | 14 | 14\n0–24 | 15 | 15\n", lines => { const { set, rest } = vSettings(lines, ["sides"]), rows = rest.map(vCells).map(c => ({ label:vClean(c[0], 12), a:vNumber(c[1]), b:vNumber(c[2]) })).filter(r => r.a >= 0 && r.b >= 0).slice(0, 21), heads = vCells(set.sides?.[0] || "Men | Women").map(x => vClean(x, 20)); return rows.length >= 3 ? { rows, heads, max:Math.max(...rows.flatMap(r => [r.a, r.b])) } : null; });
 /* ---------- Prompts. The rules every prompt shares: sources only, and the house teaching style. ----------
    Each builder returns the text sent to the model. Code that calls the AI passes in what it knows; the wording lives here. */
 /* ---------- Actions ---------- */
@@ -3734,7 +3924,23 @@ const VISUAL_LINES = {
   line:"change over time, from figures given in the lecture. 1950 | 2.5 ⏎ x: Year ⏎ y: Billions",
   scatter:"whether two amounts go together. 160 | 5 ⏎ x: Height ⏎ y: Shoe size",
   graph:"a law or formula the reader can move, for any quantity that depends on others. slider: r = 5 | 0 to 20 | Interest rate (%) ⏎ curve: y = 100*(1+r/100)^x | Savings ⏎ x: 0 to 40 | Years ⏎ y: Value (£) ⏎ out: T = 72/r | Years to double | years ⏎ A curve uses x. Leave curves out if only results matter. Write formulas here plainly, not in LaTeX",
-  sketch:"only when position itself is the point: geometry, forces, light, layout. 100 wide, 70 high, 0 0 at top left. line 10 60 90 60 | ground ⏎ arrow 50 20 50 45 red | weight ⏎ circle 50 30 12 | Sun ⏎ rect 10 10 30 20 | box ⏎ dot 5 5 | P ⏎ arc 50 50 20 0 90 | θ ⏎ poly 20 60 80 60 80 20 fill | area"
+  sketch:"only when position itself is the point: geometry, forces, light, layout. 100 wide, 70 high, 0 0 at top left. line 10 60 90 60 | ground ⏎ arrow 50 20 50 45 red | weight ⏎ circle 50 30 12 | Sun ⏎ rect 10 10 30 20 | box ⏎ dot 5 5 | P ⏎ arc 50 50 20 0 90 | θ ⏎ poly 20 60 80 60 80 20 fill | area",
+  exchange:"messages, moves or goods passing between parties, in order. Kidney -> Lungs | what passes | note",
+  ranges:"overlapping lives, reigns, eras, or ranges. Plato | 428 to 348 BC | note ⏎ Optional: unit: °C",
+  change:"what one event or process changed. before: 1750 ⏎ after: 1850 ⏎ because: steam power ⏎ Where people worked | at home | in factories",
+  arc:"the rise and fall of a story, crisis or illness, where shape matters more than figures. Opening | 20 | note ⏎ heights run 0 to 100 ⏎ y: Tension",
+  pyramid:"levels with few at the top, or each resting on the next. Top first. Level | note",
+  hub:"unordered themes, causes or uses around one subject. centre: Frankenstein ⏎ Ambition | note",
+  gloss:"a line read piece by piece: another language, a word's parts, notation. Each row has the same number of cells. Je | ne | sais | pas ⏎ I | not | know | not ⏎ = I don't know",
+  formula:"what each symbol means. $F = ma$ ⏎ F | the push | newtons ⏎ m | mass | kg",
+  split:"where an amount goes as it divides. unit: % ⏎ Sunlight -> Ground | 50 ⏎ Ground -> Heat | 20",
+  funnel:"numbers that shrink stage by stage. Grass | 10,000 kJ | note",
+  analogy:"something strange explained by something familiar. heads: A circuit | Water in pipes ⏎ Voltage = Pressure | why alike ⏎ breaks: where the likeness ends",
+  grid:"every combination of two things, or a table of strengths. | | A | a | ⏎ | A | AA | *Aa* | ⏎ stars mark the cell to notice, and cells that are all numbers are shaded",
+  balance:"reasons, evidence or forces on two sides. sides: For | Against ⏎ + reason | note ⏎ - reason | note ⏎ verdict: what it turns on",
+  voices:"how different thinkers or traditions answer one question. Kant | what he says, in plain words",
+  outof:"a chance or share made easy to picture. total: 1000 ⏎ Test positive and have it | 9 | note ⏎ rest: Clear",
+  spread:"whole groups of values compared. Class A | 48, 50, 52, 55, 60 ⏎ x: Marks ⏎ medians are worked out for you",
 };
 /* Special tools are only mentioned to a lesson they suit, so adding more never makes other prompts longer. */
 const specialVisuals = topic => [...visualForms].filter(([, x]) => x.when?.test(topic || ""));
@@ -3746,9 +3952,9 @@ Prices rise | shopping costs more
 Workers ask for more pay
 Costs go up | so firms raise prices again
 \`\`\`
-Kinds, chosen by the shape of the idea and not by the subject. Here ⏎ means start a new line:
-${Object.entries(VISUAL_LINES).map(([k, x]) => `${k} · ${x}`).join("\n")}
-Labels up to 5 words, notes up to 12. Indent with two spaces. Usually ${most} tables or diagrams in all, and none where words do it better. Lead into each one in the sentence before it, and never repeat it in prose afterwards. Everything in it must be taught in the lecture. Label invented numbers as an example. Don't draw what something looks like, such as a face, an organ, a building or a map: real photographs and labelled pictures are found separately.`;
+Kinds, chosen by the shape of the idea and not by the subject. First ask which of these questions the hard part of the teaching answers, then take the kind that fits it exactly. Here ⏎ means start a new line.
+${Object.entries(VISUAL_GROUPS).map(([g, name]) => `${name.toUpperCase()}\n${[...visualForms].filter(([k, x]) => x.group === g && VISUAL_LINES[k]).map(([k]) => `${k} · ${VISUAL_LINES[k]}`).join("\n")}`).join("\n")}
+Labels up to 5 words, notes up to 12. Indent with two spaces. Usually ${most}, counting tables and diagrams together, and none where words do it better. Lead into each one in the sentence before it, and never repeat it in prose afterwards. Everything in it must be taught in the lecture. Label invented numbers as an example. Don't fall back on flow or tree when another kind says more. Don't draw what something looks like, such as a face, an organ, a building or a map: real photographs and labelled pictures are found separately.`;
 }
 const specialGuide = topic => { const list = specialVisuals(topic).slice(0, 4); return list.length ? `\nThis topic also has ready-made interactive tools you can place the same way: ${list.map(([k, x]) => `\`\`\`${k}: title\n${x.how || ""}\`\`\` · ${x.for}`).join("\n")}` : ""; };
 /* ---------- Prompts for ideas that come back ---------- */
@@ -6973,7 +7179,7 @@ function renderFlash(box) {
   box.innerHTML = `${pickTopic}<div class="spread"><p class="small muted">${S.deck.length} left</p><button class="link" data-act="flash-voice">${speech.cards ? "Stop hands-free" : "Hands-free"}</button></div>
     <div class="flash">
       <p class="eyebrow">${esc(c.topic)}</p>
-      ${c.pic ? mediaImg(c.pic, "recall-pic", !S.flip) : ""}<p class="flash-q">${typeset(recallPair(c).front)}</p>
+      ${cardShows(c, !S.flip)}<p class="flash-q">${typeset(recallPair(c).front)}</p>
       ${S.flip ? `<p class="flash-a">${typeset(recallPair(c).back)}</p>${recallDetails(c)}${cardLinks(c)}<div class="row flash-g">${gradeButtons(c, now, "flash-grade")}</div>` : `${confPills(c.id, S.revConf?.[c.id])}<button class="btn primary big" data-act="flash-show">Show answer</button>`}
     </div>`;
 }
@@ -6995,8 +7201,8 @@ function renderQueue() {
     const isDue = (i.dueAt || 0) <= now;
     return `<div class="item ${isDue ? "" : "up"}">
       <div class="spread"><span class="eyebrow">${esc(i.topic)}</span><span class="row"><span class="chip">${kinds[i.kind] || "New scenario"}</span>${isDue ? `<span class="chip warn">Due now</span>` : `<span class="chip cool">Due ${esc(new Date(i.dueAt).toLocaleDateString())}</span>`}</span></div>
-      ${i.pic ? mediaImg(i.pic, "recall-pic", true) : ""}<p><b>${typeset(recallPair(i).front)}</b></p>
-      <textarea id="q-${esc(i.id)}" rows="3" aria-label="Your answer" placeholder="Work it out before you check the answer"></textarea>${confPills(i.id, S.revConf?.[i.id])}
+      ${i.figure ? "" : cardShows(i, true)}<p><b>${typeset(recallPair(i).front)}</b></p>${i.figure ? cardShows(i, true) : ""}
+      <textarea id="q-${esc(i.id)}"${i.figure ? " hidden" : ""} rows="3" aria-label="Your answer" placeholder="Work it out before you check the answer"></textarea>${confPills(i.id, S.revConf?.[i.id])}
       <div id="k-${esc(i.id)}" class="stack" hidden><div class="analysis">${typeset(recallPair(i).back)}</div>${cardLinks(i)}</div>
       <div class="spread"><button class="btn" data-act="reveal" data-id="${esc(i.id)}">Show the answer</button>
         <span class="row" id="g-${esc(i.id)}" hidden>${gradeButtons(i, now)}</span>
@@ -9182,7 +9388,7 @@ Object.assign(actions, {
   "sup-flag": el => { const q = queue(), c = q.find(x => String(x.id) === el.dataset.id); if (c) { c.flagged = true; c.flagNote = `Newer evidence from your lecture on ${c.superseded?.topic}: ${c.superseded?.claim}`; c.rev = (c.rev || 0) + 1; } save("prism_spaced_queue", q); counts(); renderQueue(); },
   "upd-done": el => { const u = load("prism_updates", []); u.forEach(x => { if (x.id === el.dataset.id) x.done = true; }); save("prism_updates", u); renderToday(); },
   "flash-voice": () => { if (speech.cards) return stopVoice(); speech.cards = true; voiceCard(); },
-  reveal: el => { $("k-" + el.dataset.id).hidden = false; $("g-" + el.dataset.id).hidden = false; el.hidden = true; S.flipAt = Date.now(); },
+  reveal: el => { $("k-" + el.dataset.id).hidden = false; figureReveal(el.closest(".item")); $("g-" + el.dataset.id).hidden = false; el.hidden = true; S.flipAt = Date.now(); },
   "grade-q": (el, e) => {
     if (e?.detail > 1 && Date.now() - (S.flipAt || 0) < 600) return; // The grade buttons slide into the spot you just double-tapped to reveal the answer.
     const q = queue(), it = q.find(i => String(i.id) === el.dataset.id); if (!it) return;
@@ -11064,12 +11270,14 @@ function tableHtml(t, title = "") {
   const side = i => t.sides?.[i] ? ` style="text-align:${t.sides[i]}"` : "";
   return `<div class="lessonTable" role="region" tabindex="0" aria-label="${esc(title || "Table")}"><table><thead><tr>${t.head.map((h, i) => `<th scope="col"${side(i)}>${typeset(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((x, i) => i ? `<td${side(i)}>${typeset(x)}</td>` : `<th scope="row"${side(i)}>${typeset(x)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-function visualHtml(v) {
-  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > 120) liveVisuals.delete(liveVisuals.keys().next().value);
+/* opt.bare draws only the diagram. opt.save:false leaves out saving, for one that is already saved. */
+function visualHtml(v, opt = {}) {
+  const id = "vz" + uid(); liveVisuals.set(id, v); if (liveVisuals.size > 160) liveVisuals.delete(liveVisuals.keys().next().value);
   let inner = ""; try { inner = visualDraw[v.form]?.(v, id) || ""; } catch (e) { console.warn("Diagram not drawn", v.form, e); }
   if (!inner) return "";
-  const labels = (inner.match(/class="vz-l\b/g) || []).length;
-  return `<figure class="vz" data-vz="${id}" data-form="${v.form}">${v.title ? `<figcaption>${typeset(v.title)}</figcaption>` : ""}<div class="vz-body">${inner}</div>${v.caption ? `<p class="vz-cap">${typeset(v.caption)}</p>` : ""}${labels >= 3 && !["graph", "compare"].includes(v.form) ? `<button class="link vz-hide" data-act="vz-quiz" aria-pressed="false">Hide the labels</button>` : ""}</figure>`;
+  const hides = (inner.match(/class="(?:[\w -]*\s)?vz-l\b/g) || []).length >= 3 && !["graph", "compare"].includes(v.form), order = !!visualOrder(v), source = v.fence && !opt.bare;
+  const tools = opt.bare ? "" : [hides && `<button class="link" data-act="vz-quiz" aria-pressed="false">Hide labels</button>`, order && `<button class="link" data-act="vz-build" aria-pressed="false">Put in order</button>`, source && opt.save !== false && saveFigureLink(v.fence), source && opt.save !== false && `<button class="link vz-ask" data-act="vz-ask">Ask</button>`].filter(Boolean).join("");
+  return `<figure class="vz" data-vz="${id}" data-form="${v.form}">${v.title ? `<figcaption>${typeset(v.title)}</figcaption>` : ""}<div class="vz-body">${inner}</div>${v.caption ? `<p class="vz-cap">${typeset(v.caption)}</p>` : ""}${tools ? `<div class="vz-tools">${tools}</div>` : ""}</figure>`;
 }
 /* A diagram that can't be read is still shown, as the lines it was written in. */
 const visualFallback = b => { const rows = b.body.split("\n").map(vCells).filter(c => c[0]); return `<figure class="vz">${b.title ? `<figcaption>${typeset(b.title)}</figcaption>` : ""}<ul class="vz-plain">${rows.slice(0, 20).map(c => `<li>${vLabel(c[0])}${vNote(c.slice(1).join(" · "))}</li>`).join("")}</ul></figure>`; };
@@ -11079,6 +11287,7 @@ function blockHtml(b) {
       const known = visualName(b.form);
       if (b.open && known) return `<figure class="vz vz-wait" role="status">${b.title ? `Drawing “${esc(plainMath(b.title))}”…` : "Drawing a diagram…"}</figure>`;
       const v = known && readVisual(b.form, b.title, b.body);
+      if (v) v.fence = visualFence(known, b.title, b.body);
       return v ? visualHtml(v) || visualFallback(b) : known ? visualFallback(b) : b.body.trim() ? `<pre class="lessonCode"><code>${esc(b.body)}</code></pre>` : "";
     }
     case "table": return tableHtml(b);
@@ -11128,7 +11337,7 @@ Object.assign(visualDraw, {
 });
 const vKeys = names => names.length ? `<ul class="vz-keys">${names.map((x, i) => `<li style="--c:var(--vz${i})">${typeset(x)}</li>`).join("")}</ul>` : "";
 
-actions["vz-quiz"] = el => { const box = el.closest(".vz"), on = box.classList.toggle("quiz"); box.querySelectorAll(".vz-l.seen").forEach(x => x.classList.remove("seen")); el.setAttribute("aria-pressed", on); el.textContent = on ? "Show all the labels" : "Hide the labels"; };
+actions["vz-quiz"] = el => { const box = el.closest(".vz"); if (box.classList.contains("building")) orderStop(box); const on = box.classList.toggle("quiz"); box.querySelectorAll(".vz-l.seen").forEach(x => x.classList.remove("seen")); el.setAttribute("aria-pressed", on); el.textContent = on ? "Show labels" : "Hide labels"; };
 document.addEventListener("click", e => { const l = e.target.closest?.(".vz.quiz .vz-l"); if (l) l.classList.toggle("seen"); });
 /* The diagrams that need lines and curves. Drawn 340 units wide, about the width of a phone, so 12 units is readable text. */
 const vText = (x, y, s, { at = "middle", size = 12, cls = "", w = 0 } = {}) => {
@@ -11269,9 +11478,153 @@ legacyTool("chance", { name:"Probability tree", for:"how a test result changes t
  ["triangle", 7, "Right-angled triangle", "how the sides and angles depend on each other", /geometry|triangle|pythagor|trigonometr/i],
  ["heatmap", 8, "Averages over an area", "how grouping hides the hottest place", /heat island|spatial (scale|data|analysis)|modifiable areal|choropleth/i]
 ].forEach(([form, i, name, use, when]) => { visualForm(form, { name, for:use, when, read:() => ({ lab:i }) }); visualDraw[form] = v => `<div class="vz-paper" data-lab-box>${labPanel(v.lab)}</div>`; });
+/* Draws the second set of general diagrams (core/visual-more.js). */
+const vPct = x => `${x.toFixed(2)}%`;
+Object.assign(visualDraw, {
+  exchange(v) {
+    const n = v.who.length, mid = i => (i + .5) / n * 100;
+    return `<div class="vz-ex" style="--n:${n}"><div class="vz-who">${v.who.map(w => `<b>${typeset(w)}</b>`).join("")}</div><div class="vz-acts">${v.who.map((_, i) => `<i class="life" style="left:${vPct(mid(i))}"></i>`).join("")}<ol>${v.acts.map((a, i) => { const l = Math.min(mid(a.a), mid(a.b)), w = Math.abs(mid(a.a) - mid(a.b)), side = a.a === a.b ? mid(a.a) : l + w / 2; return `<li>${w ? `<span class="go ${a.b > a.a ? "right" : "left"}" style="margin-left:${vPct(l)};width:${vPct(w)}"></span>` : ""}<span class="say" style="--at:${vPct(side)}" data-side="${side < 40 ? "l" : side > 60 ? "r" : "m"}"><span class="vz-num">${i + 1}</span><span>${vLabel(a.label || `${v.who[a.a]} to ${v.who[a.b]}`)}${vNote(a.note)}</span></span></li>`; }).join("")}</ol></div></div>`;
+  },
+  ranges(v) {
+    const f = x => v.log ? Math.log10(x) : x, lo = f(v.lo), hi = f(v.hi), at = x => (f(x) - lo) / (hi - lo) * 100, all = v.items.flatMap(i => [i.lo, i.hi]), years = vYears(all) && !v.unit || all.some(x => x < 0) && !v.unit && all.every(Number.isInteger), ticks = v.log ? [] : niceTicks(v.lo, v.hi, 4);
+    return `<div class="vz-ranges">${v.items.map((x, i) => `<div><div class="vz-top">${vLabel(x.label)}<small>${typeset(x.shown)}</small></div><span class="track"><i style="left:${vPct(Math.min(at(x.lo), 98.5))};width:${vPct(Math.max(1.5, at(x.hi) - at(x.lo)))};--c:var(--vz${i % 5})"></i></span>${vNote(x.note)}</div>`).join("")}<div class="axis">${ticks.map(t => `<span${at(t) < 5 ? ` class="edge"` : ""} style="left:${vPct(at(t))}">${vShown(t, years)}</span>`).join("")}</div></div>${v.unit ? `<p class="vz-cap">${typeset(v.unit)}${v.log ? ". Each equal step multiplies the amount" : ""}</p>` : ""}`;
+  },
+  change:v => `<div class="vz-change"><div class="heads"><b>${typeset(v.before)}</b><span>${v.because ? `<small>${typeset(v.because)}</small>` : ""}→</span><b>${typeset(v.after)}</b></div>${v.rows.map(r => `<div><small>${typeset(r.label)}</small><span>${typeset(r.from)}</span><i>→</i><span class="vz-l now">${typeset(r.to)}</span></div>`).join("")}</div>`,
+  arc(v) {
+    const W = 340, H = 178, L = 16, R = 16, T = v.y ? 26 : 16, B = v.x ? 26 : 12, n = v.items.length, P = v.items.map((x, i) => [L + (W - L - R) * i / (n - 1), T + 10 + (H - T - B - 20) * (1 - x.at / 100)]);
+    let d = `M${P[0].map(x => x.toFixed(1)).join(" ")}`; for (let i = 0; i < n - 1; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1], m = (x0 + x1) / 2; d += `C${m.toFixed(1)} ${y0.toFixed(1)} ${m.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; } // Level at every point, so a peak is never drawn higher than it was given.
+    return vSvg(W, H, `<path class="area" d="${d}L${P[n - 1][0].toFixed(1)} ${H - B}L${L} ${H - B}Z"/><line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><path class="curve" style="--c:var(--vz0)" d="${d}"/>${P.map((p, i) => `<circle class="num" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="10"/>${vText(p[0], p[1], String(i + 1), { size:11.5, cls:"onnum" })}`).join("")}${v.y ? vText(4, 9, v.y, { at:"start", size:11, cls:"name" }) : ""}${v.x ? vText(W / 2, H - 8, v.x, { size:11, cls:"name" }) : ""}`, v.title) + vNumbered(v.items);
+  },
+  pyramid:v => `<ol class="vz-pyr">${v.items.map((x, i) => `<li style="width:${vPct(46 + 54 * i / (v.items.length - 1))};--mix:${Math.round(38 - 24 * i / (v.items.length - 1))}%">${vLabel(x.label)}${vNote(x.note)}</li>`).join("")}</ol>`,
+  hub:v => `<div class="vz-hub"><b class="mid">${typeset(v.centre)}</b><ul>${v.items.map(x => `<li>${vLabel(x.label)}${vNote(x.note)}</li>`).join("")}</ul></div>`,
+  gloss:v => `<div class="vz-gloss">${v.parts.map(p => `<span>${p.map((x, i) => i ? `<small class="vz-l">${typeset(x)}</small>` : `<b>${typeset(x)}</b>`).join("")}</span>`).join("")}</div>${v.means ? `<p class="vz-means">${typeset(v.means)}</p>` : ""}`,
+  formula(v) {
+    let html = formulaMarkup(v.source, true) || `<b>${esc(plainMath(v.source))}</b>`; const plain = v.keys.map(k => plainMath(k.key));
+    // A letter standing alone in the formula takes the colour of its meaning below.
+    const tint = v.keys.map((k, i) => { if ([...plain[i]].length !== 1) return -1; let hit = false; html = html.replace(/<mi( mathvariant="[^"]*")?>([^<]+)<\/mi>/g, (all, a, x) => x.normalize("NFKC") === plain[i] ? (hit = true, `<mi${a || ""} style="color:var(--vz${i % 5})">${x}</mi>`) : all); return hit ? i % 5 : -1; });
+    return `<div class="vz-big">${html}</div><ul class="vz-sym">${v.keys.map((k, i) => `<li><b${tint[i] >= 0 ? ` style="color:var(--vz${tint[i]})"` : ""}>${formulaMarkup(k.key, false) || esc(k.key)}</b><span>${vLabel(k.label, "span")}${k.unit ? ` <small>${typeset(k.unit)}</small>` : ""}</span></li>`).join("")}</ul>`;
+  },
+  split(v) {
+    const W = 340, deepest = Math.max(...v.nodes.map(n => n.deep)), H = 34 + deepest * 96, levels = Array.from({ length:deepest + 1 }, (_, d) => v.nodes.map((n, i) => ({ n, i })).filter(x => x.n.deep === d)), big = Math.max(...levels.map(l => l.reduce((s, x) => s + x.n.value, 0))), room = W - Math.max(...levels.map(l => l.length - 1)) * 8, k = room / big, at = [];
+    const colour = v.nodes.map((_, i) => i); levels.forEach((l, d) => { const w = l.reduce((s, x) => s + x.n.value * k, 0) + (l.length - 1) * 8; let x = (W - w) / 2; l.forEach(({ n, i }) => { at[i] = { x, w:n.value * k, y:d * 96 + 2, out:0, in:0 }; x += n.value * k + 8; }); });
+    const order = v.nodes.filter((_, i) => i).length ? v.nodes.map((n, i) => i).filter(i => v.nodes[i].deep > 0) : [], tone = i => v.nodes[i].deep ? order.indexOf(i) % 5 : 5;
+    const ribbons = v.edges.map(e => { const a = at[e.a], b = at[e.b], w = e.v * k, x0 = a.x + a.out, x1 = b.x + b.in, y0 = a.y + 26, y1 = b.y, m = (y0 + y1) / 2; a.out += w; b.in += w; return `<path class="ribbon" style="--c:var(--vz${tone(e.b)})" d="M${x0.toFixed(1)} ${y0}C${x0.toFixed(1)} ${m} ${x1.toFixed(1)} ${m} ${x1.toFixed(1)} ${y1}L${(x1 + w).toFixed(1)} ${y1}C${(x1 + w).toFixed(1)} ${m} ${(x0 + w).toFixed(1)} ${m} ${(x0 + w).toFixed(1)} ${y0}Z"/>`; }).join("");
+    const bars = v.nodes.map((n, i) => { const p = at[i], c = `<rect class="vz-node" style="--c:var(--vz${tone(i)})" x="${p.x.toFixed(1)}" y="${p.y}" width="${Math.max(1.5, p.w).toFixed(1)}" height="26" rx="${Math.min(5, p.w / 2).toFixed(1)}"/>`, name = plainMath(n.label); return c + (p.w > name.length * 6.4 + 8 ? vText(p.x + p.w / 2, p.y + 13, n.label, { size:11.5, cls:"onnum vz-l" }) : p.w > 13 ? vText(p.x + p.w / 2, p.y + 13, String(i + 1), { size:11, cls:"onnum" }) : ""); }).join("");
+    const whole = Math.max(...v.nodes.filter(n => !n.deep).map(n => n.value), levels[0].reduce((s, x) => s + x.n.value, 0));
+    return vSvg(W, H, ribbons + bars, v.title) + `<ul class="vz-legend num">${v.nodes.map((n, i) => `<li style="--c:var(--vz${tone(i)});--in:${n.deep}"><b><small>${i + 1}</small> <span class="vz-l">${typeset(n.label)}</span></b><span>${niceNumber(n.value)}${v.unit ? (/^[%°]/.test(v.unit) ? "" : " ") + esc(v.unit) : ""}${/^%/.test(v.unit) && whole === 100 ? "" : ` · ${Math.round(n.value / whole * 100)}%`}</span></li>`).join("")}</ul>`;
+  },
+  funnel(v) { const top = v.items[0].value, most = Math.max(...v.items.map(x => x.value)); return `<ol class="vz-fun">${v.items.map((x, i) => { const p = i ? x.value / v.items[i - 1].value * 100 : 0; return `<li><div class="vz-top">${vLabel(x.label)}<span>${typeset(x.shown)}</span></div><i style="width:${vPct(Math.max(.8, x.value / most * 100))};--c:var(--vz0)"></i>${x.note || i ? `<small>${[i ? `${p >= 10 ? Math.round(p) : +p.toPrecision(2)}% of the step before` : "", x.note && typeset(x.note)].filter(Boolean).join(" · ")}</small>` : ""}</li>`; }).join("")}</ol>${top === most && v.items.length > 2 ? `<p class="vz-cap">From first to last, ${+(v.items[v.items.length - 1].value / top * 100).toPrecision(2)}% is left.</p>` : ""}`; },
+  analogy:v => `<div class="vz-like"><div class="heads"><b>${typeset(v.heads[0])}</b><b>${typeset(v.heads[1])}</b></div>${v.pairs.map(p => `<div class="pair"><span class="vz-l">${typeset(p.a)}</span><i>is like</i><span class="vz-l">${typeset(p.b)}</span>${p.note ? `<small>${typeset(p.note)}</small>` : ""}</div>`).join("")}</div>${v.breaks ? `<p class="vz-breaks"><b>Where it breaks down.</b> ${typeset(v.breaks)}</p>` : ""}`,
+  grid(v) {
+    const span = v.hi - v.lo || 1; return `${v.across ? `<p class="vz-axis">${typeset(v.across)} →</p>` : ""}<div class="lessonTable vz-grid" role="region" tabindex="0" aria-label="${esc(plainMath(v.title || "Grid"))}"><table><thead><tr>${v.head.map((h, i) => `<th scope="col">${typeset(h || (i ? "" : v.down ? `${v.down} ↓` : ""))}</th>`).join("")}</tr></thead><tbody>${v.rows.map(r => `<tr><th scope="row">${typeset(r.label)}</th>${r.cells.map(c => `<td${c.mark ? ` class="mark"` : ""}${v.shaded ? ` style="--mix:${Math.round(6 + 48 * (c.n - v.lo) / span)}%"` : ""}><span class="vz-l">${typeset(c.text)}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  },
+  balance:v => `<div class="vz-bal">${["a", "b"].map((s, k) => `<div data-s="${s}"><b>${typeset(v.heads[k])}</b><ul>${v.items.filter(x => x.side === s).map(x => `<li>${vLabel(x.label, "span")}${vNote(x.note)}</li>`).join("")}</ul></div>`).join("")}</div>${v.verdict ? `<p class="vz-breaks"><b>So.</b> ${typeset(v.verdict)}</p>` : ""}`,
+  voices:v => `<ul class="vz-voices">${v.items.map((x, i) => `<li style="--c:var(--vz${i % 5})"><b>${typeset(x.who)}</b><span class="vz-l">${typeset(x.text)}</span>${vNote(x.note)}</li>`).join("")}</ul>`,
+  outof(v) {
+    const cols = v.dots <= 100 ? (v.dots % 10 ? Math.min(10, v.dots) : 10) : 20, r = cols === 20 ? 6 : 9, g = cols === 20 ? 16.6 : 24, rows = Math.ceil(v.dots / cols), list = v.items.flatMap((x, i) => Array(x.dots).fill(x.rest ? -1 : i));
+    return vSvg(cols * g, rows * g, list.map((k, i) => `<circle class="${k < 0 ? "off" : "on"}" style="--c:var(--vz${Math.max(0, k)})" cx="${(i % cols * g + g / 2).toFixed(1)}" cy="${(Math.floor(i / cols) * g + g / 2).toFixed(1)}" r="${r}"/>`).join(""), v.title).replace("<svg ", `<svg style="max-width:${cols === 20 ? 420 : 290}px" `) + `<ul class="vz-legend">${v.items.map((x, i) => `<li style="--c:${x.rest ? "var(--edge)" : `var(--vz${i})`}"><b class="vz-l">${typeset(x.label)}</b><span>${niceNumber(x.value)} in ${niceNumber(v.total)}</span>${x.note ? `<small>${typeset(x.note)}</small>` : ""}</li>`).join("")}</ul>${v.dots !== v.total ? `<p class="vz-cap">Each dot stands for ${niceNumber(v.total / v.dots)}.</p>` : ""}`;
+  },
+  spread(v) {
+    const W = 340, L = 10, R = 10, rowH = 62, H = v.rows.length * rowH + 30, pad = (v.hi - v.lo) * .03, lo = v.lo - pad, hi = v.hi + pad, X = x => L + (x - lo) / (hi - lo) * (W - L - R), F = x => X(x).toFixed(1);
+    return vSvg(W, H, niceTicks(lo, hi, 5).map(t => `<line class="grid" x1="${F(t)}" x2="${F(t)}" y1="14" y2="${H - 26}"/>${vText(X(t), H - 14, niceNumber(t), { size:10.5, cls:"tick" })}`).join("") + v.rows.map((r, i) => { const y = i * rowH + 40, c = `--c:var(--vz${i % 5})`; return `${vText(L, y - 26, r.label, { at:"start", size:12, cls:"halo" })}<g style="${c}"><line class="whisk" x1="${F(r.low)}" x2="${F(r.high)}" y1="${y}" y2="${y}"/><rect class="vz-qbox" x="${F(r.q1)}" y="${y - 11}" width="${Math.max(1, X(r.q3) - X(r.q1)).toFixed(1)}" height="22" rx="4"/><line class="med" x1="${F(r.mid)}" x2="${F(r.mid)}" y1="${y - 11}" y2="${y + 11}"/>${r.values.map((x, k) => `<circle class="pt" cx="${F(x)}" cy="${y + (r.values.indexOf(x) === k ? 0 : (k % 2 ? 6 : -6))}" r="2.6"/>`).join("")}</g>`; }).join(""), v.title) + `${v.x ? `<p class="vz-cap" style="text-align:center;margin-top:2px">${typeset(v.x)}</p>` : ""}<ul class="vz-legend">${v.rows.map((r, i) => `<li style="--c:var(--vz${i % 5})"><b>${typeset(r.label)}</b><span>middle ${niceNumber(r.mid)}</span><small>Half fall between ${niceNumber(r.q1)} and ${niceNumber(r.q3)}</small></li>`).join("")}</ul>`;
+  }
+});
+/* Draws the subject tools that work out their own answers (core/subject-tools.js). */
+const vPolar = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
+Object.assign(visualDraw, {
+  truth:v => `<div class="lessonTable vz-truth" role="region" tabindex="0" aria-label="Truth table"><table><thead><tr>${v.vars.map(x => `<th>${esc(x)}</th>`).join("")}${v.cols.map(c => `<th class="out">${c.so ? "∴ " : ""}${esc(c.text)}</th>`).join("")}</tr></thead><tbody>${v.rows.map(r => `<tr${r.breaks ? ` class="breaks"` : ""}>${r.vars.map(x => `<td>${x ? "T" : "F"}</td>`).join("")}${r.out.map(x => `<td class="out ${x ? "t" : "f"}"><span class="vz-l">${x ? "T" : "F"}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="vz-breaks">${esc(v.say)}</p>`,
+  cross:v => `<p class="vz-axis">${esc(v.parents[0])} × ${esc(v.parents[1])}</p><div class="lessonTable vz-grid" role="region" tabindex="0" aria-label="Genetic cross"><table><thead><tr><th></th>${v.top.map(x => `<th scope="col">${esc(x)}</th>`).join("")}</tr></thead><tbody>${v.rows.map((r, i) => `<tr><th scope="row">${esc(v.side[i])}</th>${r.map(c => `<td style="--mix:${[34, 12, 22, 4][Math.max(0, v.looks.findIndex(l => l[0] === c.look)) % 4]}%"><span class="vz-l">${esc(c.g)}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div><ul class="vz-legend plain">${v.looks.map(([k, n]) => `<li><b class="vz-l">${typeset(k)}</b><span>${n} in ${v.of}</span></li>`).join("")}</ul>`,
+  codons(v) {
+    const row = (list, other, name) => `<div class="vz-gloss dna">${name ? `<small class="who">${name}</small>` : ""}${list.map((x, i) => `<span class="${x.off ? "off" : ""}${other && x.c !== other[i]?.c ? " hit" : ""}"><b>${v.dna ? x.c.replace(/U/g, "T") : x.c}</b><i>${v.dna ? x.c : ""}</i><small class="vz-l">${x.a}</small></span>`).join("")}</div>`;
+    return row(v.first, v.other, v.other ? "Original" : "") + (v.other ? row(v.other, v.first, "Changed") : "") + `<p class="vz-cap">${v.dna ? "Top: DNA. Middle: the RNA copy. Bottom: the amino acid it calls for." : "Top: RNA. Bottom: the amino acid it calls for."}</p>${v.say ? `<p class="vz-breaks">${esc(v.say)}</p>` : ""}`;
+  },
+  keys(v) {
+    const W = 336, w = W / 14, H = 104, whites = [0, 2, 4, 5, 7, 9, 11], on = new Map(v.notes.map(n => [n.up, n.name])), label = (x, y, up, dark) => on.has(up) ? vText(x, y, on.get(up), { size:11, cls:"onnum vz-l" }) : "";
+    let s = ""; for (let i = 0; i < 14; i++) { const up = Math.floor(i / 7) * 12 + whites[i % 7]; s += `<rect class="key${on.has(up) ? " on" : ""}" x="${(i * w + .6).toFixed(1)}" y="0" width="${(w - 1.2).toFixed(1)}" height="${H}" rx="3"/>${label(i * w + w / 2, H - 14, up)}`; }
+    for (let i = 0; i < 14; i++) { if ([2, 6].includes(i % 7)) continue; const up = Math.floor(i / 7) * 12 + whites[i % 7] + 1, x = (i + 1) * w; s += `<rect class="key black${on.has(up) ? " on" : ""}" x="${(x - w * .33).toFixed(1)}" y="0" width="${(w * .66).toFixed(1)}" height="64" rx="3"/>${on.has(up) ? vText(x, 50, on.get(up), { size:9.5, cls:"onnum vz-l" }) : ""}`; }
+    return `${v.named ? `<p class="vz-axis">${esc(v.named)}: ${v.notes.map(n => esc(n.name)).join(" ")}</p>` : ""}${vSvg(W, H, s, v.title)}<p class="vz-cap">Steps between them, in semitones: ${v.gaps.join(", ")}.</p>`;
+  },
+  scansion:v => v.verses.map(l => `<div class="vz-verse">${l.feet.map(f => `<span class="foot${f.odd ? " odd" : ""}"><span class="syl">${f.s.map(s => `<span class="${s.on ? "on" : ""}"><i>${s.on ? "/" : "×"}</i>${esc(s.text)}</span>`).join("")}</span>${f.kind ? `<small class="vz-l">${f.kind}</small>` : ""}</span>`).join("")}</div>${l.name ? `<p class="vz-breaks">${l.name[0].toUpperCase() + l.name.slice(1)}${l.feet.some(f => f.odd) ? ". The marked foot breaks the pattern, which is where to listen" : ""}.</p>` : ""}`).join(""),
+  atom(v) {
+    return `<div class="vz-atoms">${v.atoms.map((a, k) => { const n = a.shells.length, S = 150, c = S / 2, step = n > 3 ? 14 : 17; return `<div>${vSvg(S, S, a.shells.map((e, i) => { const r = 19 + step * (i + 1) - 4; return `<circle class="shell" cx="${c}" cy="${c}" r="${r}"/>${Array.from({ length:e }, (_, j) => { const [x, y] = vPolar(c, c, r, 90 + j * 360 / e); return `<circle class="${i === n - 1 ? "outer" : "inner"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === n - 1 ? 3.8 : 2.8}"/>`; }).join("")}`; }).join("") + `<circle class="num" cx="${c}" cy="${c}" r="16"/>${vText(c, c, a.symbol, { size:13, cls:"onnum" })}`, a.name)}<b>${esc(a.name)}${a.charge ? ` <sup>${Math.abs(a.charge) > 1 ? Math.abs(a.charge) : ""}${a.charge > 0 ? "+" : "−"}</sup>` : ""}</b><small>${a.shells.length ? a.shells.join(", ") : "no electrons left"}</small>${vNote(a.note)}</div>`; }).join("")}</div>`;
+  },
+  circle:v => `<div class="vz-live">${visualLive.circle(v)}</div><label class="vz-slide"><span>Angle</span><output>${niceNumber(v.at.angle)}</output><input type="range" data-vz-slide="angle" min="0" max="360" step="5" value="${v.at.angle}"></label>`,
+  colours(v) {
+    const HEX = ["#d8322f", "#e65a2b", "#f08a24", "#f5b02e", "#f6d743", "#a9c943", "#4a9e48", "#2f9c95", "#2f6fc1", "#4a52b3", "#7b3f9d", "#b0326f"], S = 230, c = S / 2, seg = i => { const a = 90 - i * 30 + 14, b = a - 28, on = v.at.includes(i), R = on ? 106 : 94, r = 52, [x0, y0] = vPolar(c, c, R, a), [x1, y1] = vPolar(c, c, R, b), [x2, y2] = vPolar(c, c, r, b), [x3, y3] = vPolar(c, c, r, a); return `<path fill="${HEX[i]}" opacity="${on ? 1 : .38}" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}A${r} ${r} 0 0 0 ${x3.toFixed(1)} ${y3.toFixed(1)}Z"/>`; };
+    const pts = v.at.map(i => vPolar(c, c, 48, 90 - i * 30).map(x => x.toFixed(1)).join(",")).join(" ");
+    return vSvg(S, S, HEX.map((_, i) => seg(i)).join("") + `<polygon class="join" points="${pts}"/>`, v.title).replace("<svg ", `<svg style="max-width:250px" `) + `<ul class="vz-legend">${v.at.map(i => `<li style="--c:${HEX[i]}"><b class="vz-l">${PAINTS[i][0].toUpperCase() + PAINTS[i].slice(1).replace("-", "‑")}</b></li>`).join("")}</ul>${v.say ? `<p class="vz-breaks">${esc(v.say)}</p>` : ""}`;
+  },
+  climate(v) {
+    const W = 340, H = 208, L = 30, R = 34, T = 24, B = 24, lo = Math.min(0, ...v.m.map(x => x.t)), tt = niceTicks(lo, Math.max(10, ...v.m.map(x => x.t)), 4), t0 = Math.min(lo, tt[0]), t1 = Math.max(...tt, ...v.m.map(x => x.t)) + 2, r1 = Math.max(50, ...v.m.map(x => x.r)) * 1.05, w = (W - L - R) / 12, X = i => L + w * (i + .5), Yt = t => H - B - (t - t0) / (t1 - t0) * (H - T - B), Yr = r => H - B - r / r1 * (H - T - B);
+    return vSvg(W, H, tt.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Yt(t).toFixed(1)}" y2="${Yt(t).toFixed(1)}"/>${vText(L - 5, Yt(t), niceNumber(t), { at:"end", size:10.5, cls:"tick" })}`).join("") + niceTicks(0, r1, 3).map(r => vText(W - R + 5, Yr(r), niceNumber(r), { at:"start", size:10.5, cls:"tick" })).join("") + v.m.map((x, i) => `<rect class="rain" x="${(X(i) - w * .36).toFixed(1)}" y="${Yr(x.r).toFixed(1)}" width="${(w * .72).toFixed(1)}" height="${(H - B - Yr(x.r)).toFixed(1)}" rx="2"/>${vText(X(i), H - B + 12, x.label[0], { size:10.5, cls:"tick" })}`).join("") + `<polyline class="curve" style="--c:var(--vz3)" points="${v.m.map((x, i) => `${X(i).toFixed(1)},${Yt(x.t).toFixed(1)}`).join(" ")}"/>` + vText(2, 9, "Temperature (°C)", { at:"start", size:11, cls:"name" }) + vText(W - 2, 9, "Rain (mm)", { at:"end", size:11, cls:"name" }), v.title) + `<p class="vz-cap">${niceNumber(Math.round(v.rain))} mm of rain in the year. The warmest month is ${niceNumber(+v.range.toFixed(1))}°C above the coldest.</p>`;
+  },
+  ages:v => `<div class="vz-ages"><div class="heads"><b>${typeset(v.heads[0])}</b><span></span><b>${typeset(v.heads[1] || "")}</b></div>${v.rows.map(r => `<div><span class="l"><small>${niceNumber(r.a)}</small><i style="width:${vPct(r.a / v.max * 100)}"></i></span><b class="vz-l">${esc(r.label)}</b><span class="r"><i style="width:${vPct(r.b / v.max * 100)}"></i><small>${niceNumber(r.b)}</small></span></div>`).join("")}</div>`
+});
+visualLive.circle = v => {
+  const S = 260, c = S / 2, R = 92, a = v.at.angle, [x, y] = vPolar(c, c, R, a), sin = Math.sin(a * Math.PI / 180), cos = Math.cos(a * Math.PI / 180), [ax, ay] = vPolar(c, c, 24, a), show = n => (Math.abs(n) < 1e-9 ? 0 : n).toFixed(2).replace("-", "−"), tan = Math.abs(cos) < 1e-9 ? "no value" : show(sin / cos);
+  return vSvg(S, S - 26, `<circle class="shell" cx="${c}" cy="${c - 13}" r="${R}"/><line class="axis" x1="14" x2="${S - 14}" y1="${c - 13}" y2="${c - 13}"/><line class="axis" x1="${c}" x2="${c}" y1="8" y2="${S - 34}"/><g transform="translate(0 -13)"><line class="ink" x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><line class="ink green" stroke-width="4" x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${c}"/><line class="ink red" stroke-width="4" x1="${x.toFixed(1)}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>${a > 4 && a < 360 ? `<path class="ink amber" d="M${c + 24} ${c}A24 24 0 ${a > 180 ? 1 : 0} 0 ${ax.toFixed(1)} ${ay.toFixed(1)}"/>` : ""}<circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/></g>`, "Unit circle") + `<div class="vz-outs three"><div><small>sin, the height</small><b style="color:var(--bad)">${show(sin)}</b></div><div><small>cos, across</small><b style="color:var(--good)">${show(cos)}</b></div><div><small>tan, the slope</small><b>${tan}</b></div></div>`;
+};
+/* What you can do with a diagram once it's there: put it back in order from memory, keep it, be asked to rebuild it in review, ask about
+   it, and save it as a picture. It joins the pictures and videos you save (features/library/media.js), so it syncs and searches like them. */
+const figureRead = source => { const b = splitBlocks(source).find(x => x.type === "fence"), v = b && readVisual(b.form, b.title, b.body); if (v) v.fence = source; return { b, v }; };
+function figureShown(source, opt) { const { b, v } = figureRead(source); return v ? visualHtml(v, opt) : b ? visualFallback(b) : ""; }
+
+/* ---------- Putting it back in order ---------- */
+const orderShuffle = list => { const at = list.map((_, i) => i); do { for (let i = at.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [at[i], at[j]] = [at[j], at[i]]; } } while (at.every((x, i) => x === i)); return at; };
+function orderHtml(v) {
+  const s = v.build, all = visualOrder(v), over = s.done === all.length;
+  return `<div class="vz-made"><ol>${all.slice(0, s.done).map(x => `<li>${typeset(x)}</li>`).join("")}</ol>${over ? `<p class="vz-breaks" role="status">${s.slips ? `All in order, with ${s.slips} ${s.slips === 1 ? "slip" : "slips"}.` : "All in order, first time."}</p>` : `<p class="small muted" role="status">${s.wrong ? "Not that one yet. What comes " : "Tap what comes "}${s.done ? "next" : "first"}.</p><div class="vz-pool">${s.pool.filter(i => i >= s.done).map(i => `<button class="btn" data-act="vz-pick" data-i="${i}">${typeset(all[i])}</button>`).join("")}</div>`}</div>`;
+}
+function orderStart(box) {
+  const v = liveVisuals.get(box.dataset.vz), all = v && visualOrder(v); if (!all) return; v.build = { done:0, slips:0, wrong:false, pool:orderShuffle(all) };
+  box.classList.remove("quiz"); box.classList.add("building"); box.querySelector(".vz-body").innerHTML = orderHtml(v);
+}
+function orderStop(box) { const v = liveVisuals.get(box.dataset.vz); if (!v) return; delete v.build; box.classList.remove("building"); box.querySelector(".vz-body").innerHTML = visualDraw[v.form](v, box.dataset.vz); const b = box.querySelector("[data-act=vz-build]"); if (b) { b.textContent = "Put in order"; b.setAttribute("aria-pressed", "false"); } }
+
+/* ---------- Keeping it ---------- */
+const savedFigure = source => savedMedia().find(m => m.key === mediaKey({ figure:source }));
+const saveFigureLink = source => `<button class="link" data-act="vz-save">${savedFigure(source) ? "Saved" : "Save"}</button>`;
+/* Which lesson or question a diagram is in, found from where it sits on the page. */
+function figureFrom(el) {
+  for (let x = el.parentElement; x && x !== document.body; x = x.parentElement) { const s = x.querySelector("[data-see],[data-see-panel]"); if (s) return mediaFrom(s.dataset.see || s.dataset.seePanel); }
+  const [c, u] = S.tab === "guided" ? currentUnit() : []; return c && u ? mediaFrom(lessonSee(c, u)) : { course:"", topic:"", discipline:"" };
+}
+/* A picture or diagram on a review card. Before you answer, the diagram is in pieces or its labels are hidden. */
+function cardShows(c, blind) {
+  if (c.pic) return mediaImg(c.pic, "recall-pic", blind); if (!c.figure) return "";
+  const { b, v } = figureRead(c.figure); if (!v) return b ? visualFallback(b) : ""; if (!blind) return visualHtml(v, { bare:true });
+  const order = visualOrder(v), html = visualHtml(v, { bare:true }), id = /data-vz="([^"]+)"/.exec(html)?.[1]; if (!id) return html;
+  if (!order) return html.replace('class="vz"', 'class="vz quiz" data-blind'); v.build = { done:0, slips:0, wrong:false, pool:orderShuffle(order) };
+  const box = document.createElement("div"); box.innerHTML = html; const fig = box.firstElementChild; fig.classList.add("building"); fig.dataset.blind = ""; fig.querySelector(".vz-body").innerHTML = orderHtml(v); return box.innerHTML;
+}
+/* The answer has been shown, so the diagram is too. */
+function figureReveal(root) { root?.querySelectorAll("[data-blind]").forEach(box => { delete box.dataset.blind; if (box.classList.contains("building")) orderStop(box); box.classList.remove("quiz"); }); }
+
+/* ---------- As a picture ---------- */
+/* The page draws itself into a picture: the diagram, its styles and its colours, inside an SVG. */
+async function figurePicture(source, width = 460) {
+  const box = document.createElement("div"); box.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px`; box.innerHTML = figureShown(source, { bare:true }); document.body.append(box);
+  const fig = box.firstElementChild; if (!fig) { box.remove(); throw new Error("This diagram can't be made into a picture."); }
+  fig.style.margin = "0"; const h = Math.ceil(fig.getBoundingClientRect().height), css = [], look = getComputedStyle(document.documentElement), vars = new Set();
+  for (const sheet of document.styleSheets) { let rules = []; try { rules = sheet.cssRules; } catch {} for (const r of rules) { if (r.type === 5 || r.selectorText && /\.vz|lessonTable|prism-math|^\*|(^|,)\s*(b|ul|ol|table|th|td|small|code)\b/.test(r.selectorText)) css.push(r.cssText); for (const m of r.cssText.matchAll(/var\((--[\w-]+)/g)) vars.add(m[1]); } }
+  const root = [...vars].map(k => [k, look.getPropertyValue(k).trim()]).filter(x => x[1]).map(x => x.join(":")).join(";"), xml = new XMLSerializer().serializeToString(fig); box.remove();
+  const page = `<div xmlns="http://www.w3.org/1999/xhtml" class="figure-page"><style>${css.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;")}.figure-page{${root};color:${look.getPropertyValue("--fg")};font-family:${look.getPropertyValue("--font").replace(/"/g, "'")};font-size:16px;line-height:1.5}</style>${xml}</div>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}"><foreignObject width="100%" height="100%">${page}</foreignObject></svg>`, img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
+  const canvas = document.createElement("canvas"); canvas.width = width * 2; canvas.height = h * 2; const g = canvas.getContext("2d"); g.scale(2, 2); g.drawImage(img, 0, 0); return canvas.toDataURL("image/png");
+}
+
+Object.assign(actions, {
+  "vz-build":el => { const box = el.closest(".vz"), on = !box.classList.contains("building"); if (!on) return orderStop(box); const q = box.querySelector("[data-act=vz-quiz]"); if (q) { q.textContent = "Hide labels"; q.setAttribute("aria-pressed", "false"); } orderStart(box); el.textContent = "Show the diagram"; el.setAttribute("aria-pressed", "true"); },
+  "vz-pick":el => { const box = el.closest(".vz"), v = liveVisuals.get(box.dataset.vz); if (!v?.build) return; if (+el.dataset.i === v.build.done) { v.build.done++; v.build.wrong = false; } else { v.build.slips++; v.build.wrong = true; } box.querySelector(".vz-body").innerHTML = orderHtml(v); box.querySelector(".vz-pool .btn")?.focus({ preventScroll:true }); },
+  "vz-save":async el => {
+    const v = liveVisuals.get(el.closest(".vz").dataset.vz); if (!v?.fence) return; const had = savedFigure(v.fence); if (had) return openMedia(null, had.id, true);
+    const m = await saveMedia({ figure:v.fence, title:plainMath(v.title || visualForms.get(v.form).name), caption:v.caption || "" }, figureFrom(el)); if (!m) return; el.textContent = "Saved"; toast("Saved in Library. In a few days you'll be asked to rebuild it"); if (S.tab === "vault") renderMedia();
+  },
+  "vz-ask":el => { const q = $("lectureQuery"), v = liveVisuals.get(el.closest(".vz").dataset.vz); if (!q) return; q.closest("details").open = true; if (!q.value.trim()) q.value = `In the diagram “${plainMath(v?.title || "above")}”, `; q.scrollIntoView({ block:"center" }); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+});
 /* "Add a diagram or model" under a lesson: choose the shape of the idea, or let PRISM choose, then draw it with one call or write it
    yourself. What you add is text in the lesson, so it is edited, synced and removed like the rest. */
-const VISUAL_EXAMPLES = { flow:"First step | a short note\nIs it ready?\n  yes -> Carry on\n  no -> Wait\nLast step", cycle:"First\nSecond\nThird | leads back to the first", tree:"The whole\n  One kind\n    An example\n  Another kind", nested:"Country\n  Region\n    City", timeline:"1905 | What happened | why it mattered\n1919 | What came next", layers:"Top\nMiddle\nBottom", network:"Rain -> Crops | + helps them grow\nCrops -> Prices | - more to sell", spectrum:"from: Never\nto: Always\n20 | One thing\n75 | Another", quadrant:"x: Cheap -> Dear\ny: Poor -> Good\n20, 80 | A bargain\n85, 30 | A rip-off", sets:"Cats | purr\nDogs | bark\nCats + Dogs | pets", argument:"claim: What is being argued\nbecause: The main reason\nbut: The best objection\nreply: The answer to it", worked:"$2x + 3 = 11$ | the start\n$2x = 8$ | take 3 from both sides\n$x = 4$ | halve both sides", annotate:"The [key words] in a sentence.\nkey words | what they do", share:"Nitrogen | 78%\nOxygen | 21%\nThe rest | 1%", bars:"First | 12\nSecond | 30\ny: What is measured", line:"1950 | 2.5\n1980 | 4.4\n2020 | 7.8\nx: Year\ny: Billions", scatter:"160 | 5\n172 | 8\n180 | 10\nx: Height (cm)\ny: Shoe size", graph:"slider: r = 5 | 0 to 12 | Interest rate (%)\ncurve: y = 100*(1+r/100)^x | Savings\nx: 0 to 40 | Years\ny: Value (£)\nout: T = 72/r | Years to double | years", sketch:"line 10 60 90 60 | ground\nrect 40 40 20 20 | block\narrow 60 50 85 50 blue | push", compare:"| | One | Other |\n|---|---|---|\n| Cost | low | high |" };
+const VISUAL_EXAMPLES = { flow:"First step | a short note\nIs it ready?\n  yes -> Carry on\n  no -> Wait\nLast step", cycle:"First\nSecond\nThird | leads back to the first", tree:"The whole\n  One kind\n    An example\n  Another kind", nested:"Country\n  Region\n    City", timeline:"1905 | What happened | why it mattered\n1919 | What came next", layers:"Top\nMiddle\nBottom", network:"Rain -> Crops | + helps them grow\nCrops -> Prices | - more to sell", spectrum:"from: Never\nto: Always\n20 | One thing\n75 | Another", quadrant:"x: Cheap -> Dear\ny: Poor -> Good\n20, 80 | A bargain\n85, 30 | A rip-off", sets:"Cats | purr\nDogs | bark\nCats + Dogs | pets", argument:"claim: What is being argued\nbecause: The main reason\nbut: The best objection\nreply: The answer to it", worked:"$2x + 3 = 11$ | the start\n$2x = 8$ | take 3 from both sides\n$x = 4$ | halve both sides", annotate:"The [key words] in a sentence.\nkey words | what they do", share:"Nitrogen | 78%\nOxygen | 21%\nThe rest | 1%", bars:"First | 12\nSecond | 30\ny: What is measured", line:"1950 | 2.5\n1980 | 4.4\n2020 | 7.8\nx: Year\ny: Billions", scatter:"160 | 5\n172 | 8\n180 | 10\nx: Height (cm)\ny: Shoe size", graph:"slider: r = 5 | 0 to 12 | Interest rate (%)\ncurve: y = 100*(1+r/100)^x | Savings\nx: 0 to 40 | Years\ny: Value (£)\nout: T = 72/r | Years to double | years", sketch:"line 10 60 90 60 | ground\nrect 40 40 20 20 | block\narrow 60 50 85 50 blue | push", exchange:"You -> Bank | card number | over a secure line\nBank -> You | a one-time code\nYou -> Bank | the code, sent back\nBank -> Shop | payment approved", ranges:"Plato | 428 to 348 BC | taught Aristotle\nAristotle | 384 to 322 BC\nAlexander | 356 to 323 BC | Aristotle's pupil\nEpicurus | 341 to 270 BC", change:"before: 1750\nafter: 1850\nbecause: steam power\nWhere people worked | at home and in fields | in factories\nWho set the hours | daylight and seasons | the factory clock", arc:"y: Tension\nx: Through the play\nThe ghost appears | 35\nThe play within a play | 70 | Claudius gives himself away\nPolonius killed | 60\nOphelia's death | 45\nThe duel | 98", pyramid:"Hawks | about 10\nSmall birds | hundreds\nInsects | many thousands\nPlants | the base everything rests on", hub:"centre: Frankenstein\nAmbition | Victor wants to be a creator\nIsolation | everyone ends up alone\nResponsibility | he runs from what he made\nNature | the only thing that heals him\nJustice | an innocent woman hangs", gloss:"Je | ne | sais | pas\nI | not | know | not\n= I don't know", formula:"$F = G\\frac{Mm}{r^2}$\nF | the pull between them | newtons\nG | a fixed number for the whole universe\nM | one mass | kg\nm | the other mass | kg\nr | the distance between their centres | metres", split:"unit: %\nSunlight -> Reflected | 30\nSunlight -> Air | 20\nSunlight -> Ground | 50\nGround -> Evaporation | 25\nGround -> Radiated heat | 18\nGround -> Rising air | 7", funnel:"Grass | 10,000 kJ\nRabbits | 1,000 kJ | most is used keeping warm\nFoxes | 100 kJ", analogy:"heads: An electric circuit | Water in pipes\nVoltage = Water pressure | both push\nCurrent = Flow of water\nResistance = A narrow pipe | both slow the flow\nbreaks: Cut a pipe and water spills out. Cut a wire and everything just stops.", grid:"rows: You\ncolumns: Your partner\n| | Stays quiet | Talks |\n| Stays quiet | 1 year each | *10 years for you* |\n| Talks | you go free | 5 years each |", balance:"sides: Keep the monarchy | Abolish it\n+ Stands above party politics\n+ Popular | most polls show support\n- Nobody chose them | power by birth\n- Costs public money\nverdict: It turns on whether being chosen matters more than being neutral.", voices:"Bentham | Add up the pleasure and pain for everyone. Nothing else counts.\nKant | Never use a person merely as a tool, whatever good it does.\nAristotle | Ask what a wise and decent person would do here.", outof:"total: 1000\nHave it, and test positive | 9 | nearly everyone who is ill\nDon't have it, but test positive | 90 | ten times as many\nrest: Clear", spread:"x: Marks\nClass A | 48, 50, 52, 53, 55, 55, 58, 60\nClass B | 20, 35, 48, 55, 56, 70, 82, 91", compare:"| | One | Other |\n|---|---|---|\n| Cost | low | high |" };
 const VISUAL_FENCE = /(^|\n)[ \t]*```([\w-]+)[ \t]*:?[ \t]*([^\n]*)\n([\s\S]*?)\n?[ \t]*```(?=\n|$)/g;
 /* Every diagram in a lesson, with where it is. */
 function lessonVisuals(b) {
@@ -11280,7 +11633,7 @@ function lessonVisuals(b) {
   return out;
 }
 function setSection(u, i, text) { u.body.sections[i].text = text.replace(/\n{3,}/g, "\n\n").trim(); u.body.why = u.body.sections.map(s => s.title + "\n" + s.text).join("\n\n"); }
-const visualOptions = topic => { const own = specialVisuals(topic), opt = ([k, x]) => `<option value="${k}">${esc(x.name)}</option>`; return `<option value="">Whatever fits best</option>${own.length ? `<optgroup label="Made for this topic">${own.map(opt).join("")}</optgroup>` : ""}<optgroup label="For any topic">${[...visualForms].filter(([, x]) => !x.when).map(opt).join("")}</optgroup>`; };
+const visualOptions = topic => { const own = specialVisuals(topic), opt = ([k, x]) => `<option value="${k}">${esc(x.name)}</option>`; return `<option value="">Whatever fits best</option>${own.length ? `<optgroup label="Made for this topic">${own.map(opt).join("")}</optgroup>` : ""}${Object.entries(VISUAL_GROUPS).map(([g, name]) => `<optgroup label="${name}">${[...visualForms].filter(([, x]) => x.group === g).map(opt).join("")}</optgroup>`).join("")}`; };
 function visualPanel(c, u) {
   const b = u.body, topic = `${c.title} ${u.name} ${u.goal}`, here = lessonVisuals(b), old = parseFigure(b.diagram, b, true);
   return `<details class="item" id="visualPanel"><summary>Add a diagram or model</summary><div class="stack">
@@ -11292,8 +11645,7 @@ function visualPanel(c, u) {
     ${here.length || old ? `<div class="stack" id="visualHere"><strong>In this lesson</strong>${here.map((x, i) => `<div class="spread"><span>${typeset(x.title || visualForms.get(x.form).name)}</span><span class="row"><button class="link" data-act="visual-edit" data-i="${i}">Edit</button><button class="link" data-act="visual-remove" data-i="${i}">Remove</button></span></div>`).join("")}${old ? `<div class="spread"><span>${esc(old.title)}</span><button class="link" data-act="remove-figure">Remove</button></div>` : ""}</div>` : ""}</div></details>`;
 }
 let visualEditing = null; // The diagram being changed, so saving replaces it instead of adding another.
-const visualFence = (form, title, body) => "```" + form + ": " + title.replace(/\n/g, " ").trim() + "\n" + body.replace(/```/g, "").trim() + "\n```";
-function visualPreview() { const k = $("visualKind").value, t = $("visualText").value, box = $("visualPreview"); if (!k || (!t.trim() && !visualForms.get(k).when)) { box.innerHTML = ""; return null; } const v = readVisual(k, $("visualTitle").value, t); box.innerHTML = v ? visualHtml(v) : `<p class="small muted">Nothing to draw yet. Follow the example's pattern, one item on each line.</p>`; return v; }
+function visualPreview() { const k = $("visualKind").value, t = $("visualText").value, box = $("visualPreview"); if (!k || (!t.trim() && !visualForms.get(k).when)) { box.innerHTML = ""; return null; } const v = readVisual(k, $("visualTitle").value, t); box.innerHTML = v ? visualHtml(v, { bare:true }) : `<p class="small muted">Nothing to draw yet. Follow the example's pattern, one item on each line.</p>`; return v; }
 $("guidedView").addEventListener("change", e => {
   if (e.target.id !== "visualKind") return; const k = e.target.value, x = visualForms.get(k), box = $("visualText");
   $("visualUse").textContent = x ? `Good for ${x.for}.` : "PRISM picks the shape that shows this lesson best.";
@@ -11333,7 +11685,9 @@ function acceptFlash(x){
 function cleanRecall(t){
  return String(t||"").replace(/(?:^|(?<=[.!?])\s+)(?:accept (?:any |a |all )?(?:defensible|equivalent|valid|alternative|reasonable|correct)|award (?:full |partial )?(?:credit|marks)|acceptable answers?\b|deduct (?:points|marks)|the (?:student|learner) must\b)[^]*$/i,"").trim();
 }
-function recallPair(card){
+// A diagram inside a question or answer is put into words, because a card holds only a line or two.
+function recallPair(card){const p=recallParts(card);return p.front.includes("```")||p.back.includes("```")?{...p,front:fenceToWords(p.front),back:fenceToWords(p.back)}:p;}
+function recallParts(card){
  const prefix=card.topic+" · ";
  const source=String(card.scenario||""),question=source.startsWith(prefix)?source.slice(prefix.length):source;
  const original=String(card.expertKey||"");
@@ -11999,11 +12353,12 @@ ${refs.length?"Collate the sources and cross-check their claims. Cite only mater
 }
 function newLecturePrompt(c,u,refs){
  // What never changes comes first, so a provider that reuses the start of a prompt has most of this one ready.
- const brief=paceFor(c,u).depth==="brief",visuals=paceFor(c,u).visual!=="off";
+ const pace=paceFor(c,u),visuals=pace.visual!=="off",amount=pace.depth==="brief"?"one":pace.visual==="often"?"one in nearly every section, up to four":"one or two";
+ const used=visuals?[...new Set(c.lessons.filter(x=>x!==u&&x.body?.sections).flatMap(x=>lessonVisuals(x.body).map(v=>v.form)))]:[];
  return `${novemberStyle.split("The standard for feedback:")[0].replace(/- Put any worked example.*?\n/,"").replace(/- Use plain text inside JSON strings.*?\n/,"")}
 Match the voice, not the example's subject.
-${visuals?visualGuide("",brief?"one":"one or two"):TEXT_GUIDE}
-${lectureContext(c,u,refs)}${visuals?specialGuide(c.title+" "+u.name+" "+u.goal):""}
+${visuals?visualGuide("",amount):TEXT_GUIDE}
+${lectureContext(c,u,refs)}${visuals?specialGuide(c.title+" "+u.name+" "+u.goal):""}${used.length?"\nKinds of diagram earlier lessons used: "+used.join(", ")+". Where another kind shows the idea as well, use that one.":""}
 Use overview as the opening paragraph the student reads first. Give them a way into the central idea in two or three everyday sentences, roughly 35–65 words. Start with a familiar observation, a simple case or a striking detail from the evidence. Explain the basic relationship in ordinary words so a newcomer can follow it. Save specialist vocabulary, lists of conditions and the full conclusion for the body. Avoid a synopsis, a quiz or a tour of what comes next.
 ${isPredicateLesson(c.title,u,{})?"For quantified inference include a line-by-line instantiation and derivation with each rule named. Distinguish propositional abstraction from the quantified argument.":""}
 Move into depth in the first section. Pick up the opening detail. Explain the actors and their relationship in plain language, then explain the mechanism before symbols. Motivate notation by a question and define each symbol. Work through an application and its limits. Explicitly resolve the opening case. Each section must add a distinct inference within the overall word guide. Do not repeat the opening or spend a whole section on basics. Even at advanced or accelerated settings keep this short entry point. In later lessons use a fresh case that builds on prior work. Let the chosen level and pace govern the reasoning that follows. Keep the full intellectual substance of the lecture.
@@ -12151,7 +12506,7 @@ async function preparePractice(c,u,button,background=false){
  const prompt=`Set practice on this finished lecture. ${testBrief(p,concepts)} ${teachingBrief(c.discipline,u.mode)}
 ${assessmentBrief(c.discipline,u.mode,c.title+" "+u.name)} Use constructed responses. Assess only lecture ${c.lessons.indexOf(u)+1} of ${c.lessons.length}, objective ${JSON.stringify(u.goal)}. Do not assume future lectures. ${assessmentContext(u)}
 ${recallBrief} Aim for 40–75 words per question, maximum 110. Keep all marker instructions in the hidden reason. Give every question a different reasoning operation, not a reskinned problem. In logic use e.g. formalisation, error analysis and constructing a countermodel if taught. Only require independent application of explained skills. Skill stages in order: ${JSON.stringify(u.skills?.map(skillStage))}.
-Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. ${TEXT_SHORT} Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"flash":{"front":"","back":""},"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
+Assign level 1 recall, 2 explanation, 3 application, 4 independent transfer to a new context or 5 critical evaluation to each task. Reserve the final task for genuine transfer or evaluation where appropriate. Students must be able to solve each fresh case from the lecture. Include all required information in the question. ${TEXT_SHORT} Where reading a diagram is part of the skill, a question may show one as evidence, fenced as in the lecture but with new content. Mark interpretive answers by evidence. Respond only with JSON {"tasks":[{"flash":{"front":"","back":""},"operation":"reasoning type","question":"","answer":"","reason":"","level":3,"covers":[1]}]}. Lecture data:
 ${taughtText(b)}`;
  // Questions that pass are kept, and only the rest are written again.
  const kept=[],uncovered=()=>concepts.map((_,i)=>i+1).filter(n=>!kept.some(t=>t.covers.includes(n)));
@@ -12548,7 +12903,7 @@ const demandRules={
 };
 function tempoDefaults(){
  const d=S.ai.guidedStudy||{};
- return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:d.visual==="off"?"off":"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
+ return {depth:Object.hasOwn(depthGuide,d.depth)?d.depth:"standard",visual:["off","often"].includes(d.visual)?d.visual:"auto",adaptive:d.adaptive!==false,breadth:[1,2,3].includes(d.breadth)?d.breadth:2,questions:[1,2,3].includes(d.questions)?d.questions:2,demand:Object.hasOwn(demandNames,d.demand)?d.demand:"analyse"};
 }
 function tempoSummary(p){
  return `${tempoNames[p.breadth]} · ${p.depth||"standard"} depth${p.adaptive?" · adaptive":""} · ${p.questions} question${p.questions===1?"":"s"} · ${demandNames[p.demand]}`;
@@ -13776,10 +14131,10 @@ function dailyRecallHtml(p) {
   const card = p.card && queue().find(c => c.id === p.card), row = !p.card && focusPool().find(r => r.key === p.row);
   if (!card && !row) return `<p>This one has changed or isn't due any more.</p><div>${dailyBtn("next", "Carry on", true)}</div>`;
   const q = card ? recallPair(card) : { front:row.q.question, back:row.q.answer }, detail = q.detail || (row ? row.q.reason : "");
-  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card?.pic ? mediaImg(card.pic, "recall-pic", !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>
+  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card && !card.figure ? cardShows(card, !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>${card?.figure ? cardShows(card, !p.shown) : ""}
     ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span><p>${esc(p.reply)}</p></div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
       <div class="row">${dailyBtn("missed", "Not yet")}${dailyBtn("had", "I had it", true)}</div>`
-    : `<textarea id="dailyReply" rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
+    : `<textarea id="dailyReply"${card?.figure ? " hidden" : ""} rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
 }
 /* Your own ideas, with the right ones among them. */
 function hintNames(x) {
@@ -13788,7 +14143,7 @@ function hintNames(x) {
 }
 /* A picture from the lesson behind an idea, so what you just did and what you saw join up. */
 function ideaPicture(id) {
-  if (!id.startsWith("L|")) return ""; const [, cid, ...k] = id.split("|"), { c, u } = findUnit(cid, k.join("|")), p = u?.body?.see?.pics?.[0]; if (!p) return "";
+  if (!id.startsWith("L|")) return ""; const [, cid, ...k] = id.split("|"), { c, u } = findUnit(cid, k.join("|")), p = u?.body?.see?.pics?.[0]; if (!p) { const v = u?.body && lessonVisuals(u.body)[0]; return v ? lessonText(v.raw) : ""; } // Its diagram does as well when there is no picture.
   return `<div class="see-slot" data-see="${esc(lessonSee(c, u))}" data-n="${p.section}">${seePicHtml(p)}</div>`;
 }
 function caseHtml(x) {
@@ -13944,8 +14299,10 @@ Object.assign(actions, { "daily-widget":() => { if (NATIVE.addWidget?.() === fal
    and come back in review as "what does this show?". Only the details sync, not the picture files, which keeps syncing quick. */
 const MEDIA_KEY = "prism_media", MEDIA_ASK_DAYS = 3;
 const savedMedia = () => load(MEDIA_KEY, []);
-const mediaKey = x => x.own ? "own:" + x.own : x.full || x.url;
+const mediaKey = x => x.figure ? "fig:" + hashText(x.figure) : x.own ? "own:" + x.own : x.full || x.url;
 const savedAs = x => savedMedia().find(m => m.key === mediaKey(x));
+/* "pic", "vid" or "fig". A diagram is kept as its text, so it needs no file, works offline and syncs. */
+const mediaIs = x => x.figure ? "fig" : !x.type || x.type === "image" ? "pic" : "vid";
 let mediaShown = null, mediaFind = "", mediaKind = "";
 function changeMedia(id, fn) {
   const all = savedMedia(), m = all.find(x => x.id === id); if (!m) return null;
@@ -13971,19 +14328,19 @@ async function keptPicture(id) { return id ? (await kv.get("media:" + id))?.url 
 /* ---------- Saving ---------- */
 function pictureCard(m) {
   const all = queue(); if (all.some(c => c.mediaId === m.id)) return;
-  const base = m.kind === "pic" ? `What does this picture show, and what does it help explain?` : `What did you take from the video “${m.title}”?`, where = m.topic ? ` (${m.topic})` : ""; let scenario = base + where, n = 1;
+  const base = m.kind === "fig" ? `Rebuild the diagram “${m.title}”.` : m.kind === "pic" ? `What does this picture show, and what does it help explain?` : `What did you take from the video “${m.title}”?`, where = m.topic ? ` (${m.topic})` : ""; let scenario = base + where, n = 1;
   while (all.some(c => recallKey(c.scenario) === recallKey(scenario))) scenario = `${base}${where} · ${++n}`;
   const expertKey = mediaAnswer(m); if (!expertKey) return;
-  addCards([{ mediaId:m.id, kind:"card", topic:m.course || m.topic || "Saved pictures", discipline:m.discipline || "", scenario, expertKey, dueAt:Date.now() + MEDIA_ASK_DAYS * DAY, ...(m.kind === "pic" ? { pic:{ id:m.id, own:m.own || "", url:m.url, caption:m.caption, title:m.title, w:m.w, h:m.h } } : {}) }]);
+  addCards([{ mediaId:m.id, kind:"card", topic:m.course || m.topic || "Saved pictures", discipline:m.discipline || "", scenario, expertKey, dueAt:Date.now() + MEDIA_ASK_DAYS * DAY, ...(m.kind === "fig" ? { figure:m.figure } : m.kind === "pic" ? { pic:{ id:m.id, own:m.own || "", url:m.url, caption:m.caption, title:m.title, w:m.w, h:m.h } } : {}) }]);
 }
-const mediaAnswer = m => (m.kind === "pic" ? [m.caption || m.title, m.note, m.mine && `Your note: ${m.mine}`] : [m.mine]).filter(Boolean).join("\n\n");
+const mediaAnswer = m => (m.kind === "fig" ? [visualWords(m.figure), m.mine && `Your note: ${m.mine}`] : m.kind === "pic" ? [m.caption || m.title, m.note, m.mine && `Your note: ${m.mine}`] : [m.mine]).filter(Boolean).join("\n\n");
 const dropMediaCard = id => { const all = queue(), c = all.find(x => x.mediaId === id); if (!c) return; remember(idOf(c)); save("prism_spaced_queue", all.filter(x => x !== c)); counts(); };
 async function saveMedia(x, from) {
   const had = savedAs(x); if (had) return had;
-  const isPic = !x.type || x.type === "image", m = { id:x.own || uid(), key:mediaKey(x), kind:isPic ? "pic" : "vid", at:Date.now(), edited:Date.now(), rev:1, mine:"", ...from };
-  ["url", "full", "title", "caption", "by", "from", "license", "link", "note", "w", "h", "own", "type", "embedUrl", "thumb", "secs", "moments"].forEach(k => { if (x[k]) m[k] = x[k]; });
+  const kind = mediaIs(x), isPic = kind === "pic", m = { id:x.own || uid(), key:mediaKey(x), kind, at:Date.now(), edited:Date.now(), rev:1, mine:"", ...from };
+  ["url", "full", "title", "caption", "by", "from", "license", "link", "note", "w", "h", "own", "type", "embedUrl", "thumb", "secs", "moments", "figure"].forEach(k => { if (x[k]) m[k] = x[k]; });
   if (!save(MEDIA_KEY, [m, ...savedMedia()])) { toast("Couldn't save it. Your storage may be full.", true); return null; }
-  revive(m.id); syncSoon(); if (isPic) pictureCard(m);
+  revive(m.id); syncSoon(); if (kind !== "vid") pictureCard(m);
   if (isPic && !m.own) pictureData(m.url).then(url => kv.set("media:" + m.id, { url })).catch(() => {}); // It still shows online without a copy.
   return m;
 }
@@ -13997,17 +14354,17 @@ const saveLink = x => savedAs(x) ? `<button class="link" data-act="media-open" d
 
 /* ---------- One picture or video, up close ---------- */
 function mediaHtml() {
-  const { x, saved:m, id } = mediaShown, isPic = m ? m.kind === "pic" : !x.type || x.type === "image", p = m || x, card = m && queue().some(c => c.mediaId === m.id), text = seeContext(id, m);
-  return `${isPic ? `<button class="media-big" data-act="media-zoom" aria-label="Zoom the picture">${mediaImg(p)}</button>` : seeVidHtml({ ...p, type:p.type || "youtube" }, true)}
+  const { x, saved:m, id } = mediaShown, kind = m ? m.kind : mediaIs(x), isPic = kind === "pic", isFig = kind === "fig", p = m || x, card = m && queue().some(c => c.mediaId === m.id), text = seeContext(id, m);
+  return `${isFig ? figureShown(p.figure, { save:false }) : isPic ? `<button class="media-big" data-act="media-zoom" aria-label="Zoom the picture">${mediaImg(p)}</button>` : seeVidHtml({ ...p, type:p.type || "youtube" }, true)}
     ${p.note ? `<p><b>What to look for.</b> ${typeset(p.note)}</p>` : ""}${isPic && p.caption ? `<p class="small">${esc(p.caption)}</p>` : ""}
-    <p class="small muted">${p.link || p.full ? `<a href="${esc(safeUrl(p.link) || safeUrl(p.full))}" target="_blank" rel="noopener">${esc(seeCredit(p) || "Source")}</a>` : esc(p.own ? "Added by you. The picture itself stays on the device you added it on." : seeCredit(p))}${p.topic ? ` · ${esc(p.topic)}` : ""}</p>
-    ${m ? `<label class="field"><span>Your note</span><textarea id="mediaNote" rows="3" maxlength="2000" placeholder="${isPic ? "What does it make clearer?" : "What did you take from it?"}">${esc(m.mine || "")}</textarea></label>
-      <label class="check"><input type="checkbox" id="mediaRemind"${card ? " checked" : ""}><span>${isPic ? "Ask me what this shows, in review" : "Ask me what I took from it, in review. Write a note first"}</span></label>` : ""}
+    ${isFig ? `<p class="small muted">${esc([p.topic, p.course].filter(Boolean).join(" · "))}</p>` : ""}<p class="small muted"${isFig ? " hidden" : ""}>${p.link || p.full ? `<a href="${esc(safeUrl(p.link) || safeUrl(p.full))}" target="_blank" rel="noopener">${esc(seeCredit(p) || "Source")}</a>` : esc(p.own ? "Added by you. The picture itself stays on the device you added it on." : seeCredit(p))}${p.topic ? ` · ${esc(p.topic)}` : ""}</p>
+    ${m ? `<label class="field"><span>Your note</span><textarea id="mediaNote" rows="3" maxlength="2000" placeholder="${isPic || isFig ? "What does it make clearer?" : "What did you take from it?"}">${esc(m.mine || "")}</textarea></label>
+      <label class="check"><input type="checkbox" id="mediaRemind"${card ? " checked" : ""}><span>${isFig ? "Ask me to rebuild it, in review" : isPic ? "Ask me what this shows, in review" : "Ask me what I took from it, in review. Write a note first"}</span></label>` : ""}
     ${(m?.asks || x?.asks || []).map(a => `<div><p><b>${esc(a.q)}</b></p>${lessonText(a.a)}</div>`).join("")}
     ${text ? `<form id="mediaAsk" class="ask-own"><input id="mediaQ" type="text" maxlength="400" autocomplete="off" aria-label="Your question about this" placeholder="Ask about this"><button class="btn" type="submit">Ask</button></form>` : ""}`;
 }
 function mediaFoot() {
-  const { x, saved:m } = mediaShown, isPic = m ? m.kind === "pic" : !x.type || x.type === "image", there = m && (m.cid && findUnit(m.cid, m.lesson).u || m.question && questions().some(q => q.id === m.question));
+  const { x, saved:m } = mediaShown, isPic = (m ? m.kind : mediaIs(x)) !== "vid", there = m && (m.cid && findUnit(m.cid, m.lesson).u || m.question && questions().some(q => q.id === m.question));
   return `${m ? "" : `<button class="btn primary" data-act="media-keep">Save to Library</button>`}${isPic ? `<button class="btn" data-act="media-file">Save to device</button>` : ""}${there && mediaShown.library ? `<button class="btn" data-act="media-go">Open where it's from</button>` : ""}${m ? `<button class="link" data-act="media-remove">Remove from Library</button>` : ""}`;
 }
 function mediaDraw() { $("mediaTitle").textContent = (mediaShown.saved || mediaShown.x).title || "Picture"; $("mediaBody").innerHTML = mediaHtml(); $("mediaFoot").innerHTML = mediaFoot(); }
@@ -14016,15 +14373,15 @@ const seeItem = (id, key) => { const s = seeTarget(id)?.see; return [...(s?.pics
 const seeContext = (id, m) => seeTarget(id || "")?.x || (m?.caption || m?.note ? { title:m.topic || m.title, idea:"", sections:[] } : null);
 async function askMedia(question) {
   const shown = mediaShown, p = shown.saved || shown.x, x = seeContext(shown.id, shown.saved);
-  const r = await ai(`Answer one question about a picture or video that sits beside something the reader is learning. ${SOURCE_RULE} You can't see it. You only have its title, caption and description, so say so plainly if the answer depends on a detail they don't give, and tell the reader where to look for it. Answer in 2 to 5 sentences, and tie it to the idea they're learning. Return JSON {"answer":""}
-${JSON.stringify({ title:p.title, caption:p.caption, whatToLookFor:p.note, learning:{ about:x.title, idea:x.idea, text:x.sections.map(s => s.text).join("\n").slice(0, 3500) }, earlier:(p.asks || []).slice(-2), question })}`, { job:"judge", fresh:true });
+  const r = await ai(`Answer one question about a picture or video that sits beside something the reader is learning. ${SOURCE_RULE} ${p.figure ? "It is a diagram, and you have the lines it is drawn from." : "You can't see it. You only have its title, caption and description, so say so plainly if the answer depends on a detail they don't give, and tell the reader where to look for it."} Answer in 2 to 5 sentences, and tie it to the idea they're learning. Return JSON {"answer":""}
+${JSON.stringify({ title:p.title, ...(p.figure ? { diagram:p.figure } : { caption:p.caption }), whatToLookFor:p.note, learning:{ about:x.title, idea:x.idea, text:x.sections.map(s => s.text).join("\n").slice(0, 3500) }, earlier:(p.asks || []).slice(-2), question })}`, { job:"judge", fresh:true });
   const a = asText(r?.answer); if (!a) throw new AIError("No answer came back. Try again.");
   const add = m => { m.asks = [...(m.asks || []), { q:question, a }].slice(-8); };
   if (shown.saved) shown.saved = changeMedia(shown.saved.id, add) || shown.saved; else add(shown.x);
   if (mediaShown === shown && $("mediaDlg").open) mediaDraw();
 }
 async function saveToDevice() {
-  const p = mediaShown.saved || mediaShown.x, url = p.own ? await keptPicture(p.own) : await pictureData(p.url).catch(() => keptPicture(p.id)); if (!url) throw new Error("The picture isn't on this device.");
+  const p = mediaShown.saved || mediaShown.x, url = p.figure ? await figurePicture(p.figure) : p.own ? await keptPicture(p.own) : await pictureData(p.url).catch(() => keptPicture(p.id)); if (!url) throw new Error("The picture isn't on this device.");
   const type = /^data:([^;]+)/.exec(url)[1], name = `${(p.title || "picture").replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 60) || "picture"}.${{ "image/png":"png", "image/jpeg":"jpg", "image/gif":"gif", "image/webp":"webp", "image/svg+xml":"svg" }[type] || "img"}`;
   if (NATIVE) return NATIVE.saveFile(name, type, url); // The app writes the picture itself, not the text.
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); toast("Picture saved to your downloads");
@@ -14039,11 +14396,11 @@ function renderOlder() {
 function renderMedia() {
   const box = $("mediaLibrary"); if (!box) return; const all = savedMedia(), q = seeWords(mediaFind).map(stem2);
   if (!all.length) { box.innerHTML = ""; return; }
-  const show = all.filter(m => (!mediaKind || m.kind === mediaKind) && (!q.length || (w => q.every(t => w.has(t)))(new Set(seeWords([m.title, m.caption, m.note, m.mine, m.course, m.topic].join(" ")).map(stem2)))));
+  const show = all.filter(m => (!mediaKind || m.kind === mediaKind) && (!q.length || (w => q.every(t => w.has(t)))(new Set(seeWords([m.title, m.caption, m.note, m.mine, m.course, m.topic, m.figure && visualWords(m.figure)].join(" ")).map(stem2)))));
   const typing = document.activeElement?.id === "mediaQ2" ? $("mediaQ2").selectionStart : -1;
-  box.innerHTML = `<div class="view-head"><div><h2>Pictures and videos</h2><p class="muted">${all.length} saved from your lessons and questions.</p></div></div>
-    <div class="row"><input id="mediaQ2" type="text" aria-label="Search saved pictures and videos" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"]].map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
-    ${show.length ? `<div class="media-grid">${show.slice(0, 120).map(m => `<button class="media-tile" data-act="media-view" data-id="${esc(m.id)}">${m.kind === "pic" ? mediaImg(m) : `<span class="see-thumb">${m.thumb ? `<img src="${esc(safeUrl(m.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span></span>`}<span>${esc(m.title)}</span><span class="small muted">${esc(m.topic || m.course)}</span></button>`).join("")}</div>` : `<p class="muted">Nothing saved matches that.</p>`}`;
+  box.innerHTML = `<div class="view-head"><div><h2>Pictures, videos and diagrams</h2><p class="muted">${all.length} saved from your lessons and questions.</p></div></div>
+    <div class="row"><input id="mediaQ2" type="text" aria-label="Search what you saved" placeholder="Search" value="${esc(mediaFind)}"><div class="seg">${[["", "All"], ["pic", "Pictures"], ["vid", "Videos"], ["fig", "Diagrams"]].filter(([k]) => !k || all.some(m => m.kind === k)).map(([k, t]) => `<button data-act="media-kind" data-v="${k}" aria-pressed="${mediaKind === k}">${t}</button>`).join("")}</div></div>
+    ${show.length ? `<div class="media-grid">${show.slice(0, 120).map(m => `<button class="media-tile" data-act="media-view" data-id="${esc(m.id)}">${m.kind === "fig" ? `<span class="fig-thumb" aria-hidden="true">${figureShown(m.figure, { bare:true })}</span>` : m.kind === "pic" ? mediaImg(m) : `<span class="see-thumb">${m.thumb ? `<img src="${esc(safeUrl(m.thumb))}" alt="" loading="lazy">` : ""}<span class="play" aria-hidden="true"></span></span>`}<span>${esc(m.title)}</span><span class="small muted">${esc(m.topic || m.course)}</span></button>`).join("")}</div>` : `<p class="muted">Nothing saved matches that.</p>`}`;
   if (typing >= 0) { $("mediaQ2").focus(); $("mediaQ2").setSelectionRange(typing, typing); }
 }
 
