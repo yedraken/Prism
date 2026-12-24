@@ -48,7 +48,7 @@ function usePanel(c, u) {
     ${list.length ? `<div class="stack">${list.map(y => `<button class="ask-next" data-act="use-open" data-id="${esc(y.id)}"><span class="small muted">${y.reply?.sound ? "Used" : y.reply ? "Not yet, try again" : y.own ? "Yours" : "New"}</span>${esc(y.where)}</button>`).join("")}</div>` : ""}
     <div class="row">${useBtn("use-find", list.length ? "Find three more" : "Find me something real", !list.length)}</div>
     <details id="useOwn"><summary>Use something of my own</summary><div class="stack"><label class="field"><span>Paste or describe it: an argument you read, a decision, a rule, a problem at work</span><textarea id="useMaterial" rows="4" maxlength="2400"></textarea></label><div class="row">${useBtn("use-own", "Work on this")}</div></div></details>`;
-  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}${x || busyHere ? "" : usedAgain(c, u) + deepLine(fromLesson(c, u), "One problem, taken apart in short steps, to find out what you really understand.")}</section>`;
+  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}${x || busyHere ? "" : usedAgain(c, u) + deepLine(fromLesson(c, u), "One real problem in short steps, from what you just read up to master's level.")}</section>`;
 }
 Object.assign(actions, {
   "use-find": () => useCall("Finding places this turns up…", useCasesPrompt, { strong:true, job:"workout", formal:useHere().u?.mode === "formal", fresh:true }, (raw, cid, key) => {

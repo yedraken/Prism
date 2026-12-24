@@ -82,7 +82,7 @@ async function plantedTest() {
 function setStab(s) {
   if(s==="study")renderTempoSettings();
   if (s === "models") renderScores();
-  if (s === "diag") renderDiag();
+  if (s === "diag") { renderDiag(); renderDevTests(); }
   document.querySelectorAll('#setDlg [role=tab]').forEach(b => b.setAttribute("aria-selected", b.dataset.s === s));
   document.querySelectorAll('#setDlg .stack[data-s]').forEach(p => p.hidden = p.dataset.s !== s);
 }

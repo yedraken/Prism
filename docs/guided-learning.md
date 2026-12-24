@@ -35,13 +35,13 @@ Lessons can hold tables, formulas and 37 general kinds of diagram, and tools for
 
 Starting practice normally costs three calls. The question writer receives the saved lecture. An independent solver sees the questions without their keys, then an auditor compares solutions. One retry can regenerate just the practice. Answer checks cost one call per attempt. Coverage shows which questions test each idea. A material review concern blocks practice until a replacement passes review. If review is unavailable the reader displays a warning. The course paper uses the lecture text and retains independent solution and marking checks.
 
-## Today → Compare lecture writing
+## Settings → Developer → Compare lecture writing
 
 Choose one of seven November topics. Three shuffled drafts use the same source packet and selected writing model. The older prompts are reconstructions. They do not reproduce historical model versions, planning or review passes. Optional visuals cost three additional calls. Importing the original November AI log adds a matching fourth lecture locally. Its historical sources and settings can differ. Imported log contents are never used as prompts. Ratings and imported lectures are held in memory. Download the scored comparison after revealing labels.
 
 Rate depth, clarity and engagement at 20% each, accuracy at 15%, breadth and examples at 10% each and visual usefulness at 5%. Scores are normalized over rated dimensions. Flag factual errors separately. Compare writing alone first.
 
-## Today → Test the AI tutor
+## Settings → Developer → Test the AI tutor
 
 Select from thirteen topics. A first-lecture test normally costs three calls per topic. Including practice and two sample attempts brings this to nine before retries. The report records review concerns, source counts and generated material. Tests use provider and logging settings and leave the course library unchanged. Automated checks do not measure teaching quality.
 

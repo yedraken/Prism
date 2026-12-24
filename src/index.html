@@ -265,7 +265,7 @@
       <button role="tab" data-act="stab" data-s="sources" aria-selected="false">Sources</button>
       <button role="tab" data-act="stab" data-s="clip" aria-selected="false">Web clipper</button>
       <button role="tab" data-act="stab" data-s="data" aria-selected="false">Backup &amp; reset</button>
-      <button role="tab" data-act="stab" data-s="diag" aria-selected="false">Diagnostics</button>
+      <button role="tab" data-act="stab" data-s="diag" aria-selected="false">Developer</button>
     </div>
 <div class="stack" data-s="study" hidden>
  <h3>Guided learning</h3>
@@ -373,7 +373,8 @@
     </div>
 
     <div class="stack" data-s="diag" hidden>
-      <div class="stack">
+      <div class="stack" id="devTests"></div>
+      <div class="stack lec-block">
         <h3>Record AI replies</h3>
         <label class="check"><input data-flag="logAI" type="checkbox"><span>Keep the last 60 AI calls on this device: what was asked, the reply, the AI's thinking where the provider shares it, timings, and any problems found in the reply. Use it to see where prompts need improving. It holds your sources and answers, but never your API keys.</span></label>
         <div class="row"><button class="btn" data-act="log-export">Download AI log</button><button class="btn" data-act="log-clear">Clear log</button></div>

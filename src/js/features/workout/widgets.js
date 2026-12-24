@@ -50,7 +50,7 @@ function widgetHtml(c, i) {
 const flagBtn = (c, i) => c.flagged ? `<p class="small sample-tag">${esc(c.flagNote || "Flagged, so this won't count.")}</p>` : c.st?.done ? `<button class="link flag" data-act="flag" data-k="step" data-i="${i}">Looks wrong?</button>` : "";
 const stepLocked = st => { const w = Math.ceil(((st.lockUntil || 0) - Date.now()) / 1000); if (w > 0) { toast(`Read the hint first. You can try again in ${w} second${w === 1 ? "" : "s"}.`); return true; } return false; };
 /* 2.0: no lockout by default. A wrong tap already costs marks and greys out that option, so a 5-second freeze only added friction.
-   The pause can still be set in Diagnostics, Thresholds, as lockSeconds. */
+   The pause can still be set in Settings, Developer, Thresholds, as lockSeconds. */
 function afterWrong(i, c) {
   const st = c.st, h = st.wrong > 1 ? c.hint2 || c.hint1 : c.hint1, wait = tune("lockSeconds");
   if (h) st.msg += ` Hint: ${h}`;

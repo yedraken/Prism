@@ -16,7 +16,7 @@ function guidedHome(){
  ${waiting}${focusing?focusView():""}${session}
  ${c?course+askCard(main):askCard(main)+course}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
- <details><summary>More study tools</summary><div class="stack">${focusing?"":focusView()}${recommendedStudy(c)}${longTermPlan()}${trialHtml()}${comparisonPanel()}${studyTools()}<div id="moreToday" class="stack"></div></div></details>`;
+ <details><summary>More study tools</summary><div class="stack">${focusing?"":focusView()}${recommendedStudy(c)}${longTermPlan()}${studyTools()}<div id="moreToday" class="stack"></div></div></details>`;
 }
 function courseMeter(c){
  const n=c.lessons.filter(x=>x.done).length;

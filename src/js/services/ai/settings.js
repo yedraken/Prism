@@ -11,7 +11,7 @@ function loadAI() {
   if (!a.flashMoved) { a.flashMoved = true; if (a.strong?.model === "deepseek-v4-pro") a.strong.model = "deepseek-flash"; } // V4.1 Flash replaced Pro as the better model. Happens once, so Pro can still be chosen.
   if (!a.budgetMoved) { a.budgetMoved = true; if (+a.budget === 12000) a.budget = 24000; } // 2.0: 12,000 characters left about one paragraph and a half per source. Once, so a later choice of 12,000 sticks.
   a.verify ??= true;
-  if (!a.logMoved) { a.logMoved = true; a.logAI = true; } /* 2.2: replies are recorded by default, so a problem can be traced. Off in Diagnostics. */
+  if (!a.logMoved) { a.logMoved = true; a.logAI = true; } /* 2.2: replies are recorded by default, so a problem can be traced. Off in Settings, Developer. */
   a.gate ??= true; a.warmup ??= true; a.variants ??= true; a.aiPassages ??= false; a.relatedSearch ??= true; a.screen ??= true; a.visuals ??= true; a.ahead ??= true; a.splitCards ??= true; a.depth ??= 3; a.level ??= "auto"; a.dailyCap ??= 75; if (!a.capMoved && a.dailyCap === 30) a.dailyCap = 75; a.capMoved = true; // 1.9 raised the default from 30, since tokens, not calls, are the real cost.
   if (!a.thinkMoved) { a.thinkMoved = true; if (a.think?.workout === "off") a.think.workout = "low"; } // Workouts and drill questions now always think a little. a.price ??= 0;
   if (NATIVE?.secureGet) { try { Object.entries(JSON.parse(NATIVE.secureGet() || "{}")).forEach(([k, v]) => { (a.p[k] ||= {}).key = v; }); } catch {} }

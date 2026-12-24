@@ -140,7 +140,7 @@ function renderLecture() {
       ${list("Key terms", l.keyTerms, k => `<p class="small"><b>${esc(k.term)}.</b> ${esc(k.meaning)}</p>`)}
       ${list("Remember", l.mustRemember, m => `<p class="small">${esc(m)}</p>`)}
       ${seriesNextHtml(l)}
-      ${deepLine(fromLecture(l), "One real problem, taken apart in short steps, to find out what you really understand.")}
+      ${deepLine(fromLecture(l), "One real problem in short steps, from what you just read up to master's level.")}
       ${bigPictureBlock(l)}
       ${referencesHtml(l)}
       <div class="row"><button class="btn primary" data-act="to-workout">Start the workout</button>${state === "other" ? "" : `<button class="btn" id="lecRebuild" data-act="lecture-build">Rebuild lecture</button>`}<button class="btn" data-act="compare">Compare with another model</button><button class="btn" data-act="pack-save" data-lec="1">Save for offline</button><button class="btn" data-act="lecture-vault">Save to Vault</button><button class="btn" data-act="cards-open">Choose review cards</button></div>

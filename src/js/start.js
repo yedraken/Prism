@@ -214,7 +214,7 @@ function start() {
   const tab = ["today","ask","guided","workbench","graph","vault","queue","calibration","deep"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
   safely("the last page you had open", () => showTab(tab));
   if (startFaults.length > before) safely("another page", () => showTab(tab === "today" ? "guided" : "today"));
-  if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Diagnostics has the details.`, true);
+  if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Developer has the details.`, true);
 }
 /* Starts once stored study data is in memory. Tests and the Android app can wait for window.prismReady. */
 storeReady.then(() => { session = load("prism_session", {}); Object.assign(S, sessionState(session)); safely("everything on start-up", start); window.prismReady = true; dispatchEvent(new Event("prismready")); });

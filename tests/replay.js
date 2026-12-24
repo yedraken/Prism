@@ -1,5 +1,5 @@
 // Checks real AI replies against the app. Put AI logs or diagnostics files downloaded from
-// Settings > Diagnostics into tests/fixtures, then run: node tests/replay.js
+// Settings > Developer into tests/fixtures, then run: node tests/replay.js
 const APP = require('./_app'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 (async () => {
   const dir = path.join(__dirname, 'fixtures'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')) : [];

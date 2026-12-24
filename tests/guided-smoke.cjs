@@ -161,8 +161,10 @@ async function smoke(){
  ai=mock;await step("write");ok(currentUnit()[1].body.level==="advanced","tailored lecture");
  trialPrompts.length=0;
  const saved=JSON.stringify(courses());
- showTab("today");$("trialBox").open=true;
+ showTab("today");ok(!$("trialBox"),"the AI test is out of Today");openSettings("diag");$("trialBox").open=true;
  $("trialBox").querySelector('[data-set="mix"]').click();
+ const passages={sections:[{text:"Heat is stored in stone."},{text:"Trees cool the air."},{text:"Wind carries it off."}]},put=placeQuiz(passages,[{number:1,quote:"Wind carries it off"},{number:2,quote:"Trees cool the air"},{number:3,quote:"not in the lesson"}]);
+ ok(put[0].number===3&&put[1].number===2&&!put[2].elsewhere,"a question goes with the passage it quotes");
  ok(trialSelection.length===4&&$("trialCost").textContent.includes("16 AI"),"mixed cost");
  $("trialBox").querySelector('[data-set="all"]').click();
  ok(trialSelection.length===13,"all subjects");
