@@ -1,5 +1,5 @@
 
-/* Checks every section's diagram after a build, keeping at most 3. A dropped one is noted for Diagnostics, never shown broken. */
+/* Checks every section's diagram after a build, keeping at most 3. A dropped one is noted for the Developer settings, never shown broken. */
 function prepDiagrams(l) {
   const hay = `${lectureText(l)} ${(l.keyTerms || []).map(k => `${k.term} ${k.meaning}`).join(" ")} ${l.source || ""}`; let n = 0;
   (l.sections || []).forEach(x => {

@@ -1,6 +1,6 @@
 // Version 2.0: lecture series. The related-titles call also judges scope for free. A series topic is held before a crammed
 // lecture: an editable syllabus, a free placement check, the series' own sources, a shared ledger of notation and terms,
-// earlier lectures as prerequisites, the next lecture on Today, and one exam across the series.
+// earlier lectures as prerequisites, the next lecture on Today, and one problem across the series.
 const APP=require('./_app');const {chromium}=require('playwright');
 const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
 const L=['Propositions and formal translation','Connectives and truth tables','Logical equivalence','Entailment and countermodels','Natural deduction'];
@@ -62,12 +62,12 @@ ok('lecture 3 gets the ledger: notation kept, terms not re-defined, example reus
 const ST=await p.evaluate(()=>load('prism_studied',[]).find(x=>x.topic==='Entailment and countermodels')?.prereqs);
 ok('earlier lectures in the series are prerequisites, so passing this one credits them',ST?.includes('Propositions and translation')&&ST?.includes('Connectives and truth tables'),JSON.stringify(ST));
 
-// 7. Passing marks it done; Today offers the next lecture; the last one unlocks the series exam.
+// 7. Passing marks it done; Today offers the next lecture; the last one offers a problem that needs them all.
 await p.evaluate(()=>{unlockTransfer('Entailment and countermodels','workout')});
 const T=await p.evaluate(()=>({st:seriesAll()[0].lectures.map(x=>x.status),today:todayPlan().map(x=>x.t)}));
 ok('passing marks the lecture done, and Today offers the next one',T.st[2]==='done'&&T.today.some(t=>/Next in Propositional logic: lecture 4/.test(t)),JSON.stringify(T));
-const X=await p.evaluate(()=>{const all=seriesAll();all[0].lectures.forEach(x=>{if(!x.status)x.status='built'});save('prism_series',all);S.lecKey=null;renderLecture();return {btn:!!document.querySelector('[data-act=series-exam]'),today:todayPlan().map(x=>x.t).find(t=>/Series exam/.test(t))}});
-ok('finishing every lecture offers one exam across the series',X.btn&&/Series exam on Propositional logic/.test(X.today),JSON.stringify(X));
+const X=await p.evaluate(()=>{const all=seriesAll();all[0].lectures.forEach(x=>{if(!x.status)x.status='built'});save('prism_series',all);S.lecKey=null;renderLecture();return {btn:document.querySelector('.series-next [data-act=deep-go]')?.dataset.from,today:todayPlan().find(x=>x.a==='deep-go')}});
+ok('finishing every lecture offers one problem that needs several of them',/^S\|/.test(X.btn)&&X.today?.from===X.btn&&/Put Propositional logic together/.test(X.today.t),JSON.stringify(X));
 ok('your series sync with the rest of your study',await p.evaluate(()=>SYNC_KEYS.includes('prism_series')));
 
 // 8. A whole field gets pointed to a route of topics; one overview lecture is always an option.

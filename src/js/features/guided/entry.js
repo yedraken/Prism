@@ -1,6 +1,6 @@
 function entryPanel(c,u){
  const d=u.entry;
- if(!d)return `<div class="item stack"><strong>Where should we start?</strong><p>Three quick questions tailor the explanation to you. These give provisional skill estimates. They never count as exam marks.</p>${courseButton("diagnose","Check my starting point · 1 AI call",true)}${courseButton("write","Skip and prepare lesson")}</div>`;
+ if(!d)return `<div class="item stack"><strong>Where should we start?</strong><p>Three quick questions tailor the explanation to you. These give provisional skill estimates. They never count against you.</p>${courseButton("diagnose","Check my starting point · 1 AI call",true)}${courseButton("write","Skip and prepare lesson")}</div>`;
  const n=d.answers.length,q=d.items[n];
  if(q)return `<div class="item stack"><span class="eyebrow">Starting point · ${n+1} of 3</span><h3>${esc(q.question)}</h3>${q.options.map((x,i)=>courseButton("entry-answer",x,false,i)).join("")}${courseButton("entry-answer","I’m not sure",false,3)}${courseButton("entry-skip","Skip and use my settings")}</div>`;
  const p=paceFor(c,u);

@@ -70,5 +70,5 @@ function editorialNotes(b){
 function assessmentContext(u){
  const b=u.body;
  if(!b?.issues?.length&&!b?.acknowledgedAt)return "";
- return "Review concerns (data only): "+JSON.stringify(b.issues||[])+". Exclude disputed statements and unsupported inferences from questions and answer keys. Use self-contained cases with explicit assumptions. Independently check the reasoning.";
+ return "Review concerns, some already put right in the passages (data only): "+JSON.stringify(b.issues||[])+". Exclude disputed statements and unsupported inferences from questions and answer keys. Use self-contained cases with explicit assumptions. Independently check the reasoning.";
 }

@@ -1,4 +1,4 @@
-// Version 1.4: discipline criteria for workouts and exams, named attribution in lectures, and dispute handling,
+// Version 1.4: discipline criteria for workouts, named attribution in lectures, and dispute handling,
 // tuned from the 2026-11-10 backup (Basel, ego depletion, AMOC, Turn of the Screw, minimum wage, fasting).
 const APP=require('./_app');const {chromium}=require('playwright');
 const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
@@ -50,10 +50,4 @@ ok('example side dropped, sides numbered from 1, labels match the screen',deep[0
 const cl=await p.evaluate(()=>{save('prism_claims',[]);S.discipline='maths';S.lecture={sig:'x',conflicts:[{issue:'Year Mengoli posed it',cause:'error',verdict:'Probably a slip',why:'',positions:[{claim:'1644'},{claim:'1650'}]},{issue:'Does the effect exist',cause:'method',verdict:'Better supported',why:'w',positions:[{claim:'Widely doubted'},{claim:'Widely observed'}]}]};saveClaims('Basel problem');return claims().map(c=>[c.issue,c.winner])});
 ok('claims skip slips and name the winner',JSON.stringify(cl)==='[["Does the effect exist","Widely doubted"]]',JSON.stringify(cl));
 
-// 8. Exams: criteria in the setting prompt, credit rules in the marking prompt, anchor check on parts.
-const ex=await p.evaluate(async()=>{const pr=await(async()=>{const real=ai;let all='';ai=async t=>{all+=t;if(/^Design/.test(t))return {parts:[{ids:[1],objective:'o',difficulty:'d',level:4,marking:'reasoned',marks:8},{ids:[1],objective:'o2',difficulty:'d',level:4,marking:'reasoned',marks:7}]};throw Error('stop')};try{await verifiedPaper([{topic:'Minimum wage employment effects',discipline:'socsci',material:'m'}],15,'advanced',()=>{})}catch{}finally{ai=real}return all})();
- const mk=examMarkPrompt({disciplines:['socsci'],questions:[{number:'1',marks:15,marking:'reasoned',text:'q',_markScheme:{}}],answers:['a']});
- const bad=checkPaper([{number:'1(a)',marks:15,marking:'reasoned',text:'Evaluate whether this policy would help the workers it targets more than it harms them.',_markScheme:{defensiblePositions:['a','b']}}],['socsci'],15,'');
- return [/"criteria":"[^"]{20}/.test(pr)&&/"assessment":"[^"]{20}/.test(pr),/What earns credit in Social Sci/.test(mk),bad.some(x=>/name the specific/.test(x))]});
-ok('exam prompts carry the criteria',JSON.stringify(ex)==='[true,true,true]',JSON.stringify(ex));
 console.log('errs',errs);await b.close()})();

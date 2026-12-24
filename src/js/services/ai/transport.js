@@ -63,11 +63,11 @@ const THINK_DEFAULT = { lecture:"low", workout:"low", check:"low", strong:"high"
 const EFFORTS = ["off", "low", "high", "max"], atLeast = (e, min) => EFFORTS.indexOf(e) < EFFORTS.indexOf(min) ? min : e;
 function effortFor(opt = {}) {
   if (opt.job === "quick") return "off"; // A few words of output never need thinking.
-  if (opt.job === "judge") return "low"; // A yes-or-no on one drill answer.
+  if (opt.job === "judge") return "low";
   const t = { ...THINK_DEFAULT, ...S.ai.think };
   // Application questions need the problem worked forward before the question is written, or the answer key breaks.
-  // So workouts and drill questions always think a little, and formal, maths and logic topics think hard. Call 1 is cached, so this is paid once.
-  if (opt.job === "socratic" || opt.job === "workout" || opt.job === "repair") { const w = atLeast(t.workout, "low"); return opt.formal ? atLeast(w, "high") : w; }
+  // So these always think a little, and formal, maths and logic topics think hard. Call 1 is cached, so this is paid once.
+  if (opt.job === "workout" || opt.job === "repair") { const w = atLeast(t.workout, "low"); return opt.formal ? atLeast(w, "high") : w; }
   // The claim check quotes the source for each problem it reports, which does the work thinking did, in a fraction of the time.
   if (opt.job === "claims") return { off:"off", low:"off", high:"low", max:"high" }[t.check] || "off";
   return t[opt.job] || (opt.strong ? t.strong : t.lecture);

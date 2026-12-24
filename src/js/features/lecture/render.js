@@ -19,7 +19,7 @@ function lectureCards(l) {
 function renderCardPicker() {
   const l = S.lecture, g = lectureCards(l), all = [...g.fact, ...g.card, ...g.dispute, ...g.link], have = new Set(queue().map(q => norm(q.scenario)));
   S.cardList = all;
-  const row = (c, i) => `<label class="ex-topic ${have.has(norm(c.scenario)) ? "off" : ""}"><input type="checkbox" data-pick="${i}" ${have.has(norm(c.scenario)) ? "disabled" : "checked"}><span><b class="small">${esc(c.scenario)}</b><br><span class="small muted">${esc(c.expertKey)}</span></span></label>`;
+  const row = (c, i) => `<label class="pick-row ${have.has(norm(c.scenario)) ? "off" : ""}"><input type="checkbox" data-pick="${i}" ${have.has(norm(c.scenario)) ? "disabled" : "checked"}><span><b class="small">${esc(c.scenario)}</b><br><span class="small muted">${esc(c.expertKey)}</span></span></label>`;
   const block = (t, list) => list.length ? `<div class="stack" style="gap:5px"><h3>${t}</h3>${list.map(c => row(c, all.indexOf(c))).join("")}</div>` : "";
   $("cardPick").innerHTML = `${g.fact.length ? "" : `<div class="row"><button class="btn" data-act="make-facts">Make one-fact flashcards (1 AI call)</button></div>`}${block("One-fact flashcards", g.fact)}${block("Understanding questions", g.card)}${block("Disagreements", g.dispute)}${block("Links from the diagrams", g.link)}${all.length ? "" : `<p class="empty">No cards were generated for this lecture yet.</p>`}`;
 }
@@ -102,7 +102,7 @@ function teachHtml(x, i) {
 }
 const refreshTeach = i => { $("teach-" + i).innerHTML = teachHtml(S.lecture.sections[i], i); saveSession(); packRefresh(); };
 function setView(v) {
-  S.view = v; $("lectureView").hidden = v !== "lecture"; $("workoutView").hidden = v !== "workout"; $("challengeView").hidden = v !== "exam"; $("socraticView").hidden = v !== "socratic"; if (v === "exam" && S.tab === "workbench") renderExam(); if (v === "socratic") renderSocratic();
+  S.view = v; $("lectureView").hidden = v !== "lecture"; $("workoutView").hidden = v !== "workout";
   document.querySelectorAll("#workTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
   saveSession();
 }
@@ -140,7 +140,7 @@ function renderLecture() {
       ${list("Key terms", l.keyTerms, k => `<p class="small"><b>${esc(k.term)}.</b> ${esc(k.meaning)}</p>`)}
       ${list("Remember", l.mustRemember, m => `<p class="small">${esc(m)}</p>`)}
       ${seriesNextHtml(l)}
-      ${l.series ? "" : `<p class="small muted">Read it and practised it? <button class="link" data-act="view" data-v="exam">Sit a timed exam on this lecture</button></p>`}
+      ${deepLine(fromLecture(l), "One real problem in short steps, from what you just read up to master's level.")}
       ${bigPictureBlock(l)}
       ${referencesHtml(l)}
       <div class="row"><button class="btn primary" data-act="to-workout">Start the workout</button>${state === "other" ? "" : `<button class="btn" id="lecRebuild" data-act="lecture-build">Rebuild lecture</button>`}<button class="btn" data-act="compare">Compare with another model</button><button class="btn" data-act="pack-save" data-lec="1">Save for offline</button><button class="btn" data-act="lecture-vault">Save to Vault</button><button class="btn" data-act="cards-open">Choose review cards</button></div>
@@ -167,7 +167,7 @@ function renderPins() {
 /* 2.0: every topic mode gets a worked example, labelled for what it shows. */
 const WORKED_LABELS = { mechanistic:["Change", "Chain", "Outcome"], discursive:["Case", "Move", "So"], formal_procedural:["In", "Steps", "Out"], transfer_tool:["In", "Steps", "Out"] };
 const workedHtml = (x, mode = "formal_procedural") => { const [a, b, c] = WORKED_LABELS[mode] || WORKED_LABELS.formal_procedural; return `${x.move ? `<p class="small"><b>What you can do with this:</b> ${esc(x.move)}</p>` : ""}${x.worked?.input ? `<div class="worked"><p class="small"><b>Worked example</b></p><dl><dt>${a}</dt><dd>${esc(x.worked.input)}</dd><dt>${b}</dt><dd>${esc(x.worked.steps || "")}</dd><dt>${c}</dt><dd>${esc(x.worked.output)}</dd></dl></div>` : ""}${x.downstream ? `<p class="small muted">Used next: ${esc(String(x.downstream).replace(/^used next[:,]?\s*/i, ""))}</p>` : ""}`; };
-/* How the drill and workout will question this topic. You can change it, which costs nothing. */
+/* How the workout will question this topic. You can change it, which costs nothing. */
 function modeLine(l) {
   const m = topicMode(l);
   return `<label class="field small mode-line"><span>Questions treat this topic as</span><select data-act-change="topic-mode">${Object.entries(TOPIC_MODES).map(([k, v]) => `<option value="${k}" ${k === m ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select><span class="muted">${esc(TOPIC_MODES[m].short)}. ${l.modeSet ? "You chose this." : "The AI chose this when it built the lecture."}</span></label>`;

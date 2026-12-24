@@ -150,7 +150,7 @@ Object.assign(actions, {
         <p>${esc(r.masterySummary)}</p>
         ${(r.stepCritiques || []).map(c => `<div class="stack" style="gap:2px"><strong>${esc(c.step)}</strong><p class="small">${esc(c.verdict)}</p></div>`).join("")}
         ${S.cartridge.some(c => c._secretFlawOrMechanism) ? `<details><summary>What each step was testing</summary>${S.cartridge.map((c, i) => `<p class="small"><b>Step ${i + 1}.</b> ${esc(c._secretFlawOrMechanism)}</p>`).join("")}</details>` : ""}
-        <div class="row"><button class="btn" data-act="tab" data-tab="graph">Open the graph</button><button class="btn primary" data-act="view" data-v="exam">Take the exam</button><button class="btn" data-act="novice-open">Teach a confused student</button></div></div>`;
+        <div class="row"><button class="btn" data-act="tab" data-tab="graph">Open the graph</button>${S.lecture ? `<button class="btn primary" data-act="deep-go" data-from="${esc(fromLecture(S.lecture))}">Go deeper</button>` : ""}<button class="btn" data-act="novice-open">Teach a confused student</button></div></div>`;
       box.scrollIntoView({ behavior:"smooth", block:"nearest" });
       // Pinned diagrams first. Uploaded images are too large for browser storage, so only their pins are kept.
       const keep = chosenVisuals().sort((a, b) => (b.pins?.length || 0) - (a.pins?.length || 0)).slice(0, 4)

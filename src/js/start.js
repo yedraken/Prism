@@ -14,18 +14,16 @@ document.addEventListener("input", e => {
   if (e.target.id === "dailyCap") setDailyCap(e.target.value, false);
   const t = e.target;
   if (t.dataset.ans !== undefined) { S.answers[+t.dataset.ans] = t.value; saveSession(); }
-  if (t.id === "exConf") { S.exam.conf = +t.value; $("exConfOut").textContent = t.value + "%"; saveExam(); }
   if (t.id === "conf") { S.answers.conf = +t.value; $("confOut").textContent = t.value + "%"; }
   if (t.id === "notes") { renderBudget(); saveSession(); }
   if (t.id === "topic") { saveSession(); renderBudget(); renderPreMap(); }
-  if (t.dataset.ex !== undefined) { const e = S.exam, i = +t.dataset.ex; e.answers[i] = t.value; $("exw-" + i).textContent = wordCount(t.value); saveExam(); }
   if (t.id === "resetWord") $("resetAll").disabled = t.value.trim() !== "RESET";
   if (t.id === "vSearch") renderVault();
 });
 document.addEventListener("change", async e => {
   const t = e.target;
   if (t.dataset.card !== undefined) { const c = S.cards[+t.dataset.card]; c.checked = t.checked; renderCards(); return; }
-  if (t.dataset.actChange === "topic-mode" && S.lecture) { S.lecture.modeSet = t.value; S.soc = null; const all = load("prism_studied", []), e = all.find(x => x.key === studiedKey(S.lecture)); if (e) { e.modeSet = t.value; e.mode = t.value; save("prism_studied", all); } saveSession(); /* Changing the mode isn't studying, so the topic's date stays. */ S.lecKey = null; renderLecture(); toast(`Questions will treat ${S.lecture.topic} as: ${TOPIC_MODES[t.value].name}.`); return; }
+  if (t.dataset.actChange === "topic-mode" && S.lecture) { S.lecture.modeSet = t.value; const all = load("prism_studied", []), e = all.find(x => x.key === studiedKey(S.lecture)); if (e) { e.modeSet = t.value; e.mode = t.value; save("prism_studied", all); } saveSession(); /* Changing the mode isn't studying, so the topic's date stays. */ S.lecKey = null; renderLecture(); toast(`Questions will treat ${S.lecture.topic} as: ${TOPIC_MODES[t.value].name}.`); return; }
   if (t.id === "aiQuick") {
     if (t.value === "__add") { renderAIQuick(); openSettings("ai"); }
     else { S.ai.active = t.value; persistAI(); renderAIQuick(); toast(`Using ${PROVIDERS[t.value].name}`); }
@@ -50,11 +48,6 @@ document.addEventListener("change", async e => {
   if (t.id === "revTopic") { S.revTopic = t.value; S.deck = null; return renderQueue(); }
   if (t.id === "ghToken") { (S.ai.p.github ||= {}).key = t.value.trim(); delete S.ai.gistId; persistAI(); }
   if (t.id === "ytKey") { (S.ai.p.youtube ||= {}).key = t.value.trim(); persistAI(); }
-  if (t.id === "interleave") { S.ai.interleave = t.checked; persistAI(); if (S.tab === "exam") renderExam(); }
-  if (t.dataset.exTopic !== undefined) {
-    const k = t.dataset.exTopic; S.exSel = t.checked ? [...S.exSel, k] : S.exSel.filter(x => x !== k);
-    return renderExam();
-  }
   if (t.id === "autoPack") { S.ai.autoPack = t.checked; persistAI(); }
   if (t.id === "dailyCap") { setDailyCap(t.value, true); }
   if (t.id === "price") { S.ai.price = Math.max(0, parseFloat(t.value) || 0); persistAI(); renderUsage(); }
@@ -204,7 +197,7 @@ function start() {
     PROVIDERS.lmstudio.hint = "No key needed. Enter your computer's network address, such as http://192.168.1.20:1234/v1, and turn on Serve on Local Network in LM Studio.";
     NATIVE.setBars(getComputedStyle(document.documentElement).colorScheme.includes("dark"));
   }
-  safely("the study view", () => { setPane((S.cartridge && !S.isSample) || S.lecture ? "workout" : "sources"); setView(S.view === "workout" && S.cartridge ? "workout" : S.view === "socratic" && S.lecture ? "socratic" : "lecture"); modeLabel(); });
+  safely("the study view", () => { setPane((S.cartridge && !S.isSample) || S.lecture ? "workout" : "sources"); setView(S.view === "workout" && S.cartridge ? "workout" : "lecture"); modeLabel(); });
   safely("the red team", renderRedTeam); safely("the prerequisite map", renderPreMap);
   const p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1)), clip = p.get("clip"), top = p.get("topic");
   if (clip || top) {
@@ -214,14 +207,14 @@ function start() {
   }
 
   safely("the level", () => { $("level").value = S.ai.level; renderLevel(); }); safely("AI usage", renderUsage);
-  migrate().catch(e => noteError("migrate", e));
+  migrate().then(keepOpenPaper).catch(e => noteError("migrate", e));
   safely("the connection status", renderOnline); safely("the way back", renderReturn); safely("older cards", upgradeOldCards); setTimeout(() => literatureWatch().catch(() => {}), 4000);
   if (S.ai.p.github?.key && !S.ai.syncOff) setTimeout(() => syncNow().catch(() => {}), 1500);
   safely("the AI menu", renderAIQuick); safely("your sources", renderCards); safely("your pictures", renderGallery); safely("the workout", renderCartridge); safely("the lecture", renderLecture); safely("the counts", counts);
-  const tab = ["today","ask","guided","workbench","graph","vault","queue","calibration","exam"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
+  const tab = ["today","ask","guided","workbench","graph","vault","queue","calibration","deep"].includes(session.tab) ? session.tab : "today", before = startFaults.length;
   safely("the last page you had open", () => showTab(tab));
   if (startFaults.length > before) safely("another page", () => showTab(tab === "today" ? "guided" : "today"));
-  if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Diagnostics has the details.`, true);
+  if (startFaults.length) toast(`PRISM couldn't load ${[...new Set(startFaults)].slice(0, 3).join(", ")}. Everything else is open and your saved data is untouched. Settings > Developer has the details.`, true);
 }
 /* Starts once stored study data is in memory. Tests and the Android app can wait for window.prismReady. */
 storeReady.then(() => { session = load("prism_session", {}); Object.assign(S, sessionState(session)); safely("everything on start-up", start); window.prismReady = true; dispatchEvent(new Event("prismready")); });

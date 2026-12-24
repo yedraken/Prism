@@ -75,22 +75,3 @@ function recommendedStudy(c){
  const weak=c.lessons.flatMap((u,i)=>u.body&&!u.body.blocked&&!u.phase?(u.skills||[]).filter(s=>s.history?.length&&skillScore(s)<3).map(s=>({i,s})):[]).sort((a,b)=>skillScore(a.s)-skillScore(b.s))[0];
  return weak?`<div class="item stack"><strong>Revisit · ${esc(weak.s.name)} (${skillLabel(weak.s)})</strong>${esc(weak.s.criterion)}${courseButton("recover","Review this skill",false,weak.i)}</div>`:"";
 }
-function examRecovery(e,parts){
- const list=savedCourses(),c=list.find(c=>c.id===e.lectureId);
- if(!c||!e.questions.some(q=>q.skillIds?.length))return [];
- const plan=new Set();
- e.questions.forEach((q,i)=>{
-  const pass=parts[i].mark/q.marks>=.7;
-  for(const u of c.lessons){
-   const skills=(u.skills||[]).filter(s=>q.skillIds?.includes(s.id));
-   if(!skills.length)continue;
-   traceSkill(skills,"exam",pass,q.objective,q.level,"unclassified");
-   if(!pass){
-    for(const s of skills)plan.add(u.name+" · "+s.name+" — "+s.criterion);
-    reviewMiss(c,u,{question:q.text,answer:q._workedSolution,reason:q.objective},skills);
-   }
-  }
- });
- c.edited=Date.now();c.rev=(c.rev||0)+1;saveCourses(list);
- return [...plan];
-}

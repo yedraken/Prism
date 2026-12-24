@@ -22,7 +22,7 @@ The pure logic in `src/js/core` is tested in Node with no browser and nothing to
 
 The stand-in replies are guesses at what a provider sends. To test against the real thing:
 
-1. In the app, open Settings > Diagnostics and turn on **Record AI replies**.
+1. In the app, open Settings > Developer and turn on **Record AI replies**.
 2. Study as usual, then tap **Download AI log** (or **Download diagnostics**).
 3. Put the file in `tests/fixtures` and run `node tests/replay.js`.
 

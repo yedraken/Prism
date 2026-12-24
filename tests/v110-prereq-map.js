@@ -66,8 +66,6 @@ ok('going back reopens the waiting topic, bridge and all, and clears it from Tod
 // 5. Credit both ways, and the drill's pointer.
 const I=await p.evaluate(()=>{const before=prereqStatus(findItem(S.lecture,'Ion channels')).s;const n=implyPrereqs('Action potentials');return {before,n,after:prereqStatus(findItem(S.lecture,'Ion channels')).label,eg:prereqStatus(findItem(S.lecture,'Electrochemical gradients')).label}});
 ok('passing the topic implies untested prerequisites, never overriding a missed check',I.before==='untested'&&I.n>=1&&I.after==='Implied by your progress'&&I.eg==='Check missed',JSON.stringify(I));
-const P=await p.evaluate(()=>{const k=load('prism_known',{});delete k['electrochemical gradients'];save('prism_known',k);const it=prereqBehind(S.lecture,2);return {t:it?.title,k:load('prism_known',{})['electrochemical gradients'],none:prereqBehind(S.lecture,4)}});
-ok('a drill answer that fails all the way down points at the prerequisite behind its section',P.t==='Electrochemical gradients'&&P.k==='suspect'&&P.none===null,JSON.stringify(P));
 // 6. A sub-lecture added after the build never hides the rest of the lecture.
 const S1=await p.evaluate(()=>{const l=S.lecture;l.sections.push({heading:'Foundation: Ion channels',teaching:'t',sources:[],bridge:true,noGate:true,added:'x1',check:{question:'q',answer:'a'}});l.sections.forEach((x,i)=>{if(i<4)x.checkResult='got'});S.ai.gate=true;return {order:secOrder(l)[0],gate:gateAt(l)}});
 ok('a later sub-lecture shows first, keeps its index, and never gates',S1.order===4&&S1.gate===Infinity,JSON.stringify(S1));

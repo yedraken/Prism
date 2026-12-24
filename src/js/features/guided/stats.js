@@ -15,7 +15,7 @@ function trackStudy(now=Date.now()){
  save(activityKey,rows.filter(r=>r.at>now-366*DAY));
 }
 for(const name of ["pointerdown","keydown","wheel","touchmove"])document.addEventListener(name,()=>{
- const studying=["ask","guided","queue","exam","workbench","practice","socratic","workout"].includes(S.tab)||S.tab==="today"&&$("focusPanel");
+ const studying=["ask","guided","queue","deep","workbench","practice","workout"].includes(S.tab)||S.tab==="today"&&$("focusPanel");
  if(!studying||document.hidden||document.querySelector("dialog[open]"))return;
  const now=Date.now();if(now-lastStudyInput>90000)lastTick=now;lastStudyInput=now;
 },{passive:true});
@@ -32,8 +32,8 @@ function studySummary(days,now=Date.now()){
  const reviews=load("prism_revlog",[]).filter(r=>entry(r.at));
  for(const r of reviews)entry(r.at).reviews++;
  const delayed=reviews.filter(x=>x.e>=1);
- const exams=load("prism_exams",[]).filter(x=>entry(x.date)&&Number.isFinite(x.percent));
- for(const x of exams)entry(x.date).events++;
+ const deep=deeps().filter(x=>x.doneAt&&entry(x.doneAt));
+ for(const x of deep)entry(x.doneAt).events++;
  const courseStats=courses().map(c=>{
   const skills=c.lessons.flatMap(u=>u.skills||[]);
   const completed=c.lessons.filter(u=>entry(u.completedAt));
@@ -49,14 +49,13 @@ function studySummary(days,now=Date.now()){
  });
  const dates=[...rows.values()],active=dates.filter(x=>x.ms||x.events||x.reviews);
  return {dates,active:active.length,ms:dates.reduce((a,b)=>a+b.ms,0),reviews:reviews.length,
-  delayed:delayed.length,retained:delayed.filter(r=>r.g>=3).length,exams,courseStats,
+  delayed:delayed.length,retained:delayed.filter(r=>r.g>=3).length,deep:deep.length,courseStats,
   completed:courseStats.reduce((a,b)=>a+b.finished,0),skills:courseStats.flatMap(x=>x.independent)};
 }
 function statsContent(days){
  const s=studySummary(days),peak=Math.max(1,...s.dates.map(d=>d.ms)),ratio=(n,d)=>d?Math.round(n*100/d)+"% · "+n+"/"+d:"No attempts yet";
  const minutes=ms=>ms&&ms<60000?"<1":Math.round(ms/60000);
  const metric=(label,value)=>`<div class="item"><small>${label}</small><h3>${esc(String(value))}</h3></div>`;
- const avg=s.exams.length?Math.round(s.exams.reduce((a,x)=>a+x.percent,0)/s.exams.length)+"%":"No exams yet";
  return `<div class="spread"><h2>Study stats</h2><button class="btn" data-act="stats-close">Close</button></div>
  <div class="row">${[7,30,90].map(n=>`<button class="btn ${n===days?"primary":""}" aria-pressed="${n===days}" data-act="stats-range" data-days="${n}">${n} days</button>`).join("")}</div>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
@@ -69,8 +68,8 @@ function statsContent(days){
  <h3>What you retained</h3>
  ${metric("Delayed recall",ratio(s.retained,s.delayed))}<small>Good or Easy on cards reviewed at least a day after a previous review. First attempts are excluded.</small>
  ${metric("Independent skill checks passed",ratio(s.skills.filter(h=>h.pass).length,s.skills.length))}
- <small>Counts each assessed skill, including exam skills. Self-ratings and assisted retries are excluded.</small>
- ${metric("Average exam score · "+s.exams.length+" papers",avg)}
+ <small>Counts each skill you were tested on or went deeper on. Self-ratings and assisted retries are excluded.</small>
+ ${metric("Problems you went deeper on",s.deep)}
  <h3>Current course progress · all time</h3>
  ${s.courseStats.map(c=>`<div class="item stack"><strong>${esc(c.name)}</strong><progress max="${Math.max(1,c.total)}" value="${c.mastered}"></progress>
  <small>${c.mastered} of ${c.total} mastered · ${c.demonstrated} applied independently</small>

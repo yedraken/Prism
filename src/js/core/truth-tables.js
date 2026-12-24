@@ -56,12 +56,6 @@ function formulasIn(text) {
     .replace(/(^|[^A-Za-z])([pqrs])(?![A-Za-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b[a-z]\b/g, ";").replace(/[^A-Z01¬∧∨→↔⊕()\s~!&|]/g, ";");
   return t.split(";").map(x => x.trim()).filter(x => /[A-Z]/.test(x)).map(x => parseBool(x)).filter(Boolean);
 }
-/* "P = T, Q false, R: 0" → { P:true, Q:false, R:false }. Only letters the question uses are read, so "a false start" is ignored. */
-function assignmentIn(text, vars) {
-  const env = {}, re = /\b([A-Za-z])\s*(?:=|:|is|be|as|→|->)?\s*(true|false|T|F|1|0|⊤|⊥)\b/gi; let m;
-  while ((m = re.exec(String(text || "")))) { const k = m[1].toUpperCase(); if (vars.has(k)) env[k] = /^(true|t|1|⊤)$/i.test(m[2]); }
-  return env;
-}
 /* ---------- Free checks against disguised recall ---------- */
 const grams4 = t => { const w = norm(t).split(" ").filter(Boolean), s = new Set(); for (let i = 0; i + 3 < w.length; i++) s.add(w.slice(i, i + 4).join(" ")); return s; };
 /* The lecture passage an answer copies: more than 65% of the answer's 4-word runs come from one sentence, or from two sentences

@@ -54,7 +54,7 @@ const storeReady = (async () => {
     navigator.storage?.persist?.().catch(() => {}); // Asks the browser not to clear it under storage pressure.
   } catch (e) { storeOk = false; noteError("storage", `IndexedDB unavailable, using localStorage: ${e?.message || e}`); }
 })();
-const APP_VERSION = "4.7.0";
+const APP_VERSION = "4.8.0";
 /* A short record of things that went wrong quietly, for the diagnostics file. Never includes keys. */
 function noteError(where, e) {
   try { const list = JSON.parse(localStorage.getItem("prism_errors") || "[]"); list.unshift({ at:Date.now(), where, msg:String(e?.message || e).slice(0, 500) }); localStorage.setItem("prism_errors", JSON.stringify(list.slice(0, 50))); } catch {}
@@ -73,7 +73,7 @@ function save(k, v) {
   }
   toast("Browser storage is full, so that wasn't saved. Delete some Vault notes or download a backup.", true); return false;
 }
-/* When storage is full, the AI cache goes first, then the long lecture text kept for old exam topics. Study records stay. */
+/* When storage is full, the AI cache goes first, then the long text kept of older lectures. Study records stay. */
 function freeSpace(k, step) {
   try {
     if (step === 0) { ["prism_cache", "prism_calls"].forEach(x => { try { localStorage.removeItem(x); } catch {} }); return true; }
@@ -162,10 +162,10 @@ let session = {}; // Read once storage is ready.
 const sessionState = session => ({
   discipline: DISCIPLINES[session.discipline] ? session.discipline : "philosophy",
   mode: session.mode || "oxford", red: session.red || null, preMap: session.preMap || null, bridges: session.bridges || [], forTarget: session.forTarget || null, seriesOffer: session.seriesOffer || null, seriesCtx: session.seriesCtx || null,
-  searchTerms: session.searchTerms || null, cartFor: session.cartFor || null, sideTopic: session.sideTopic || "", cartridge: session.cartridge || null, answers: session.answers || [], isSample: !!session.isSample, quality: session.quality || "", exam: load("prism_exam", null), lecture: session.lecture || null, returnKey: session.returnKey || null, view: session.view || "lecture"
+  searchTerms: session.searchTerms || null, cartFor: session.cartFor || null, sideTopic: session.sideTopic || "", cartridge: session.cartridge || null, answers: session.answers || [], isSample: !!session.isSample, quality: session.quality || "", lecture: session.lecture || null, returnKey: session.returnKey || null, view: session.view || "lecture"
 });
 const S = {
-  ...sessionState({}), exSel: [], exLen: 45, pane: "sources",
+  ...sessionState({}), pane: "sources",
   cards: [], visuals: [], pinIdx: null, pinPending: null, pinHide: false,
   dirHandle: null, cy: null, picked: [], calls: 0, lastBox: "notes", settingsTab: "ai", ai: null, draftProvider: null
 };

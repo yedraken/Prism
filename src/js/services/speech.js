@@ -48,7 +48,7 @@ function speak(text, done, voice) {
   parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); if (voice === "challenger") { u.pitch = 1.35; u.rate = 1.05; } if (i === parts.length - 1 && done) u.onend = done; speechSynthesis.speak(u); }); // A second voice reads mistakes and disagreements.
 }
 /* Listening mode: reads the lecture, asks each check question, hears your answer and tells you how close it was. Free. */
-function stopVoice() { speech.viva = false; speech.cards = false; speech.soc = false; speech.handle = null; speech.heard = ""; setMic(false); try { window.speechSynthesis?.cancel(); NATIVE?.stopSpeaking?.(); } catch {} }
+function stopVoice() { speech.viva = false; speech.cards = false; speech.handle = null; speech.heard = ""; setMic(false); try { window.speechSynthesis?.cancel(); NATIVE?.stopSpeaking?.(); } catch {} }
 function lectureViva(i) {
   const l = S.lecture; if (!l) return;
   if (i < 0) { speech.viva = true; return speak(`${l.title || l.topic}. ${l.overview || ""}`, () => lectureViva(0)); }

@@ -5,20 +5,22 @@ const AGAIN_DAYS = [3, 10, 30, 90, 180], AGAIN_MISS = 2, AGAIN_ASK = 7, DAY_MS =
 const againText = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 /* A lesson written ahead of time hasn't been read yet, so it can't come back. */
 const lessonRead = u => !!(u.done || u.phase || u.uses?.length || Object.keys(u.responses || {}).length || (u.seen?.length || 0) >= (u.body?.sections?.length || 1));
-/* Everything that can come back: lessons you've read, used or practised, and questions you kept. */
-function againIdeas(courses, questions) {
+function lessonIdea(c, u) {
+  const b = u.body, used = (u.uses || []).filter(x => x.reply?.sound).map(x => ({ at:+x.edited || +x.at || 0, ok:true }));
+  if (u.completedAt) used.push({ at:+u.completedAt, ok:true });
+  return { id:`L|${c.id}|${lessonKey(u)}`, kind:"lesson", from:c.id, course:c.title, discipline:c.discipline, name:u.name, goal:u.goal || "", mode:u.mode, skills:u.skills.map(s => ({ id:s.id, name:s.name })), text:[b.overview, ...b.sections.map(s => s.text)].filter(Boolean).join("\n").slice(0, 2600), used, read:+u.edited || +c.edited || 0 };
+}
+function questionIdea(q) {
+  const done = (q.steps || []).filter(s => s.stage === "done"); if (!done.length) return null;
+  return { id:`Q|${q.id}`, kind:"question", from:q.id, course:"", discipline:q.discipline || "", name:q.title, goal:done.at(-1).key || "", mode:"application", skills:[], text:done.map(s => `${s.question}\n${s.answer}`).join("\n").slice(0, 2600), used:[], read:Math.max(...done.map(s => +s.doneAt || +s.edited || 0)), wait:AGAIN_ASK };
+}
+/* Everything that can come back: lessons you've read, used or practised, and questions you kept. deeps is what you've gone deeper on,
+   which says better than anything whether an idea is secure. */
+function againIdeas(courses, questions, deeps = []) {
   const out = [];
-  (courses || []).forEach(c => (c.lessons || []).forEach(u => {
-    const b = u.body; if (!b || b.blocked || !u.skills?.length || !Array.isArray(b.sections) || !lessonRead(u)) return;
-    const used = (u.uses || []).filter(x => x.reply?.sound).map(x => ({ at:+x.edited || +x.at || 0, ok:true }));
-    if (u.completedAt) used.push({ at:+u.completedAt, ok:true });
-    out.push({ id:`L|${c.id}|${lessonKey(u)}`, kind:"lesson", from:c.id, course:c.title, discipline:c.discipline, name:u.name, goal:u.goal || "", mode:u.mode, skills:u.skills.map(s => ({ id:s.id, name:s.name })), text:[b.overview, ...b.sections.map(s => s.text)].filter(Boolean).join("\n").slice(0, 2600), used, read:+u.edited || +c.edited || 0 });
-  }));
-  (questions || []).filter(q => q.keep).forEach(q => {
-    const done = (q.steps || []).filter(s => s.stage === "done"); if (!done.length) return;
-    out.push({ id:`Q|${q.id}`, kind:"question", from:q.id, course:"", discipline:q.discipline || "", name:q.title, goal:done.at(-1).key || "", mode:"application", skills:[], text:done.map(s => `${s.question}\n${s.answer}`).join("\n").slice(0, 2600), used:[], read:Math.max(...done.map(s => +s.doneAt || +s.edited || 0)), wait:AGAIN_ASK });
-  });
-  return out;
+  (courses || []).forEach(c => (c.lessons || []).forEach(u => { if (u.body && !u.body.blocked && u.skills?.length && Array.isArray(u.body.sections) && lessonRead(u)) out.push(lessonIdea(c, u)); }));
+  (questions || []).filter(q => q.keep).forEach(q => { const i = questionIdea(q); if (i) out.push(i); });
+  return out.map(i => ({ ...i, used:[...i.used, ...deepUsed(deeps, i.id)], shaky:deepShaky(deeps, i.id) }));
 }
 /* n is how many times running it has gone well, on different days. Help or a miss brings it back sooner. */
 function againState(idea, cases) {
@@ -45,7 +47,7 @@ const againNext = (ideas, cases) => Math.min(Infinity, ...ideas.map(i => againSt
 /* True if the wording gives away which idea it wants. */
 function givesAway(text, name) { const want = seeTerms(name), have = new Set(seeWords(text).map(stem2)); return want.length > 0 && want.every(w => have.has(w)); }
 function readAgain(raw, ideas) {
-  const x = { where:againText(raw?.where, 90), material:againText(raw?.material, 2400), task:againText(raw?.task, 600), worked:againText(raw?.worked, 1800) };
+  const x = { where:againText(raw?.where, 90), material:againText(raw?.material, 2400), task:againText(raw?.task, 600), worked:againText(raw?.worked, 1800), final:againText(raw?.final, 160) };
   if (!x.where || !x.material || !x.task || !x.worked) return null;
   const needs = [...new Set((Array.isArray(raw.needs) ? raw.needs : []).filter(n => Number.isInteger(n) && ideas[n - 1]))]; if (!needs.includes(1)) needs.unshift(1);
   const list = needs.slice(0, 2).map(n => ideas[n - 1]);

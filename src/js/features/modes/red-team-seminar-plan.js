@@ -76,7 +76,7 @@ function redCheck() {
 function seminarScript(l) {
   const out = [];
   (l.conflicts || []).filter(c => Array.isArray(c.positions) && c.positions.length > 1).forEach(c => {
-    const [a, b] = c.positions, who = p => (typeof socHolder === "function" ? socHolder(l, p) : "One source");
+    const [a, b] = c.positions, who = p => sideHolder(l, p);
     out.push({ issue:c.issue, lines:[[`The question: ${c.issue}.`, ""], [`${who(a)} argues: ${a.claim}. In its words: “${a.quote}”.`, ""], [`${who(b)} replies: ${b.claim}. In its words: “${b.quote}”.`, "challenger"], ...(c.why ? [[`Why they differ: ${c.why}`, ""]] : [])],
       verdict:c.verdict || "", settle:c.settle || "" });
   });
@@ -168,3 +168,9 @@ Object.assign(actions, {
     save("prism_kg", { nodes:g.nodes.filter(n => !drop.includes(n.data.id)), edges:g.edges.filter(e => !drop.includes(e.data.source) && !drop.includes(e.data.target)) }); renderToday();
   }
 });
+
+/* Who holds one side of a dispute: the scholar its claim names, or the source it came from. */
+function sideHolder(l, side) {
+  const named = /^((?:[A-Z][\w'’-]+)(?:\s(?:and|&)\s[A-Z][\w'’-]+)?(?:\set al\.?)?)\s(?:argues?|holds?|claims?|finds?|found|says?|reports?|suggests?|proposes?|contends?|maintains?)\b/.exec(String(side.claim || "")); if (named) return named[1];
+  const src = (l.sourceList || []).find(x => (side.sources || []).includes(x.id)); if (!src) return "One of your sources"; const { title, from } = refParts(src); return `“${title}”${src.year ? ` (${src.year}${from ? `, ${from}` : ""})` : from ? ` (${from})` : ""}`;
+}

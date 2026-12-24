@@ -104,7 +104,7 @@ function idb(mode, fn, store = "packs") {
     tx.onerror = tx.onabort = () => no(new Error("Your device is out of storage space."));
   }), () => { throw new Error("This browser won't allow offline storage."); });
 }
-/* Large items live here, outside the 5 MB limit: the AI cache, exam papers, lecture text for exams and the AI log. */
+/* Large items live here, outside the 5 MB limit: the AI cache, past papers, the text of older lectures and the AI log. */
 const kv = {
   get: k => idb("readonly", st => st.get(k), "kv").catch(() => undefined),
   set: (k, v) => idb("readwrite", st => st.put(v, k), "kv").catch(e => noteError("storage", e)),
@@ -138,7 +138,7 @@ async function putBodies(list) { for (const b of Array.isArray(list) ? list : []
 const SCHEMA = 2;
 async function migrate() {
   const from = +load("prism_schema", 1);
-  if (from < 2) await cacheReady; // v2: cache, exam papers and lecture text moved to IndexedDB.
+  if (from < 2) await cacheReady; // v2: cache, past papers and lecture text moved to IndexedDB.
   await tidyBodies(); if (from !== SCHEMA) save("prism_schema", SCHEMA);
 }
 async function wipeStores() { try { await idb("readwrite", st => st.clear()); } catch {} await kv.clear(); CACHE = {}; MEM.clear(); dirty.clear(); try { await idb("readwrite", st => st.clear(), "data"); } catch {} }

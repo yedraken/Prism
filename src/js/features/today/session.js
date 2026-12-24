@@ -3,7 +3,7 @@
    The situation doesn't say which idea it needs. Where you are is kept on this device. */
 const DAILY_KEY = "prism_daily", CASES_KEY = "prism_cases";
 const cases = () => load(CASES_KEY, []);
-const ideasNow = () => againIdeas(savedCourses().map(mapSkills), questions());
+const ideasNow = () => againIdeas(savedCourses().map(mapSkills), questions(), deeps());
 const daily = () => { const d = load(DAILY_KEY, null); return d?.day === localDay() ? d : null; };
 const dailySave = d => { save(DAILY_KEY, d); };
 let caseWork = null, caseTried = "";
@@ -45,12 +45,16 @@ function dailyParts(done = []) {
 async function makeCase(pick, { background = false, signal } = {}) {
   const ideas = [pick.idea, ...pick.partners], unit = findUnit(pick.idea.from, pick.idea.id.split("|").slice(2).join("|")).u;
   const before = [...(unit?.uses || []).map(x => x.where), ...cases().slice(0, 8).map(x => x.where)].filter(Boolean).slice(-12), opt = { strong:true, job:"workout", formal:pick.idea.mode === "formal", fresh:true, background, signal };
-  let x = readAgain(await ai(againPrompt(ideas, before), opt), ideas);
-  if (!x || x.leak) x = readAgain(await ai(againPrompt(ideas, before, x ? "An earlier version gave the idea away in its wording, so be careful." : ""), opt), ideas) || x;
-  if (!x) throw new AIError("The situation came back incomplete. Try again.");
+  // If going deeper left something shaky, and nothing since has settled it, the situation turns on that.
+  const s = pick.idea.shaky, note = s?.text.length && s.at >= againState(pick.idea, cases()).last ? `When they last worked on IDEA 1, this wasn't secure: ${JSON.stringify(s.text)}. Make the situation turn on it, without saying so.` : "";
+  const write = async more => readAgain(await ai(againPrompt(ideas, before, [note, more].filter(Boolean).join(" ")), opt), ideas);
+  let x = await write(""); if (!x || x.leak) x = await write(x ? "An earlier version gave the idea away in its wording, so be careful." : "") || x;
+  if (!x) throw new AIError("The situation came back incomplete. Try again."); if (signal?.aborted) throw aborted();
+  // Written ahead of time, there's time to have it solved by someone who can't see the solution, and to replace a faulty one.
+  if (background) try { let second = await secondLook(x, { signal }); if (second && (second.missing || second.differs)) { const y = await write(`An earlier version was faulty: ${second.missing || "two people solving it reached different numbers"}. Give everything it needs, and check the working.`); if (y && !y.leak) { x = y; second = await secondLook(x, { signal }); } } if (second) x.second = second; } catch (e) { if (e.name === "AbortError") throw e; }
   if (signal?.aborted) throw aborted();
   const now = Date.now(), made = { id:uid(), at:now, edited:now, rev:1, discipline:pick.idea.discipline, ...x }; delete made.leak;
-  save(CASES_KEY, trimCases([made, ...cases()])); syncSoon(); return made;
+  save(CASES_KEY, trimCases([made, ...cases()])); syncSoon(); if (!background) secondLook(made).then(second => { if (second) changeCase(made.id, y => { y.second = second; }); }).catch(() => {}); return made;
 }
 /* Today's situation is written when you open PRISM, so it's ready when you start. At most one a day. */
 async function dailyAhead() {
@@ -121,7 +125,7 @@ function ideaPicture(id) {
 function caseHtml(x) {
   const r = x.reply, over = !!x.doneAt, busyHere = caseWork?.id === x.id, hint = x.hint && !over ? hintNames(x) : null;
   const names = x.names.map((n, i) => x.ideas[i].startsWith("L|") ? `<button class="link" data-act="daily" data-op="lesson" data-id="${esc(x.ideas[i])}">${esc(n)}</button>` : `<button class="link" data-act="ask-open" data-id="${esc(x.ideas[i].slice(2))}">${esc(n)}</button>`).join(" and ");
-  return `<h3 data-focus tabindex="-1">${esc(x.where)}</h3><blockquote class="use-material">${askParas(x.material)}</blockquote><p class="lessonCopy"><b>${typeset(x.task)}</b></p>
+  return `<h3 data-focus tabindex="-1">${esc(x.where)}</h3>${thingHtml(x)}<p class="lessonCopy"><b>${typeset(x.task)}</b></p>
     ${r ? `<div class="stack" role="status"><strong class="${r.sound ? "use-good" : "use-again"}">${r.sound ? "That works." : over ? "This one got away." : "Not yet."}</strong><p>${typeset(r.feedback)}</p>${r.redo && !over ? `<p><b>Look again:</b> ${typeset(r.redo)}</p>` : ""}${r.doubt ? `<p class="small sample-tag">The solution written with this may be wrong, so it isn't counted. ${typeset(r.doubt)}</p>` : ""}</div>` : ""}
     ${over ? `<p>${x.names.length > 1 ? "The ideas it needed" : "The idea it needed"}: ${names}</p>${r?.shows ? `<p class="ask-key"><span class="eyebrow">What using it shows</span>${typeset(r.shows)}</p>` : ""}${x.ideas.map(ideaPicture).join("")}${x.worked ? `<details class="small"${r?.sound ? "" : " open"}><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}<p class="small muted">${againDueLine(x)}</p>${dailyBtn("next", "Carry on", true)}`
     : busyHere ? `<p class="muted" role="status">Working through it…</p><div>${dailyBtn("stop-case", "Cancel")}</div>`

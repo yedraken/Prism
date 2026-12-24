@@ -28,7 +28,7 @@ const useBtn = (act, label, primary = false, extra = "") => `<button class="btn$
 function useCaseHtml(x) {
   const r = x.reply;
   return `<div class="spread"><strong>${esc(x.where)}</strong><button class="link" data-act="use-close">All cases</button></div>
-    <blockquote class="use-material">${askParas(x.material)}</blockquote><p class="lessonCopy"><b>${typeset(x.task)}</b></p>
+    ${thingHtml(x)}<p class="lessonCopy"><b>${typeset(x.task)}</b></p>
     ${r ? `<div class="stack" role="status"><strong class="${r.sound ? "use-good" : "use-again"}">${r.sound ? r.fits ? "That works." : "Right: it doesn't really fit here." : "Not yet."}</strong><p>${typeset(r.feedback)}</p>${r.redo ? `<p><b>Look again:</b> ${typeset(r.redo)}</p>` : ""}${r.shows && r.sound ? `<p class="ask-key"><span class="eyebrow">What using it shows</span>${typeset(r.shows)}</p>` : ""}${r.doubt ? `<p class="small sample-tag">The solution written with this case may be wrong, so it isn't counted. ${typeset(r.doubt)}</p>` : ""}</div>` : ""}
     ${r?.sound ? `<details class="small"><summary>What you did</summary>${answerHtml(x.answer)}</details>` : `<label class="field"><span>${r ? "Change your answer" : "What would you do?"}</span><textarea id="useAnswer" rows="5" maxlength="6000">${esc(answerShown(x.draft ?? x.answer ?? ""))}</textarea></label>${answerDraw("useAnswer")}<div class="row">${useBtn("use-check", r ? "Check again" : "Check it", true)}</div>`}
     ${x.worked && (r?.sound || (x.tries || 0) >= 2) ? `<details class="small"><summary>One way to do it</summary>${askParas(x.worked)}</details>` : ""}
@@ -48,7 +48,7 @@ function usePanel(c, u) {
     ${list.length ? `<div class="stack">${list.map(y => `<button class="ask-next" data-act="use-open" data-id="${esc(y.id)}"><span class="small muted">${y.reply?.sound ? "Used" : y.reply ? "Not yet, try again" : y.own ? "Yours" : "New"}</span>${esc(y.where)}</button>`).join("")}</div>` : ""}
     <div class="row">${useBtn("use-find", list.length ? "Find three more" : "Find me something real", !list.length)}</div>
     <details id="useOwn"><summary>Use something of my own</summary><div class="stack"><label class="field"><span>Paste or describe it: an argument you read, a decision, a rule, a problem at work</span><textarea id="useMaterial" rows="4" maxlength="2400"></textarea></label><div class="row">${useBtn("use-own", "Work on this")}</div></div></details>`;
-  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}${x || busyHere ? "" : usedAgain(c, u)}</section>`;
+  return `<section id="usePanel" class="item stack use-panel" aria-label="Use it"><h3>Use it</h3>${body}${x || busyHere ? "" : usedAgain(c, u) + deepLine(fromLesson(c, u), "One real problem in short steps, from what you just read up to master's level.")}</section>`;
 }
 Object.assign(actions, {
   "use-find": () => useCall("Finding places this turns up…", useCasesPrompt, { strong:true, job:"workout", formal:useHere().u?.mode === "formal", fresh:true }, (raw, cid, key) => {

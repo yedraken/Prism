@@ -95,7 +95,7 @@ async function saveToDevice() {
 /* The older workspace is reached only from here. It keeps your earlier lectures, and is still the only place that works from your own files. */
 function renderOlder() {
   const box = $("olderStudy"); if (!box) return;
-  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Draw something</strong><p class="small muted">A flowchart, a graph or a sketch. It's kept here and comes back in review.</p></div><button class="btn" data-act="draw-new">Start drawing</button></div><div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>`;
+  box.innerHTML = `<div class="item spread"><div class="grow"><strong>Draw something</strong><p class="small muted">A flowchart, a graph or a sketch. It's kept here and comes back in review.</p></div><button class="btn" data-act="draw-new">Start drawing</button></div><div class="item spread"><div class="grow"><strong>Your own documents, and earlier lectures</strong><p class="small muted">The older workspace. Use it to study from your own files, or to reopen lectures you made there. New topics start in Learn.</p></div>${jumpTab("workbench", S.lecture ? "Reopen" : "Open")}</div>${papersHtml()}`;
 }
 function renderMedia() {
   const box = $("mediaLibrary"); if (!box) return; const all = savedMedia(), q = seeWords(mediaFind).map(stem2);

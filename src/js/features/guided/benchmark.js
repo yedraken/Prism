@@ -13,6 +13,10 @@ function trialHtml(){
  <p role="status">${esc(trialStatus)}</p>
  ${results.length&&!trialBusy?`<div class="stack">${results.map((r,i)=>`<details><summary>${esc(r.topic)} · ${esc(r.level||"")} · ${r.complete?"Generated":"Incomplete"} · ${r.elapsedSeconds}s</summary><p>${esc(r.reviewQuestion)}</p>${Object.entries(r.checks).map(([label,v])=>`<p class="small">${v?"✓":"Review"} · ${esc(label)}</p>`).join("")}${ratingPanel(r,i)}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r,null,2))}</pre></details>`).join("")}</div><div class="row"><button class="btn" data-act="trial-save">Download test report</button></div>`:""}</details>`;
 }
+/* Lives in Settings, under Developer. Drawn when that opens, unless a test is running or has something to show. */
+function renderDevTests(){
+ const box=$("devTests");if(box&&(!box.children.length||!trialBusy&&!trialReport&&!comparison&&!comparisonBusy))box.innerHTML=`${trialHtml()}${comparisonPanel()}`;
+}
 function trialCost(){
  return `${trialSelection.length} ${trialSelection.length===1?"topic":"topics"} · about ${trialSelection.length*(trialDeep?11:4)} AI calls plus possible retries`;
 }

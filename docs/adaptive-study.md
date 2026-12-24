@@ -10,13 +10,13 @@ Read, Cards and Quiz use the same saved text. Scroll position is device-local. E
 
 ## Interpreting evidence
 
-The 0–5 estimate uses up to 24 recent observations per skill, decaying earlier weights by 15% per subsequent observation. A diagnostic or self-rating has weight 0.5, supported practice 1, independent practice 2, delayed recall 3 and transfer or exams 4. Evidence without independent success is capped at 2. This is a study heuristic, not a calibrated grade. Skills are scoped to their course. A missed question can include a short intervention with a simpler check and transfer before the original retry. These follow-ups come from the marking call and do not replace independently verified practice. A paper part under 70% adds a recovery target. Exam distribution percentages guide the planner, while total marks, taught skill references and coverage are validated separately.
+The 0–5 estimate uses up to 24 recent observations per skill, decaying earlier weights by 15% per subsequent observation. A diagnostic or self-rating has weight 0.5, supported practice 1, independent practice 2, delayed recall 3 and transfer, which includes going deeper, 4. Evidence without independent success is capped at 2. This is a study heuristic, not a calibrated grade. Skills are scoped to their course. A missed question can include a short intervention with a simpler check and transfer before the original retry. These follow-ups come from the marking call and do not replace independently verified practice. A paper part under 70% adds a recovery target. Exam distribution percentages guide the planner, while total marks, taught skill references and coverage are validated separately.
 
 ## Regression procedure
 
 Run node build.js --check, node tests/unit.js and node tests/guided-smoke.cjs. On Windows the smoke test uses an isolated Edge profile. It simulates provider responses. It cannot measure live teaching quality.
 
-Before release use Today → Test the AI tutor. Run the mixed sample at beginner, intermediate and advanced levels with the same provider, then all subjects. Include marking checks and export each report. Compare with the same November archive using the blind comparison tool. Record provider, settings, source availability, failures, calls and edits.
+Before release use Settings → Developer → Test the AI tutor. Run the mixed sample at beginner, intermediate and advanced levels with the same provider, then all subjects. Include marking checks and export each report. Compare with the same November archive using the blind comparison tool. Record provider, settings, source availability, failures, calls and edits.
 
 For supply and demand check an introductory contrast between a demand increase and a supply decrease. Expect an intuitive bridge, separate price and quantity predictions, a worked calculation and a resolution of the opening case. Reject an incidental price control taking over the figure. For maths check derivations and alternative solutions. For history and philosophy check attribution, evidence and plausible alternative interpretations. Inspect any unsupported claims directly. Verify a wrong answer, successful remediation, delayed review and a cumulative paper on a test course before publishing.
 
@@ -39,7 +39,7 @@ Previously verified questions are interleaved before the final current-lecture t
 
 Scroll includes model-generated short explanations, predictions, worked steps and error analysis when supplied. Earlier lectures fall back to reading segments. The twelve local interactive models are constrained illustrations. The city grid and timeline are hypothetical. The heart traces circulation schematically. These are not general geographic, historical or anatomy datasets.
 
-Today → Test the AI tutor → Benchmark runs the twelve fixed topics at three levels. The full live run is optional and requires explicit confirmation. Expect roughly 144 calls without marking or 360 with marking plus retries. Runtime checks and simulated responses test software behaviour. The weighted educational score requires a human rating in all nine categories. Download the full report before starting another batch. Eight recent summaries are stored locally. November comparisons use reconstructed prompts or the user's own imported archives.
+Settings → Developer → Test the AI tutor → Benchmark runs the twelve fixed topics at three levels. The full live run is optional and requires explicit confirmation. Expect roughly 144 calls without marking or 360 with marking plus retries. Runtime checks and simulated responses test software behaviour. The weighted educational score requires a human rating in all nine categories. Download the full report before starting another batch. Eight recent summaries are stored locally. November comparisons use reconstructed prompts or the user's own imported archives.
 
 ## 4.0.1 delivery and measurement
 

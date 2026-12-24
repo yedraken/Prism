@@ -26,22 +26,8 @@ ok('deletion records from either side still delete',JSON.stringify(sy.vault)==='
 // ---------- 2. Formula checker and essay boundaries ----------
 const fm=await p.evaluate(()=>[sameFormula('y=sqrt(x-10)','sqrt(x-10)'),sameFormula('sqrt(x-10)','sqrt(x-9)'),sameFormula('1/(x-1.37)','1/(x-1.37)'),sameFormula('2x+2','2(x+1)'),sameFormula('ln(x)','log(x)')]);
 ok('formula checker: skips undefined points, still catches differences',JSON.stringify(fm)==='[true,false,true,true,false]',JSON.stringify(fm));
-const ex=await p.evaluate(async()=>{const pr=await(async()=>{const real=ai;let all='';ai=async t=>{all+=t;if(/^Design/.test(t))return {parts:[{ids:[1],objective:'o',difficulty:'d',level:4,marking:'reasoned',marks:8},{ids:[1],objective:'o2',difficulty:'d',level:4,marking:'reasoned',marks:7}]};throw Error('stop')};try{await verifiedPaper([{topic:'Minimum wage',discipline:'socsci',material:'m'}],15,'advanced',()=>{})}catch{}finally{ai=real}return all})();const mk=examMarkPrompt({disciplines:['socsci'],questions:[{number:'1',marks:15,marking:'reasoned',text:'q',_markScheme:{boundaries:{thesis:'Pass states a side; a first states a side and its scope.'}}}],answers:['a']});return [/boundaries for thesis, evidence, validity, objection, resolution/.test(pr),/fixed "boundaries"/.test(mk)&&/Pass states a side/.test(mk)]});
-ok('essay boundaries written with the paper and used in marking',JSON.stringify(ex)==='[true,true]',JSON.stringify(ex));
 reply={ok:true};await p.evaluate(async()=>{S.ai.think={strong:'off'};await clearCache();await ai('strict JSON marking '+Math.random(),{strong:true,fresh:true,temp:0});S.ai.think={}});
 ok('marking asks for temperature 0',sent.at(-1).temperature===0,JSON.stringify(sent.at(-1)).slice(0,160));
-
-// ---------- 3. Drill: synonyms, traps, clause negation, break the mechanism ----------
-const dr=await p.evaluate(()=>{const l={sections:[{heading:'h',teaching:'Vasoconstriction raises blood pressure.'}],coreIdeas:[{idea:'Vasoconstriction raises blood pressure',terms:['vasoconstriction']}],source:''};
- const v=socValidate({skills:[{id:'K1',probe:'Why does pressure rise?',unprompted_probe:'u',required_anchors:['Vasoconstriction'],synonyms:{vasoconstriction:['vessels narrow','a very long paraphrase that has far too many words in it']},trap_phrases:['heart beats faster','Vasoconstriction'],narrow_1:'n1',narrow_2:'n2',narrow_2_answer:'narrow',model_answer:'m',why_probe:'w',break_probe:'What if the vessels could not narrow?',break_anchors:['pressure falls'],break_answer:'Pressure falls.'}]},[{id:'K1',kind:'core',text:'t',terms:['vasoconstriction']}],l);
- const k=v.skills[0];return {syn:k.syn,traps:k.traps,brk:[k.breakQ,k.breakAnchors],
-  para:socCheck('When the vessels narrow, resistance climbs, so blood pressure rises everywhere.',k.anchors,l,{syn:k.syn}).pass,
-  trap:socCheck('Vasoconstriction matters, but really the heart beats faster and that raises pressure.',k.anchors,l,{syn:k.syn,traps:k.traps}).pass,
-  myth:anchorIn('It is a myth that vasoconstriction raises pressure in this case.','vasoconstriction')}});
-ok('synonyms kept short, traps never repeat an anchor',JSON.stringify(dr.syn)==='{"Vasoconstriction":["vessels narrow"]}'&&JSON.stringify(dr.traps)==='["heart beats faster"]',JSON.stringify(dr));
-ok('a paraphrase passes, a trap fails, "it is a myth that…" counts against',dr.para===true&&dr.trap===false&&dr.myth==='neg',JSON.stringify(dr));
-const alt=await p.evaluate(()=>{const s={level:3,done:{},skills:[{id:'K1',diag:0,asked:0},{id:'K2',diag:0,asked:0}],cart:{skills:[{id:'K1',unprompted:'u1',breakQ:'b1'},{id:'K2',unprompted:'u2',breakQ:'b2'}]},turns:0};const a=socNext(s);s.lastSkill=a.skill;const b2=socNext(s);s.lastSkill=b2.skill;const c3=socNext(s);return [a.kind,b2.kind,c3.kind]});
-ok('Level 3 breaks the mechanism first on each skill, then gives a new unprompted case',JSON.stringify(alt)==='["break","break","unprompted"]',JSON.stringify(alt));
 
 // ---------- 4. Reviews ----------
 await p.evaluate(()=>{const T=Date.now();save('prism_revlog',[]);save('prism_spaced_queue',[{id:'f1',kind:'fact',topic:'Ego depletion',scenario:'What did Hagger find?',expertKey:'An effect near zero',st:10,d:5,last:T-10*864e5,dueAt:T-1},{id:'l1',kind:'card',topic:'Ego depletion',scenario:'Apply the strength model to a dieter.',expertKey:'Resource drawn down',st:4,d:5,last:T-5*864e5,dueAt:T-1}]);showTab('queue');S.revMode='flash';S.deck=null;renderQueue();});

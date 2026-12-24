@@ -151,7 +151,7 @@ function metaStats(rows) {
 }
 function metaHtml() {
   const rows = load("prism_metacog", []);
-  if (rows.length < 8) return `<div class="item"><strong>How well you know what you know</strong><p class="small muted">Tap how sure you are on workout steps and exam parts before answering. After 8 ratings, this shows whether your confidence predicts your results. ${rows.length ? `You have ${rows.length} so far.` : ""}</p></div>`;
+  if (rows.length < 8) return `<div class="item"><strong>How well you know what you know</strong><p class="small muted">Tap how sure you are on workout steps before answering. After 8 ratings, this shows whether your confidence predicts your results. ${rows.length ? `You have ${rows.length} so far.` : ""}</p></div>`;
   const m = metaStats(rows), side = m.bias > 5 ? "overconfident" : m.bias < -5 ? "underconfident" : "about right";
   const byDisc = Object.entries(rows.reduce((a, r) => ((a[r.discipline] ||= []).push(r), a), {})).map(([k, v]) => [k, v.length, metaStats(v).bias]).filter(([, n, b]) => n >= 5 && b > 15);
   return `<div class="item stack"><strong>How well you know what you know</strong>

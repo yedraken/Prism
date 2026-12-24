@@ -50,7 +50,6 @@ Object.assign(actions, {
   "conf-pick": el => {
     const i = +el.dataset.i, v = +el.dataset.v;
     if (el.dataset.k === "wc") { const c = S.cartridge[i]; if (c.st?.done || c.st?.wrong) return toast("Pick how sure you are before you answer."); c.conf = v; saveSession(); }
-    else { (S.exam.confs ||= [])[i] = v; saveExam(); }
     el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el));
   },
   "src-ref": el => { $("srcDlg").close(); actions["ref-go"]({ dataset:{ n:el.dataset.n, s:-1 } }); },
