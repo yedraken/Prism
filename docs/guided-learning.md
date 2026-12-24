@@ -90,3 +90,13 @@ The plan is asked for in one piece when you choose the three starting questions,
 ## How the lessons connect
 
 `core/course-map.js` places the lessons in rows, at most two across, with every arrow pointing down to a lesson that builds on the one above. An arrow that only repeats a longer way round is left out of the drawing, and the full list shows when you tap a lesson.
+
+## Reading in cards
+
+**Cards** takes a lesson one idea at a time: the idea in brief, something to predict or put right, then one quick question you judge yourself. After each question you can stop.
+
+- The full explanation, terms, quotes and the written question are folded away on the card they belong to.
+- Finishing an idea marks it read, so Today's session carries on from the next one. A miss goes to your reviews.
+- Swipe, use the arrow keys, or tap the bar to jump to an idea. PRISM keeps your place, and opens your next lesson the way you last read.
+
+Code: `src/js/features/guided/bites.js`.

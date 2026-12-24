@@ -85,7 +85,7 @@ function finishExtras(c,u,p,extras){
   if(extras.quiz)body.sections.forEach((s,i)=>{
    const box=$("guidedView").querySelector(`[data-quiz="${i}"]`);
    if(box&&s.check?.criteria&&!unit.responses?.[i]&&!box.contains(document.activeElement)&&!box.querySelector("textarea")?.value)
-    box.outerHTML=retrieval(s,unit,i,now);
+    {box.outerHTML=retrieval(s,unit,i,now);const card=$("cardStream")?.querySelector(`[data-check="${i}"]`);if(card&&card.querySelector("[data-bite-back]")?.hidden)biteChecked(now,unit,i);}
   });
   const container=$("guidedExtras");
   if(container&&extras.videos)container.innerHTML=furtherStudy(now,unit);

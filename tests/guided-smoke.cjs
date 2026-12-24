@@ -465,6 +465,7 @@ async function smoke(){
   ok(!typeset("<img src=x> $\\badcommand$").includes("<img")&&typeset("$\\badcommand$").includes("badcommand"),"safe math fallback");
   ok(ankiText([{scenario:"Square x",expertKey:"$x^2$"}]).includes("\\(x^2\\)"),"Anki math delimiter");
   ai=()=>{throw Error("unexpected provider call");};
+  save("prism_reader","lecture"); // Cards were chosen above, and new lessons open the way you last read.
   courseScreen="new";showTab("guided");$("courseSubject").value="maths";
   const input=(q)=>$("guidedView").querySelector(q);
   input("[data-name]").value="My calculus";

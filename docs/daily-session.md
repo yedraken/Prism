@@ -6,6 +6,8 @@ One Start button gives you about five minutes: one thing to **remember**, one re
 - **Use** is a new situation that needs something you learned earlier. It never says which idea.
 - **New** is the next section of your current lesson, or a question to be curious about.
 
+**Just one · about a minute** does a single part: something to remember, or else the next short idea. The rest stays on offer.
+
 ## Ideas that come back
 
 A lesson can come back once you've read it, used it or practised it. A question can come back if you kept it.

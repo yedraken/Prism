@@ -545,7 +545,7 @@ progress{accent-color:var(--hue);width:100%;height:8px}
 .lessonOpening{font-size:1.08rem;color:var(--hue-ink);border-left:3px solid var(--hue);padding-left:16px}
 .learning .lessonCopy{max-width:66ch;line-height:1.7}
 .learning .expression{font-size:1.15rem;background:var(--hue-wash);border-radius:10px;padding:12px 16px;font-family:Cambria,Georgia,serif}
-#lessonLinks a{display:block;color:var(--hue-ink);text-decoration:underline;text-underline-offset:3px;line-height:1.5;overflow-wrap:anywhere}
+#lessonLinks a:not(.see-play){display:block;color:var(--hue-ink);text-decoration:underline;text-underline-offset:3px;line-height:1.5;overflow-wrap:anywhere}
 #lessonLinks{padding:20px;gap:16px}#lessonLinks .stack{gap:8px}
 .trialOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px}
 .trialOptions label{display:flex;align-items:center;gap:10px;background:var(--field);padding:10px;border-radius:12px;cursor:pointer}
@@ -872,6 +872,19 @@ progress { appearance: none; border: 0; border-radius: 99px; overflow: hidden; b
 .map-skills meter { display: block; width: 90px; height: 10px; margin-top: 2px; }
 /* Two across on a phone: the number and state go on a line of their own, so the title has the whole width. */
 @media (max-width: 560px) { .map-card.pair { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px; padding: 10px 11px; } .map-card.pair .map-name { grid-column: 1 / -1; grid-row: 2; padding: 0; } .map-card.pair small { grid-column: 2; grid-row: 1; } }
+
+/* Lectures to watch */
+#watchBox h4, #lessonLinks h4 { margin: 0; font-size: 1rem; } #watchBox .see-vid + .see-vid { border-top: 1px solid var(--line); padding-top: 12px; }
+#watchBox .chipbtn { white-space: normal; text-align: left; } .watch-kept { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+
+/* A lesson in bites */
+.bites { display: grid; gap: 14px; outline-offset: 6px; scroll-margin-top: 76px; }
+.bite-bar { display: flex; gap: 5px; } .bite-bar button { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; background: none; position: relative; }
+.bite-bar button::after { content: ""; position: absolute; inset: 11px 0; border-radius: 9px; background: color-mix(in srgb, var(--muted) 34%, var(--surface)); }
+.bite-bar .seen::after { background: color-mix(in srgb, var(--hue) 55%, var(--surface)); } .bite-bar .had::after { background: var(--good); } .bite-bar .missed::after { background: var(--warn); }
+.bite-bar [aria-current]::after { inset: 9px 0; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--hue); }
+.bite-card { min-height: 38dvh; padding: 20px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.bite-card > h3 { font-size: 1.22rem; } .bite-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; } .bite-nav .btn { min-height: 48px; }
 </style>
 </head>
 <body>
@@ -2276,6 +2289,48 @@ function readMoments(raw, lines) {
 function captionLines(events, gap = 20, max = 26000) {
   const out = []; (events || []).forEach(e => { const text = (e.segs || []).map(s => s.utf8).join("").replace(/\s+/g, " ").trim(), at = Math.floor((+e.tStartMs || 0) / 1000); if (!text) return; const last = out.at(-1); if (last && at - last.at < gap) last.text += " " + text; else out.push({ at, text }); });
   const size = out.reduce((n, l) => n + l.text.length + 8, 0), keep = Math.min(1, max / Math.max(1, size)); return keep === 1 ? out : out.map(l => ({ ...l, text:l.text.slice(0, Math.max(40, Math.floor(l.text.length * keep))) }));
+}
+/* ---------- Finding lectures to watch ----------
+   Three kinds, each with YouTube's own filter for it: whole lectures, short explainers, and series (playlists and courses). */
+const WATCH_KINDS = {
+  lecture:{ name:"Lectures", add:"lecture", sp:"EgIYAg==", api:"long", min:1200, max:14400 },
+  short:{ name:"Short", add:"explained", sp:"EgIYBQ==", api:"medium", min:120, max:1260 },
+  series:{ name:"Series", add:"lectures", sp:"EgIQAw==", api:"", min:0, max:Infinity }
+};
+/* The separate ideas in a lesson's search words, without the course's own title. */
+function watchIdeas(title, terms) {
+  const seen = new Set([norm(title)]);
+  return String(terms || "").split(/\s*[,;]\s*/).map(t => t.trim()).filter(t => t.length > 2 && t.length <= 60 && !seen.has(norm(t)) && seen.add(norm(t))).slice(0, 4);
+}
+/* One idea at a time: a search for a whole list of terms finds videos that mention them all, not good ones. */
+function watchQuery(title, idea) {
+  const t = String(title || "").trim(), i = String(idea || "").trim(); if (!i || norm(i) === norm(t)) return t; if (!t) return i;
+  const have = new Set(seeWords(i).map(stem2)), rest = seeWords(t).map(stem2); return rest.length && rest.every(w => have.has(w)) ? i : `${t} ${i}`;
+}
+/* What is sent: your words, plus one that says which kind, unless you've said it already. */
+const watchSent = (q, kind) => new RegExp(`\\b(?:lectures?|course|playlist|explained|explainer|tutorial)\\b`, "i").test(q) ? q.trim() : `${q.trim()} ${WATCH_KINDS[kind].add}`;
+const watchUrl = (q, kind) => `https://www.youtube.com/results?search_query=${encodeURIComponent(watchSent(q, kind))}&sp=${encodeURIComponent(WATCH_KINDS[kind].sp)}`;
+/* Playlists and courses on a YouTube results page. Automatic mixes aren't series, so they're left out. */
+function parseYouTubeLists(text) {
+  const out = new Map(), at = text.indexOf("ytInitialData"), data = at >= 0 ? jsonAt(text, at) : null, todo = data ? [data] : [];
+  while (todo.length) {
+    const x = todo.pop(), l = x.lockupViewModel;
+    if (!l) { for (const k of Object.keys(x).reverse()) if (x[k] && typeof x[k] === "object") todo.push(x[k]); continue; }
+    const kind = /(PLAYLIST|COURSE)$/.exec(l.contentType || "")?.[1], id = l.contentId || "", m = l.metadata?.lockupMetadataViewModel, title = m?.title?.content;
+    if (!kind || !title || !/^(?!RD)[\w-]{12,60}$/.test(id) || out.has(id)) continue;
+    const parts = (m.metadata?.contentMetadataViewModel?.metadataRows || []).map(r => (r.metadataParts || []).map(p => p.text?.content || "")), image = JSON.stringify(l.contentImage || {});
+    out.set(id, { id, title, by:parts[0]?.[0] || "", count:+(/"text":"([\d,]+) (?:videos?|lessons?|episodes?)"/i.exec(image)?.[1] || "").replace(/,/g, "") || 0, course:kind === "COURSE",
+      thumb:/"url":"(https:\/\/i\.ytimg\.com\/[^"\\]+)"/.exec(image)?.[1] || "", about:parts.slice(1).flat().filter(t => !/^View full/i.test(t)).join(" ").slice(0, 400) });
+  }
+  return [...out.values()];
+}
+const watchViews = n => n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, "")}M views` : n >= 1e3 ? `${Math.round(n / 1e3)}K views` : n ? `${n} views` : "";
+/* YouTube's order counts, but only among results that are about the right thing and the right length. */
+function watchPick(list, kind) {
+  const { min, max } = WATCH_KINDS[kind], seen = new Set(), names = new Set();
+  return list.map((v, i) => ({ ...v, score:v.score > 0 ? v.score - Math.min(3, i * .12) : 0 }))
+    .filter(v => v.score > 0 && (kind === "series" ? v.count !== 1 : v.secs >= min && v.secs <= max) && !seen.has(v.url) && seen.add(v.url)).sort((a, b) => b.score - a.score)
+    .filter(v => { const n = norm(v.title + " " + v.by); return !names.has(n) && names.add(n); });
 }
 /* ---------- Using it again: ideas come back as new situations ----------
    Days or weeks after you use an idea, a new situation arrives that needs it, without saying which idea that is.
@@ -4251,7 +4306,7 @@ const storeReady = (async () => {
     navigator.storage?.persist?.().catch(() => {}); // Asks the browser not to clear it under storage pressure.
   } catch (e) { storeOk = false; noteError("storage", `IndexedDB unavailable, using localStorage: ${e?.message || e}`); }
 })();
-const APP_VERSION = "4.8.1";
+const APP_VERSION = "4.9.0";
 /* A short record of things that went wrong quietly, for the diagnostics file. Never includes keys. */
 function noteError(where, e) {
   try { const list = JSON.parse(localStorage.getItem("prism_errors") || "[]"); list.unshift({ at:Date.now(), where, msg:String(e?.message || e).slice(0, 500) }); localStorage.setItem("prism_errors", JSON.stringify(list.slice(0, 50))); } catch {}
@@ -5931,11 +5986,11 @@ const VISUAL_TERMS = {
   philosophy:["diagram", "illustration"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
 };
 const VIDEO_TERMS = { lifesci:"physiology explained", physsci:"explained lecture", maths:"intuition explained", psychology:"lecture explained", wellbeing:"evidence explained", socsci:"explained lecture", geography:"explained", history:"lecture history", philosophy:"philosophy lecture", literature:"analysis lecture", artmedia:"art history", religion:"lecture" };
-const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn"];
+const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn", "NPTEL", "Gresham College", "UC Berkeley", "University of Oxford", "Princeton University", "Columbia University"];
 const TRUSTED = {
   lifesci:["Osmosis", "Ninja Nerd", "Armando Hasudungan", "Amoeba Sisters"], physsci:["Veritasium", "Professor Dave Explains", "minutephysics", "The Organic Chemistry Tutor"], maths:["3Blue1Brown", "Numberphile", "Mathologer"],
   psychology:["Andrew Huberman", "Psych2Go"], wellbeing:["Therapy in a Nutshell"], socsci:["Marginal Revolution University", "Economics Explained"], geography:["Wendover Productions", "RealLifeLore"],
-  history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
+  history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose", "Attic Philosophy"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
 };
 const cleanTitle = t => String(t || "").replace(/^File:/, "").replace(/\.(png|jpe?g|svg|gif|tiff?|webm|ogv)$/i, "").replace(/[_-]+/g, " ").trim();
 const imageScore = (it, topic, term) => { const n = seeScore(it, topic); return n > 0 && term && seeText(it.title + " " + (it.caption || "")).includes(norm(term)) ? n + 3 : n; };
@@ -6011,24 +6066,33 @@ function videoScore(v, topic, key) {
   return n;
 }
 /* With a key this uses YouTube's official search. Without one it reads the public results page, which can change. */
-async function youtubeApi(q, key, topic, disc) {
+const plainTitle = t => stripTags(t).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+async function youtubeApi(q, key, topic, disc, length = "") {
   const keyStr = encodeURIComponent(key);
-  const d = await (await fetchT(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&relevanceLanguage=en&maxResults=15&q=${encodeURIComponent(q)}&key=${keyStr}`, 9000)).json();
+  const d = await (await fetchT(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&relevanceLanguage=en&maxResults=15${length ? `&videoDuration=${length}` : ""}&q=${encodeURIComponent(q)}&key=${keyStr}`, 9000)).json();
   if (d.error) throw new Error(d.error.message || "YouTube refused the key.");
   const items = (d.items || []).filter(x => x.id?.videoId), ids = items.map(x => x.id.videoId).join(",");
   const more = ids ? await (await fetchT(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${ids}&key=${keyStr}`, 9000)).json() : {};
   const info = Object.fromEntries((more.items || []).map(x => [x.id, x]));
-  return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, stripTags(x.snippet.title).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"'), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
+  return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, plainTitle(x.snippet.title), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
 }
+/* Asked for from the app without a browser's own headers, YouTube may send a phone page, or in the UK and Europe a page about cookies, with no
+   results in it. So the app asks for the ordinary page in English, and answers the cookie question with "only what's needed". */
+const YT_HEADERS = { "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", "Accept-Language":"en-GB,en;q=0.9", Cookie:"SOCS=CAI" };
+async function youtubeText(q, filter = "") {
+  const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}${filter ? `&sp=${encodeURIComponent(filter)}` : ""}`;
+  const r = await (NATIVE ? fetchT(page, 15000, { headers:YT_HEADERS }) : fetchT("https://r.jina.ai/" + page, 15000));
+  if (!r.ok) throw new Error(`YouTube results page: ${r.status}`);
+  const text = await r.text(); if (NATIVE && !text.includes("ytInitialData")) throw new Error(`YouTube sent a page without results${/consent\.youtube/.test(text) ? " (cookie notice)" : ""}`);
+  return text;
+}
+const youtubeItems = (text, topic, disc) => parseYouTube(text).slice(0, 20).map(x => {
+  const secs = x.len.split(":").map(Number).reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
+  v.score = videoScore(v, topic, disc); return v;
+});
 async function youtubePage(q, topic, disc) {
-  const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   if (!NATIVE && !S.ai.reader) return [];
-  const r = await fetchT(NATIVE ? page : "https://r.jina.ai/" + page, 11000);
-  if (!r.ok) throw new Error("no results page");
-  return parseYouTube(await r.text()).slice(0, 15).map(x => {
-    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
-    v.score = videoScore(v, topic, disc); return v;
-  });
+  return youtubeItems(await youtubeText(q), topic, disc).slice(0, 15);
 }
 function visualStatus(found, failed, q, type) {
   const box = $("visStatus"), from = [...new Set(found.map(x => x.from))];
@@ -9628,7 +9692,7 @@ function refreshCheck(c,u,i,box){
  rememberCourse(c);
  if($("lessonCheckProgress"))$("lessonCheckProgress").textContent=lessonProgress(u);
  box.outerHTML=retrieval(u.body.sections[i],u,i,c);
- $("guidedView").querySelector(`[data-quiz="${i}"]`)?.scrollIntoView({block:"nearest"});
+ $("guidedView").querySelector(`[data-quiz="${i}"]`)?.scrollIntoView({block:"nearest"});biteBar();
 }
 actions["grade-section"]=el=>busy(el,"Marking…",async()=>{
  const [c,u]=currentUnit(),i=+el.dataset.section,box=el.closest("[data-quiz]"),field=box.querySelector("textarea");
@@ -9660,7 +9724,7 @@ function lectureCardsFor(b){
 function readerModes(c,u){
  const b=u.body;
  if(b.blocked)return readingPage(c,u);
- const mode=u.viewMode||"lecture",f=parseFigure(b.diagram,b,true);
+ const mode=u.viewMode||(load("prism_reader","")==="scroll"?"scroll":"lecture"),f=parseFigure(b.diagram,b,true);
  const nav=`<div class="seg three" role="group" aria-label="Reading mode">${[["lecture","Read"],["scroll","Cards"],["review","Quiz"]].map(([k,x])=>`<button data-act="guided" data-step="mode" data-index="${k}" aria-pressed="${mode===k}">${x}</button>`).join("")}</div>`;
  const tools=mode==="lecture"?"":`<p class="small muted"><span id="lessonCheckProgress">${lessonProgress(u)}</span></p>${editorialNotes(b)}`;
  if(mode==="lecture")return nav+tools+readingPage(c,u);
@@ -9672,12 +9736,6 @@ function readerModes(c,u){
     (f?figureHtml(f):"")+jumpTab("queue","Continue spaced review");
  }
  return header+shortLessonCards(c,u,f);
-}
-function resumeStream(c,u){
- const el=$("cardStream");if(!el||!u)return;
- const key="prism_position_"+c.id+"_"+(u.skills?.[0]?.id||u.name);
- try{el.scrollTop=Number(localStorage.getItem(key))||0;}catch{}
- el.addEventListener("scroll",()=>{try{localStorage.setItem(key,String(el.scrollTop));}catch{}},{passive:true});
 }
 // Fixed mathematical families. Parameters are numbers, never expressions to execute.
 const modelFields={
@@ -10039,34 +10097,6 @@ async function prepareAhead(kinds,quiet=false){
   if(waiting&&!courseWorking&&S.tab==="guided"){guidedRender();returnTo(place);}
  }
 }
-function shortLessonCards(c,u,f){
- const b=u.body,cards=[];
- const add=(kind,title,body)=>cards.push({kind,title,body});
- const recall=earlierTasks(c,u)[0];
- if(recall)add("Earlier lecture",recall.from,`<p>${typeset(recall.question)}</p><details><summary>Check your recall</summary>${lessonText(recall.answer+" "+recall.reason)}</details>`);
- add("Opening",u.goal,lessonText(b.overview));
- if(b.logicLab)add("Logic","Build a countermodel",logicBuilder());
- const fragments=lectureCardsFor(b);
- for(const [i,s] of b.sections.entries()){
-  const m=s.micro||{},q=s.check,parts=fragments.filter(x=>x.i===i);
-  const deep=`<details><summary>Go deeper</summary>${lessonText(s.text)}
-   ${(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>`).join("")}</details>${studyLinks(i)}`;
-  const seen=seeSlot(lessonSee(c,u),b.see,i+1);if(m.idea)add("Concept",s.title,lessonText(m.idea)+seen+deep);
-  else parts.forEach(x=>add("Concept",s.title,lessonText(x.text)+(x.last?seen+deep:"")));
-  if(m.predict&&m.outcome)add("Predict",m.predict,`<label class="field">What do you expect?<textarea rows="2" maxlength="1200"></textarea></label><details><summary>Reveal and compare</summary>${lessonText(m.outcome)}</details>`);
-  if(f?.section===i+1)add("Experiment",s.title,"<p>Predict the effect of changing one setting. Which features stay fixed?</p>"+figureHtml(f));
-  if(m.steps?.length>=2)add("Worked example",m.case||s.title,m.steps.reduceRight((next,step,j)=>`<details><summary>Predict step ${j+1}, then reveal</summary>${lessonText(step)}${next}</details>`,""));
-  if(m.mistake&&m.fix)add("Find the error",m.mistake,`<details><summary>Check the reasoning</summary>${lessonText(m.fix)}</details>`);
-  if(s.evidence?.length)add("Evidence","What does this support?",s.evidence.map(e=>`<blockquote>${esc(e.quote)}<br>${esc(u.refs?.find(r=>r.id===e.source)?.label||e.source)}</blockquote>`).join("")+`<details><summary>Return to the argument</summary>${lessonText(s.text)}</details>`);
-  add("Apply",q?.format||s.title,retrieval(s,u,i,c));
- }
- for(const d of b.debates||[])add("Debate",d.issue,`<details><summary>Compare the positions</summary>${lessonText(d.summary)}</details>`);
- return `<div id="cardStream" tabindex="0" aria-label="Lecture cards" style="height:70dvh;overflow-y:auto;scroll-snap-type:y proximity;padding:4px">
- ${cards.map(({kind,title,body},j)=>`<section class="item stack" style="min-height:64dvh;scroll-snap-align:start;margin-bottom:16px;align-content:center">
- <div class="spread"><span class="eyebrow">${esc(kind)}</span><small>${j+1} / ${cards.length}</small></div>
- <progress style="width:100%;accent-color:var(--hue)" max="${cards.length}" value="${j+1}"></progress>
- <h3>${esc(title)}</h3>${body}</section>`).join("")}</div>`;
-}
 function readMicro(raw){
  if(!raw||typeof raw!=="object")return;
  const micro={steps:strings(raw.steps).slice(0,6)};
@@ -10102,6 +10132,104 @@ actions["batch-grade"]=el=>busy(el,"Marking answers…",async()=>{
  for(const {i} of data)$("guidedView").querySelector(`[data-quiz="${i}"]`).outerHTML=retrieval(unit.body.sections[i],unit,i,now);
  if($("lessonCheckProgress"))$("lessonCheckProgress").textContent=lessonProgress(unit);
 });
+/* A lesson in bites: one idea at a time, a card or two to understand it and one quick check, then a place to stop.
+   Everything longer is folded away on the card it belongs to, so nothing in the lesson is lost. */
+function lessonBites(c,u,f){
+ const b=u.body,cards=[],fragments=lectureCardsFor(b);let at=0;
+ const add=(kind,title,body,x={})=>cards.push({bite:at,kind,title,body,...x});
+ const fold=(title,html)=>html?`<details class="small"><summary>${title}</summary>${html}</details>`:"";
+ const recall=earlierTasks(c,u)[0];
+ if(recall)add("From before",recall.from,`<p>${typeset(recall.question)}</p>${fold("Check your recall",lessonText(recall.answer+" "+recall.reason))}`);
+ add("Opening",b.title||u.name,lessonText(b.overview));
+ b.sections.forEach((s,i)=>{
+  at=i;const m=s.micro||{},parts=fragments.filter(x=>x.i===i),seen=seeSlot(lessonSee(c,u),b.see,i+1);
+  const terms=(b.keyTerms||[]).filter(x=>norm(s.text).includes(norm(x.term))).map(x=>`<p><b>${typeset(x.term)}</b> ${typeset(x.meaning)}</p>`).join("");
+  const quotes=(s.evidence||[]).map(e=>`<blockquote>${esc(e.quote)}<br>${esc(u.refs?.find(r=>r.id===e.source)?.label||e.source)}</blockquote>`).join("");
+  const more=(m.idea?fold("Read the full explanation",lessonText(s.text)):"")+fold("Words to know",terms)+fold("What supports this",quotes)+fold("Save this idea",studyLinks(i));
+  if(m.idea)add("Idea",s.title,lessonText(m.idea)+seen+more);
+  else parts.forEach(x=>add("Idea",s.title,lessonText(x.text)+(x.last?seen+more:"")));
+  if(f?.section===i+1)add("Experiment",s.title,"<p>Predict the effect of changing one setting. Which features stay fixed?</p>"+figureHtml(f));
+  if(b.logicLab&&i===Math.min(1,b.sections.length-1))add("Logic","Build a countermodel",logicBuilder());
+  if(m.predict&&m.outcome)add("Predict",m.predict,`<p class="muted">Decide what you expect before you look.</p>${fold("See what happens",lessonText(m.outcome))}`);
+  if(m.steps?.length>=2)add("Worked example",m.case||s.title,m.steps.reduceRight((next,step,j)=>`<details><summary>Predict step ${j+1}, then reveal</summary>${lessonText(step)}${next}</details>`,""));
+  if(m.mistake&&m.fix)add("Find the error",m.mistake,`<p class="muted">What is wrong here?</p>${fold("Check the reasoning",lessonText(m.fix))}`);
+  add("Quick check","",biteCheck(c,u,i),{check:i});
+ });
+ if(cards.length)add("Finished","",biteEnd(c,u),{end:true,bite:b.sections.length});
+ return cards;
+}
+/* The short question for one idea. You judge it yourself, so it's free. The written one is there for when you want it marked. */
+function biteCheck(c,u,i){
+ const s=u.body.sections[i],q=sectionCheck(s,u,c),r=u.responses?.[i]||{},done=typeof r.pass==="boolean",written=`<details class="small"><summary>${q.options?"Answer it":"Write an answer instead"}</summary>${retrieval(s,u,i,c)}</details>`;
+ if(q.options)return `<h3>${typeset(s.title)}</h3>${retrieval(s,u,i,c)}`;
+ const flash=sectionFlash(s,q),left=u.body.sections.filter((_,n)=>n!==i&&typeof u.responses?.[n]?.pass!=="boolean").length;
+ const btn=(op,label,main=false)=>`<button type="button" class="btn${main?" primary":""}" data-act="bite-rate" data-section="${i}" data-op="${op}">${label}</button>`;
+ return `<h3>${typeset(flash.front)}</h3>${done?`<div class="ask-key">${lessonText(flash.back)}</div><p role="status"><strong class="${r.pass?"use-good":"use-again"}">${r.pass?"You had it.":"This one will come back in your reviews."}</strong> ${left?`${left} idea${left===1?"":"s"} to go. This is a good place to stop, too.`:"That was the last idea."}</p>${r.pass?"":`<div>${btn("back","See the idea again")}</div>`}`
+  :`<div data-bite-front><p class="muted">Say it to yourself first.</p>${btn("show","Show the answer",true)}</div><div data-bite-back hidden class="stack"><div class="ask-key">${lessonText(flash.back)}</div><div class="row">${btn("miss","Not yet")}${btn("pass","I had it",true)}</div></div>`}${written}`;
+}
+function biteEnd(c,u){
+ const b=u.body,all=b.sections.map((_,i)=>u.responses?.[i]?.pass),had=all.filter(x=>x===true).length,miss=all.filter(x=>x===false).length,open=all.length-had-miss;
+ return `<h3>${esc(b.title||u.name)}</h3><p>${[had&&`${had} idea${had===1?"":"s"} you had`,miss&&`${miss} coming back in review`,open&&`${open} not checked yet`].filter(Boolean).join(" · ")}</p>${b.bigPicture?lessonText(b.bigPicture):""}
+ ${(b.debates||[]).map(d=>`<details class="small"><summary>${esc(d.issue)}</summary>${lessonText(d.summary)}</details>`).join("")}
+ <div class="row">${courseButton("try","Practise what you learned",true)}${jumpTab("today","Back to Today")}</div>`;
+}
+const biteKey=(c,u)=>"prism_bite_"+c.id+"_"+(u.skills?.[0]?.id||u.name);
+const biteMins=(b,i)=>Math.max(1,Math.round(proseOf((b.sections[i].micro?.idea||b.sections[i].text)+" "+(b.sections[i].micro?.outcome||"")+" "+(b.sections[i].micro?.fix||"")).split(/\s+/).length/200+.4));
+function shortLessonCards(c,u,f){
+ const cards=lessonBites(c,u,f);let j=0;
+ try{const [at,size,bite]=String(localStorage.getItem(biteKey(c,u))||"0").split("|").map(Number);j=size===cards.length?at:Math.max(0,cards.findIndex(x=>x.bite===bite));}catch{} // If its cards have changed, you're back at the same idea.
+ j=Math.max(0,Math.min(cards.length-1,j||0));const n=u.body.sections.length;
+ return `<div id="cardStream" class="bites" tabindex="0" aria-label="Lesson in short cards" data-at="${j}">
+ <div class="bite-bar" role="group" aria-label="Ideas in this lesson">${u.body.sections.map((s,i)=>`<button type="button" data-act="bite-go" data-bite="${i}" aria-label="${esc(`Idea ${i+1} of ${n}: ${s.title}`)}"></button>`).join("")}</div>
+ ${cards.map((x,k)=>`<section class="bite-card stack" data-bite="${x.bite}"${x.check!=null?` data-check="${x.check}"`:""}${x.end?" data-end":""}${k===j?"":" hidden"}>
+ <div class="spread"><span class="eyebrow">${esc(x.kind)}</span><small class="muted">${x.end?"":`Idea ${x.bite+1} of ${n} · about ${biteMins(u.body,x.bite)} min`}</small></div>${x.title?`<h3>${x.kind==="Idea"?typeset(x.title):esc(x.title)}</h3>`:""}${x.body}</section>`).join("")}
+ <div class="bite-nav"><button type="button" class="btn" data-act="bite-step" data-d="-1"${j?"":" disabled"}>Back</button><button type="button" class="btn primary" data-act="bite-step" data-d="1"${j===cards.length-1?" hidden":""}>${biteNext(cards.map(x=>x.bite),j)}</button></div></div>`;
+}
+const biteNext=(bites,j)=>j+1<bites.length&&bites[j+1]!==bites[j]?j+2===bites.length?"Finish":"Next idea":"Next";
+/* Moves to a card. Leaving an idea forwards counts it as read, so Today's session carries on from the next one. */
+function biteShow(j){
+ const box=$("cardStream"),[c,u]=currentUnit();if(!box||!u?.body)return;
+ const cards=[...box.querySelectorAll(".bite-card")],was=+box.dataset.at||0;j=Math.max(0,Math.min(cards.length-1,j));if(j===was)return;
+ const from=+cards[was].dataset.bite,to=+cards[j].dataset.bite;
+ if(j===was+1&&to!==from)markSeen(c.id,lessonKey(u),[from]);
+ if(cards[j].hasAttribute("data-end")){const now=findUnit(c.id,lessonKey(u)).u||u,head=cards[j].firstElementChild;cards[j].innerHTML=head.outerHTML+biteEnd(c,now);}
+ cards.forEach((x,k)=>{x.hidden=k!==j;});box.dataset.at=j;try{localStorage.setItem(biteKey(c,u),[j,cards.length,to].join("|"));}catch{}
+ const [back,next]=box.querySelectorAll(".bite-nav button");back.disabled=!j;next.hidden=j===cards.length-1;next.textContent=biteNext(cards.map(x=>+x.dataset.bite),j);
+ biteBar();if(box.getBoundingClientRect().top<60)box.scrollIntoView({block:"start"});box.focus({preventScroll:true});
+ // Practice is written once you're half way, as it is when you read the lesson as a page.
+ const key="tasks|"+u.body.generation;
+ if(to>=Math.floor(u.body.sections.length/2)&&aheadOn()&&!prepJob&&!courseWorking&&!u.phase&&!u.done&&!u.body.tasks?.length&&!u.body.authored&&u.body.edition===35&&!aheadTried.has(key)){aheadTried.add(key);prepareAhead(["tasks"],true);}
+}
+function biteBar(){
+ const box=$("cardStream"),[,u]=currentUnit();if(!box||!u?.body)return;
+ const now=+box.querySelectorAll(".bite-card")[+box.dataset.at||0]?.dataset.bite;
+ box.querySelectorAll(".bite-bar button").forEach((x,i)=>{const r=u.responses?.[i]?.pass;x.className=r===true?"had":r===false?"missed":u.seen?.includes(i)?"seen":"";if(i===now)x.setAttribute("aria-current","step");else x.removeAttribute("aria-current");});
+}
+Object.assign(actions,{
+ "bite-step":(el,e)=>{if(e?.detail>1&&el.dataset.d==="1"&&el.textContent==="Finish")return;biteShow((+$("cardStream").dataset.at||0)+ +el.dataset.d);},
+ "bite-go":el=>biteShow([...$("cardStream").querySelectorAll(".bite-card")].findIndex(x=>x.dataset.bite===el.dataset.bite)),
+ "bite-rate":(el,e)=>{
+  const i=+el.dataset.section,op=el.dataset.op,card=el.closest(".bite-card"),[c,u]=currentUnit(),s=u?.body?.sections?.[i];if(!s||!card||courseWorking||u.body.blocked||u.phase)return;
+  if(op==="show"){card.querySelector("[data-bite-front]").hidden=true;const back=card.querySelector("[data-bite-back]");back.hidden=false;back.querySelector("[data-op=pass]").focus({preventScroll:true});return;}
+  if(op==="back")return biteShow([...$("cardStream").querySelectorAll(".bite-card")].findIndex(x=>+x.dataset.bite===i&&x.querySelector(".eyebrow").textContent==="Idea"));
+  if(e?.detail>1||typeof u.responses?.[i]?.pass==="boolean")return;
+  const q=sectionCheck(s,u,c),r=u.responses?.[i]||{},pass=op==="pass";
+  if(!r.rated)evidence(mappedSkills(u,q),"self",pass,pass?"":q.question);
+  if(!pass)reviewMiss(c,u,{...q,reason:q.reason||s.title});
+  u.recall={...u.recall,[i]:pass};u.responses={...u.responses,[i]:{...r,shown:true,pass,rated:true}};
+  rememberCourse(c);biteChecked(c,u,i);
+ }
+});
+function biteChecked(c,u,i){
+ const card=$("cardStream")?.querySelector(`[data-check="${i}"]`);if(!card)return;
+ const head=card.firstElementChild.outerHTML;card.innerHTML=head+biteCheck(c,u,i);biteBar();
+ if($("lessonCheckProgress"))$("lessonCheckProgress").textContent=lessonProgress(u);
+}
+/* Swiping and arrow keys do what the buttons do. A swipe that starts on something that moves sideways itself is left alone. */
+let biteTouch=null;
+$("guidedView").addEventListener("touchstart",e=>{const t=e.touches[0];biteTouch=e.touches.length===1&&e.target.closest("#cardStream")&&!e.target.closest("input,textarea,select,canvas,.vz,.lessonTable,table,iframe,[data-lab],.studyFigure")?{x:t.clientX,y:t.clientY}:null;},{passive:true});
+$("guidedView").addEventListener("touchend",e=>{const s=biteTouch,t=e.changedTouches[0];biteTouch=null;if(!s||!$("cardStream"))return;const dx=t.clientX-s.x,dy=t.clientY-s.y;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))biteShow((+$("cardStream").dataset.at||0)+(dx<0?1:-1));},{passive:true});
+$("guidedView").addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||!e.target.closest("#cardStream")||e.target.closest("input,textarea,select,[data-lab],.vz"))return;e.preventDefault();biteShow((+$("cardStream").dataset.at||0)+(e.key==="ArrowRight"?1:-1));});
 // Hands-on models that each suit one subject. visuals/special.js offers them only where they fit. The general diagrams cover the rest.
 const labCatalogue=[
  ["Tax incidence & elasticity",/tax|elasticity|welfare|demand/i,"Which side bears more tax when demand becomes less elastic?","Unit tax",0,5,.5,2,"Demand slope",1,4,.25,2],
@@ -10331,7 +10459,7 @@ function finishExtras(c,u,p,extras){
   if(extras.quiz)body.sections.forEach((s,i)=>{
    const box=$("guidedView").querySelector(`[data-quiz="${i}"]`);
    if(box&&s.check?.criteria&&!unit.responses?.[i]&&!box.contains(document.activeElement)&&!box.querySelector("textarea")?.value)
-    box.outerHTML=retrieval(s,unit,i,now);
+    {box.outerHTML=retrieval(s,unit,i,now);const card=$("cardStream")?.querySelector(`[data-check="${i}"]`);if(card&&card.querySelector("[data-bite-back]")?.hidden)biteChecked(now,unit,i);}
   });
   const container=$("guidedExtras");
   if(container&&extras.videos)container.innerHTML=furtherStudy(now,unit);
@@ -12985,23 +13113,20 @@ function furtherStudy(c,u){
    const name=typeof r==="string"?r:r.label;
    return name?studyAnchor(readingUrl(r.url)||scholar+encodeURIComponent(name),name):"";
  }).filter(Boolean);
- const videos=(u.videos||[]).map(v=>studyAnchor(v.url,[v.title,v.by,fmtLen(v.secs)].filter(Boolean).join(" · "))).filter(Boolean);
- const watch=encodeURIComponent(`${query} ${u.mode==="formal"?"worked examples":"lecture"}`);
  const fields=c.discipline==="philosophy"?studyAnchor("https://plato.stanford.edu/search/searcher.py?query="+encodeURIComponent(c.title),"Search Stanford Encyclopedia of Philosophy"):"";
  return `<aside id="lessonLinks" class="item stack">
  <h3>Further reading &amp; watching</h3>
- <div class="stack"><strong>Watch</strong>${videos.join("")}
- ${studyAnchor("https://www.youtube.com/results?search_query="+watch,"Search YouTube for "+query)}</div>
- <div class="stack"><strong>Read</strong>${reading.join("")}
+ ${watchBox(c,u)}
+ <div class="stack"><h4>Read</h4>${reading.join("")}
  ${fields}${studyAnchor("https://en.wikipedia.org/wiki/Special:Search?search="+encodeURIComponent(c.title),"Look up "+c.title+" on Wikipedia")}
  ${studyAnchor(scholar+q,"Search Google Scholar for this lesson")}</div>
- <div class="row"><button class="btn" data-act="refresh-reading">Find related resources</button></div>
- <p class="small muted" role="status">${esc(u.resourceStatus||"Searches public abstracts and, when enabled, YouTube. Results are suggestions for further study.")}</p></aside>`;
+ <div class="row"><button class="btn" data-act="refresh-reading">Find related reading</button></div>
+ <p class="small muted" role="status">${esc(u.resourceStatus||"Searches public abstracts. Results are suggestions for further study.")}</p></aside>`;
 }
 async function lessonVideos(c,u){
  const topic=lessonSearch(c,u),key=S.ai.p.youtube?.key;
  if(!key&&!NATIVE&&!S.ai.reader)return [];
- const q=`${topic} ${u.mode==="formal"?"worked examples":"lecture"}`;
+ const q=`${watchQuery(c.title,watchIdeas(c.title,u.searchTerms)[0]||topic)} ${u.mode==="formal"?"worked examples":"lecture"}`;
  const hits=key?await youtubeApi(q,key,c.title,c.discipline):await youtubePage(q,c.title,c.discipline);
  const seen=new Set();
  return hits.filter(v=>{
@@ -13022,23 +13147,101 @@ function readingList(items){
 actions["refresh-reading"]=async el=>{
  if(courseWorking||el.disabled)return;
  const c=courses()[0],u=c?.lessons[c.at];if(!u)return;
- el.disabled=true;el.textContent="Looking for resources…";
+ el.disabled=true;el.textContent="Looking for reading…";
  try{
-  const [read,watch]=await Promise.allSettled([findEvidence(lessonSearch(c,u),c.title),lessonVideos(c,u)]);
+  const found=await findEvidence(lessonSearch(c,u),c.title);
   if(!el.isConnected)return;
   const list=courses(),current=list[0],lesson=current?.lessons[current.at];
   if(current?.id!==c.id||current.at!==c.at||!lesson)return;
-  lesson.reading=readingList([...(read.value||[]),...(lesson.reading||[])]);
-  if(watch.value?.length)lesson.videos=watch.value;
-  lesson.resourceStatus=watch.value?.length?"Video suggestions are ranked by relevance.":lesson.videos?.length?"No new video suggestions.":"No direct video results. The YouTube search link works without an API key.";
-  if(!read.value?.length)lesson.resourceStatus+=" No new abstracts found.";
+  lesson.reading=readingList([...found,...(lesson.reading||[])]);
+  lesson.resourceStatus=found.length?"New reading is listed first.":"No new abstracts found.";
   rememberCourse(current);$("lessonLinks").outerHTML=furtherStudy(current,lesson);
  }catch(e){toast("Unable to refresh. The search links are still available.",true);}
- finally{el.disabled=false;el.textContent="Find related resources";}
+ finally{el.disabled=false;el.textContent="Find related reading";}
 };
-function removeControl(c,index){
+/* Lectures to go with a lesson, searched for when you ask. No AI calls: core/watch.js sorts what YouTube returns. */
+const watchNow=new Map();
+const watchId=(c,u)=>c.id+"|"+lessonKey(u);
+function watchState(c,u){
+ const id=watchId(c,u);
+ if(!watchNow.has(id))watchNow.set(id,{q:watchQuery(c.title,watchIdeas(c.title,u.searchTerms)[0]||(u.searchTerms?"":u.name)),kind:load("prism_watch_kind","lecture"),list:null,show:4});
+ return watchNow.get(id);
+}
+const listItem=x=>({type:"playlist",url:"https://www.youtube.com/playlist?list="+x.id,title:x.title,by:x.by,count:x.count,course:!!x.course,thumb:x.thumb,about:x.about||"",secs:0,views:0,from:"YouTube"});
+/* A result can fit your words or the course's subject. Your words count for more. */
+function watchScore(v,q,c){
+ const own=videoScore(v,q,c.discipline),wide=.75*videoScore(v,c.title,c.discipline);
+ v.score=Math.max(own,wide);return v;
+}
+async function watchLists(q,key){
+ const k=encodeURIComponent(key);
+ const d=await (await fetchT(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=playlist&safeSearch=strict&relevanceLanguage=en&maxResults=15&q=${encodeURIComponent(q)}&key=${k}`,9000)).json();
+ if(d.error)throw new AIError(d.error.message||"YouTube refused the key.");
+ const items=(d.items||[]).filter(x=>x.id?.playlistId),ids=items.map(x=>x.id.playlistId).join(",");
+ const more=ids?await (await fetchT(`https://www.googleapis.com/youtube/v3/playlists?part=contentDetails&maxResults=50&id=${ids}&key=${k}`,9000)).json():{};
+ const n=Object.fromEntries((more.items||[]).map(x=>[x.id,x.contentDetails?.itemCount||0]));
+ return items.map(x=>({id:x.id.playlistId,title:plainTitle(x.snippet.title),by:x.snippet.channelTitle,count:n[x.id.playlistId]||0,thumb:x.snippet.thumbnails?.medium?.url||"",about:stripTags(x.snippet.description||"")}));
+}
+/* A narrow search for a whole lecture turns up obscure ones, so the course's subject is searched as well, at the same time. */
+async function watchSearch(c,q,kind){
+ const key=S.ai.p.youtube?.key,{sp,api}=WATCH_KINDS[kind],wide=kind==="lecture"&&norm(q)!==norm(c.title)&&seeFit({title:q},c.title)===1;
+ const one=async text=>{
+  const sent=watchSent(text,kind);
+  if(kind==="series")return (key?await watchLists(sent,key):parseYouTubeLists(await youtubeText(sent,sp))).map(listItem);
+  return key?youtubeApi(sent,key,q,c.discipline,api):youtubeItems(await youtubeText(sent,sp),q,c.discipline);
+ };
+ const got=await Promise.allSettled([one(q),...(wide?[one(c.title)]:[])]);
+ if(got[0].status==="rejected"&&!got[1]?.value?.length)throw got[0].reason;
+ const lists=got.map(r=>r.value||[]),all=[];for(let i=0;i<Math.max(...lists.map(l=>l.length));i++)lists.forEach(l=>{if(l[i])all.push(l[i]);});
+ return watchPick(all.map(v=>watchScore(v,q,c)),kind);
+}
+const watchFacts=v=>[v.by,v.type==="playlist"||v.list?[v.course?"course":"playlist",v.count&&v.count+" videos"].filter(Boolean).join(", "):"",watchViews(v.views)].filter(Boolean).join(" · ");
+function watchCard(v,kept){
+ const url=readingUrl(v.url);if(!url)return "";
+ return `<div class="see-vid"><a class="see-play" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="see-thumb">${v.thumb?`<img src="${esc(safeUrl(v.thumb))}" alt="" loading="lazy">`:""}<span class="play" aria-hidden="true"></span>${v.secs?`<span class="len">${fmtLen(v.secs)}</span>`:v.count?`<span class="len">${v.count} videos</span>`:""}</span><span class="grow"><strong>${esc(v.title)}</strong><span class="small muted">${esc(watchFacts(v))}</span></span></a>
+ <p class="small muted">${v.trusted?`<span class="chip good">Known channel</span> `:""}<button type="button" class="link" data-act="watch-keep" data-url="${esc(url)}">${kept?"Remove from this lesson":"Keep with this lesson"}</button></p></div>`;
+}
+const keptThumb=v=>v.thumb||(/[?&]v=([\w-]{11})/.exec(v.url||"")?.[1]?`https://i.ytimg.com/vi/${/[?&]v=([\w-]{11})/.exec(v.url)[1]}/mqdefault.jpg`:"");
+function watchBox(c,u){
+ const s=watchState(c,u),kept=u.videos||[],have=new Set(kept.map(v=>v.url)),ideas=watchIdeas(c.title,u.searchTerms);
+ const found=(s.list||[]).filter(v=>!have.has(v.url)),can=S.ai.p.youtube?.key||NATIVE||S.ai.reader;
+ const direct=studyAnchor(watchUrl(s.q||c.title,s.kind),"Open this search on YouTube");
+ return `<section id="watchBox" class="stack" data-course="${esc(c.id)}" data-lesson="${esc(lessonKey(u))}"><h4>Lectures on YouTube</h4>
+ ${kept.length?`<div class="stack watch-kept"><span class="small muted">Kept with this lesson</span>${kept.map(v=>watchCard({...v,thumb:keptThumb(v)},true)).join("")}</div>`:""}
+ <label class="field"><span>Search for</span><input id="watchQ" type="search" maxlength="120" enterkeyhint="search" value="${esc(s.q)}"></label>
+ ${ideas.length>1?`<div class="row">${ideas.map(t=>`<button type="button" class="chipbtn" data-act="watch-idea" data-q="${esc(watchQuery(c.title,t))}">${esc(t)}</button>`).join("")}</div>`:""}
+ <div class="seg three" role="group" aria-label="Kind of video">${Object.entries(WATCH_KINDS).map(([k,x])=>`<button type="button" data-act="watch-kind" data-kind="${k}" aria-pressed="${s.kind===k}">${x.name}</button>`).join("")}</div>
+ ${can?`<div><button type="button" class="btn primary" data-act="watch-go"${s.busy?" disabled":""}>${s.busy?"Searching…":"Search"}</button></div>`:`<p class="small muted">In a browser, searching from here needs a free YouTube key. <button type="button" class="link" data-act="see-key">Add one in Settings</button></p>`}
+ <div class="stack" aria-live="polite">${s.error?`<p>${esc(s.error)}</p>`:s.list?found.length?found.slice(0,s.show).map(v=>watchCard(v,false)).join(""):`<p class="muted">Nothing found was a good match. Try fewer words, or another kind.</p>`:""}</div>
+ ${found.length>s.show?`<div><button type="button" class="link" data-act="watch-more">Show more</button></div>`:""}
+ <p class="small">${direct}</p></section>`;
+}
+const watchUnit=el=>{const b=el.closest("#watchBox");return b?findUnit(b.dataset.course,b.dataset.lesson):{};};
+function watchDraw(c,u){const b=$("watchBox");if(b&&b.dataset.course===c.id&&b.dataset.lesson===lessonKey(u))b.outerHTML=watchBox(c,u);}
+async function watchRun(c,u){
+ const s=watchState(c,u);s.q=($("watchQ")?.value??s.q).trim();if(!s.q)return $("watchQ")?.focus();
+ const turn=s.turn=(s.turn||0)+1;s.busy=true;s.error="";s.list=null;s.show=4;watchDraw(c,u);
+ try{if(navigator.onLine===false)throw new AIError("You're offline, so YouTube can't be searched.");const list=await watchSearch(c,s.q,s.kind);if(s.turn===turn)s.list=list;}
+ catch(e){noteError("YouTube search",e);if(s.turn===turn)s.error=e instanceof AIError?e.message:"YouTube didn't send its results. Try again, or open the search on YouTube below.";}
+ finally{if(s.turn===turn){s.busy=false;const now=findUnit(c.id,lessonKey(u));watchDraw(now.c||c,now.u||u);}}
+}
+Object.assign(actions,{
+ "watch-go":el=>{const {c,u}=watchUnit(el);if(u)watchRun(c,u);},
+ "watch-kind":el=>{const {c,u}=watchUnit(el);if(!u)return;const s=watchState(c,u),again=!!s.list||!!s.error||s.busy;s.q=$("watchQ").value;s.kind=el.dataset.kind;save("prism_watch_kind",s.kind);if(again)watchRun(c,u);else watchDraw(c,u);},
+ "watch-idea":el=>{const {c,u}=watchUnit(el);if(!u)return;$("watchQ").value=el.dataset.q;if(S.ai.p.youtube?.key||NATIVE||S.ai.reader)watchRun(c,u);else{watchState(c,u).q=el.dataset.q;watchDraw(c,u);}},
+ "watch-more":el=>{const {c,u}=watchUnit(el);if(!u)return;watchState(c,u).show+=6;watchDraw(c,u);},
+ "watch-keep":el=>{
+  const {c,u}=watchUnit(el);if(!u)return;const url=el.dataset.url,had=(u.videos||[]).some(v=>v.url===url),v=(watchState(c,u).list||[]).find(x=>x.url===url);if(!had&&!v)return;
+  changeLesson(c.id,lessonKey(u),x=>{x.videos=had?(x.videos||[]).filter(y=>y.url!==url):[...(x.videos||[]),{url:v.url,title:v.title,by:v.by,secs:v.secs||0,thumb:v.thumb||"",...(v.type==="playlist"?{list:true,count:v.count,course:v.course}:{})}].slice(-12);});
+  const now=findUnit(c.id,lessonKey(u));watchDraw(now.c,now.u);
+ }
+});
+$("guidedView").addEventListener("input",e=>{if(e.target.id==="watchQ"){const {c,u}=watchUnit(e.target);if(u)watchState(c,u).q=e.target.value;}});
+$("guidedView").addEventListener("keydown",e=>{if(e.target.id==="watchQ"&&e.key==="Enter"){e.preventDefault();const {c,u}=watchUnit(e.target);if(u&&(S.ai.p.youtube?.key||NATIVE||S.ai.reader)){e.target.blur();watchRun(c,u);}}});
+/* all names it as clearing every lesson, for use beside controls that remove one. */
+function removeControl(c,index,all=false){
  const unit=c.lessons[index];
- const label=unit?(unit.body?"Delete lecture":"Remove lesson"):c.lessons.length===1?"Delete lecture":"Delete course";
+ const label=all&&!unit&&c.lessons.length>1?`Remove all ${c.lessons.length} lessons`:unit?(unit.body?"Delete lecture":"Remove lesson"):c.lessons.length===1?"Delete lecture":"Delete course";
  return `<button type="button" class="link" data-act="remove-guided" data-course="${esc(c.id)}" data-rev="${c.rev||0}" data-unit="${index??""}" aria-label="${label} · ${esc(unit?.name||c.title)}">${label}</button>`;
 }
 actions["remove-guided"]=async el=>{
@@ -13246,7 +13449,7 @@ function courseSetup(){
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details class="item" ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>All ${c.lessons.length} lessons</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details class="item" ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>All ${c.lessons.length} lessons</summary><div class="stack">${esc(c.capability||"")}${c.lessons.length>1?`<div>${removeControl(c,undefined,true)}</div>`:""}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
 }
 /* Everything that isn't the lesson itself, in one list under it, so reading starts at the top of the page. */
 function lessonTools(c,u){
@@ -13273,8 +13476,8 @@ function guidedRender(){
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread course-head"><span class="eyebrow">${esc(c.title)}</span><button class="link" data-act="guided" data-step="new" data-index="">New topic</button></div>${courseMeter(c)}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":u?`<h2>${esc(u.name)}</h2><p class="muted">${esc(u.goal)}</p>`:""}${u?courseLesson(c,u):courseEnd(c)}</article>${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div>`:""}<h3 class="menu-title">This course</h3><div class="menu">${courseOutline(c)}${curriculumMap(c)}${u?coveragePanel(c,u):""}${authorPanel(c)}
- <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}</div>`:""}`)+studyTools();
- resumeStream(c,u);if(c&&courseScreen!=="new")aheadStart(c,u);
+ <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}${c.lessons.length>1?removeControl(c,undefined,true):""}</div>`:""}`)+studyTools();
+ biteBar();if(c&&courseScreen!=="new")aheadStart(c,u);
  if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
@@ -13330,7 +13533,7 @@ async function guidedAction(el){
  if(step==="recover"){
   c.at=+index;u=c.lessons[c.at];u.viewMode="review";
  }
- if(step==="mode")u.viewMode=index;
+ if(step==="mode"){u.viewMode=index;if(index!=="review")save("prism_reader",index);} // The next lesson opens the way you like to read.
  if(step==="quiz")await upgradeQuiz(u,c);
  if(step==="write"||step==="entry-skip")await teachCourse(c,u,el);
  if(step==="acknowledge"&&u.body?.blocked){
@@ -13864,6 +14067,8 @@ function caseEvidence(x) {
 
 /* ---------- What you see ---------- */
 const dailyBtn = (op, label, primary = false, extra = "") => `<button class="btn${primary ? " primary big" : ""}" data-act="daily" data-op="${op}" ${extra}>${label}</button>`;
+/* The part to do when there's only a minute: something to remember, or else the next short idea. Situations and whole lessons take longer. */
+const quickPart = parts => parts.length > 1 ? parts.find(p => p.kind === "recall") || parts.find(p => p.from === "section") : null;
 const DAILY_NAMES = { recall:"Remember", use:"Use", new:"New" };
 function dailyLine(p) {
   if (p.kind === "recall") return esc(p.about || "Something you learned");
@@ -13923,14 +14128,14 @@ function dailySummary(d) {
   const line = p => { const x = p.kind === "use" && p.id && cases().find(y => y.id === p.id);
     return p.end === "skip" ? "" : p.kind === "recall" ? `<li>${p.end === "missed" ? "Met again" : "Remembered"}: ${esc(p.about)}</li>` : x?.doneAt ? `<li>${x.reply?.sound ? "Used" : "Tried"}: ${x.names.map(esc).join(" and ")}, on ${esc(x.where[0].toLowerCase() + x.where.slice(1))}</li>` : p.kind === "new" && p.end !== "none" ? `<li>New: ${esc(p.about)}</li>` : ""; };
   const lines = d.parts.map(line).join(""), sec = d.parts.find(p => p.from === "section"), x = d.parts.map(p => p.kind === "use" && cases().find(y => y.id === p.id)).find(y => y?.doneAt), more = dailyParts(d.done).length;
-  return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">Today</span><h2>That's your five minutes.</h2>${lines ? `<ul>${lines}</ul>` : ""}<p>You can stop here. If something caught you, follow it.</p>
-    <div class="row">${sec && findUnit(sec.cid, sec.key).u ? dailyBtn("whole", "Go deeper into the lesson", false, `data-cid="${esc(sec.cid)}" data-key="${esc(sec.key)}"`) : ""}${x?.ideas[0].startsWith("L|") ? dailyBtn("lesson", "The lesson behind that situation", false, `data-id="${esc(x.ideas[0])}"`) : ""}${more ? dailyBtn("again", "Another five minutes") : ""}</div></section>`;
+  return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">Today</span><h2>${d.quick ? "That's one done." : "That's your five minutes."}</h2>${lines ? `<ul>${lines}</ul>` : ""}<p>You can stop here. If something caught you, follow it.</p>
+    <div class="row">${sec && findUnit(sec.cid, sec.key).u ? dailyBtn("whole", "Go deeper into the lesson", false, `data-cid="${esc(sec.cid)}" data-key="${esc(sec.key)}"`) : ""}${x?.ideas[0].startsWith("L|") ? dailyBtn("lesson", "The lesson behind that situation", false, `data-id="${esc(x.ideas[0])}"`) : ""}${more ? dailyBtn("again", d.quick ? "Do the rest" : "Another five minutes") : ""}</div></section>`;
 }
 function dailyPanel() {
   const d = daily(); if (d?.finished) return dailySummary(d);
   if (!d) {
     const parts = dailyParts(); if (!parts.length || parts.every(p => p.from === "question" || p.from === "write")) return "";
-    return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">About five minutes</span><h2>Today's session</h2><ul class="daily-list">${parts.map(p => `<li><b>${DAILY_NAMES[p.kind]}</b><span>${dailyLine(p)}</span></li>`).join("")}</ul>${dailyBtn("start", "Start", true)}</section>`;
+    return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">About five minutes</span><h2>Today's session</h2><ul class="daily-list">${parts.map(p => `<li><b>${DAILY_NAMES[p.kind]}</b><span>${dailyLine(p)}</span></li>`).join("")}</ul>${dailyBtn("start", "Start", true)}${quickPart(parts) ? `<div class="row">${dailyBtn("quick", "Just one · about a minute")}</div>` : ""}</section>`;
   }
   const p = d.parts[d.step];
   return `<section class="learning stack" id="dailyPanel"><div class="spread"><ol class="ask-steps" aria-label="Where you are">${d.parts.map((x, i) => `<li class="${i < d.step ? "on" : ""}"${i === d.step ? ` aria-current="step"` : ""}>${DAILY_NAMES[x.kind]}</li>`).join("")}</ol></div>
@@ -13956,6 +14161,7 @@ actions["learn-instead"] = () => learnTopic($("topic").value);
 actions.daily = (el, e) => {
   const op = el.dataset.op, d = daily(), p = d?.parts?.[d.step], x = p?.kind === "use" && p.id && cases().find(y => y.id === p.id);
   if (op === "start") return dailyStart(dailyParts());
+  if (op === "quick") { const one = quickPart(dailyParts()); return dailyStart(one ? [one] : dailyParts(), { quick:!!one }); }
   if (op === "again") return dailyStart(dailyParts(d?.done), { done:d?.done });
   if (op === "resume") { delete d.closed; dailySave(d); return dailyEnter(); }
   if (op === "one") return dailyStart([{ kind:"use", id:"", now:true }]);

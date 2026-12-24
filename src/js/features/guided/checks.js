@@ -155,7 +155,7 @@ function refreshCheck(c,u,i,box){
  rememberCourse(c);
  if($("lessonCheckProgress"))$("lessonCheckProgress").textContent=lessonProgress(u);
  box.outerHTML=retrieval(u.body.sections[i],u,i,c);
- $("guidedView").querySelector(`[data-quiz="${i}"]`)?.scrollIntoView({block:"nearest"});
+ $("guidedView").querySelector(`[data-quiz="${i}"]`)?.scrollIntoView({block:"nearest"});biteBar();
 }
 actions["grade-section"]=el=>busy(el,"Marking…",async()=>{
  const [c,u]=currentUnit(),i=+el.dataset.section,box=el.closest("[data-quiz]"),field=box.querySelector("textarea");

@@ -19,6 +19,19 @@ The AI judges from titles, captions and descriptions. It doesn't see the picture
 
 Wikimedia only serves pictures at set widths. An older saved picture that asks for another width is loaded again at the nearest one it serves.
 
+## Lectures to watch
+
+Under each lesson, **Lectures on YouTube** searches when you ask. It makes no AI calls.
+
+- **Lectures** are over 20 minutes, **Short** ones are 3 to 20, and **Series** are playlists and courses. Each uses YouTube's own filter.
+- It starts from one idea in the lesson. The others are one tap away, or type your own words.
+- For whole lectures it searches your words and the course's subject together, because a narrow search alone finds obscure ones.
+- Results that aren't about the topic are dropped. The rest are ranked by how well they match, known channels, views and YouTube's own order.
+- **Keep with this lesson** saves a video or series to the lesson, and syncs with it.
+- The app reads YouTube's public results page, declining optional cookies. If YouTube changes that page or doesn't answer, there's a link to the same search. A free YouTube key makes it steadier. In a browser it needs the key or the page reader.
+
+Code: `src/js/core/watch.js`, `src/js/features/guided/watch.js`. Tests: `tests/watch-and-bites.js`, `tests/unit/watch.test.js`.
+
 ## Saving
 
 - **Save** puts a picture or video in Library, with where it came from, its licence and your own note.

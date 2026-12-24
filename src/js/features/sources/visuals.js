@@ -5,11 +5,11 @@ const VISUAL_TERMS = {
   philosophy:["diagram", "illustration"], literature:["manuscript", "illustration", "first edition"], artmedia:["painting", "sculpture", "photograph"], religion:["manuscript", "relief", "iconography"]
 };
 const VIDEO_TERMS = { lifesci:"physiology explained", physsci:"explained lecture", maths:"intuition explained", psychology:"lecture explained", wellbeing:"evidence explained", socsci:"explained lecture", geography:"explained", history:"lecture history", philosophy:"philosophy lecture", literature:"analysis lecture", artmedia:"art history", religion:"lecture" };
-const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn"];
+const TRUSTED_ALL = ["CrashCourse", "Crash Course", "TED-Ed", "Khan Academy", "MIT OpenCourseWare", "Yale Courses", "Stanford", "Harvard", "The Royal Institution", "OpenLearn", "NPTEL", "Gresham College", "UC Berkeley", "University of Oxford", "Princeton University", "Columbia University"];
 const TRUSTED = {
   lifesci:["Osmosis", "Ninja Nerd", "Armando Hasudungan", "Amoeba Sisters"], physsci:["Veritasium", "Professor Dave Explains", "minutephysics", "The Organic Chemistry Tutor"], maths:["3Blue1Brown", "Numberphile", "Mathologer"],
   psychology:["Andrew Huberman", "Psych2Go"], wellbeing:["Therapy in a Nutshell"], socsci:["Marginal Revolution University", "Economics Explained"], geography:["Wendover Productions", "RealLifeLore"],
-  history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
+  history:["Extra History", "Kings and Generals"], philosophy:["Wireless Philosophy", "Wi-Phi", "Philosophy Overdose", "Attic Philosophy"], literature:["Oxford Union"], artmedia:["Smarthistory", "The Art Assignment"], religion:["ReligionForBreakfast", "Let's Talk Religion"]
 };
 const cleanTitle = t => String(t || "").replace(/^File:/, "").replace(/\.(png|jpe?g|svg|gif|tiff?|webm|ogv)$/i, "").replace(/[_-]+/g, " ").trim();
 const imageScore = (it, topic, term) => { const n = seeScore(it, topic); return n > 0 && term && seeText(it.title + " " + (it.caption || "")).includes(norm(term)) ? n + 3 : n; };
@@ -85,24 +85,33 @@ function videoScore(v, topic, key) {
   return n;
 }
 /* With a key this uses YouTube's official search. Without one it reads the public results page, which can change. */
-async function youtubeApi(q, key, topic, disc) {
+const plainTitle = t => stripTags(t).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+async function youtubeApi(q, key, topic, disc, length = "") {
   const keyStr = encodeURIComponent(key);
-  const d = await (await fetchT(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&relevanceLanguage=en&maxResults=15&q=${encodeURIComponent(q)}&key=${keyStr}`, 9000)).json();
+  const d = await (await fetchT(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&relevanceLanguage=en&maxResults=15${length ? `&videoDuration=${length}` : ""}&q=${encodeURIComponent(q)}&key=${keyStr}`, 9000)).json();
   if (d.error) throw new Error(d.error.message || "YouTube refused the key.");
   const items = (d.items || []).filter(x => x.id?.videoId), ids = items.map(x => x.id.videoId).join(",");
   const more = ids ? await (await fetchT(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${ids}&key=${keyStr}`, 9000)).json() : {};
   const info = Object.fromEntries((more.items || []).map(x => [x.id, x]));
-  return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, stripTags(x.snippet.title).replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"'), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
+  return items.map(x => { const i = info[x.id.videoId], v = videoItem(x.id.videoId, plainTitle(x.snippet.title), x.snippet.channelTitle, "YouTube", { about:stripTags(x.snippet.description), secs:isoSecs(i?.contentDetails?.duration), views:+i?.statistics?.viewCount || 0 }); v.score = videoScore(v, topic, disc); return v; });
 }
+/* Asked for from the app without a browser's own headers, YouTube may send a phone page, or in the UK and Europe a page about cookies, with no
+   results in it. So the app asks for the ordinary page in English, and answers the cookie question with "only what's needed". */
+const YT_HEADERS = { "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", "Accept-Language":"en-GB,en;q=0.9", Cookie:"SOCS=CAI" };
+async function youtubeText(q, filter = "") {
+  const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}${filter ? `&sp=${encodeURIComponent(filter)}` : ""}`;
+  const r = await (NATIVE ? fetchT(page, 15000, { headers:YT_HEADERS }) : fetchT("https://r.jina.ai/" + page, 15000));
+  if (!r.ok) throw new Error(`YouTube results page: ${r.status}`);
+  const text = await r.text(); if (NATIVE && !text.includes("ytInitialData")) throw new Error(`YouTube sent a page without results${/consent\.youtube/.test(text) ? " (cookie notice)" : ""}`);
+  return text;
+}
+const youtubeItems = (text, topic, disc) => parseYouTube(text).slice(0, 20).map(x => {
+  const secs = x.len.split(":").map(Number).reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
+  v.score = videoScore(v, topic, disc); return v;
+});
 async function youtubePage(q, topic, disc) {
-  const page = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   if (!NATIVE && !S.ai.reader) return [];
-  const r = await fetchT(NATIVE ? page : "https://r.jina.ai/" + page, 11000);
-  if (!r.ok) throw new Error("no results page");
-  return parseYouTube(await r.text()).slice(0, 15).map(x => {
-    const parts = x.len.split(":").map(Number), secs = parts.reduce((a, n) => a * 60 + n, 0), v = videoItem(x.id, x.title, x.by, "YouTube", { secs, views:x.views || 0, about:x.about || "" });
-    v.score = videoScore(v, topic, disc); return v;
-  });
+  return youtubeItems(await youtubeText(q), topic, disc).slice(0, 15);
 }
 function visualStatus(found, failed, q, type) {
   const box = $("visStatus"), from = [...new Set(found.map(x => x.from))];

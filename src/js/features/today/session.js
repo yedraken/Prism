@@ -97,6 +97,8 @@ function caseEvidence(x) {
 
 /* ---------- What you see ---------- */
 const dailyBtn = (op, label, primary = false, extra = "") => `<button class="btn${primary ? " primary big" : ""}" data-act="daily" data-op="${op}" ${extra}>${label}</button>`;
+/* The part to do when there's only a minute: something to remember, or else the next short idea. Situations and whole lessons take longer. */
+const quickPart = parts => parts.length > 1 ? parts.find(p => p.kind === "recall") || parts.find(p => p.from === "section") : null;
 const DAILY_NAMES = { recall:"Remember", use:"Use", new:"New" };
 function dailyLine(p) {
   if (p.kind === "recall") return esc(p.about || "Something you learned");
@@ -156,14 +158,14 @@ function dailySummary(d) {
   const line = p => { const x = p.kind === "use" && p.id && cases().find(y => y.id === p.id);
     return p.end === "skip" ? "" : p.kind === "recall" ? `<li>${p.end === "missed" ? "Met again" : "Remembered"}: ${esc(p.about)}</li>` : x?.doneAt ? `<li>${x.reply?.sound ? "Used" : "Tried"}: ${x.names.map(esc).join(" and ")}, on ${esc(x.where[0].toLowerCase() + x.where.slice(1))}</li>` : p.kind === "new" && p.end !== "none" ? `<li>New: ${esc(p.about)}</li>` : ""; };
   const lines = d.parts.map(line).join(""), sec = d.parts.find(p => p.from === "section"), x = d.parts.map(p => p.kind === "use" && cases().find(y => y.id === p.id)).find(y => y?.doneAt), more = dailyParts(d.done).length;
-  return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">Today</span><h2>That's your five minutes.</h2>${lines ? `<ul>${lines}</ul>` : ""}<p>You can stop here. If something caught you, follow it.</p>
-    <div class="row">${sec && findUnit(sec.cid, sec.key).u ? dailyBtn("whole", "Go deeper into the lesson", false, `data-cid="${esc(sec.cid)}" data-key="${esc(sec.key)}"`) : ""}${x?.ideas[0].startsWith("L|") ? dailyBtn("lesson", "The lesson behind that situation", false, `data-id="${esc(x.ideas[0])}"`) : ""}${more ? dailyBtn("again", "Another five minutes") : ""}</div></section>`;
+  return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">Today</span><h2>${d.quick ? "That's one done." : "That's your five minutes."}</h2>${lines ? `<ul>${lines}</ul>` : ""}<p>You can stop here. If something caught you, follow it.</p>
+    <div class="row">${sec && findUnit(sec.cid, sec.key).u ? dailyBtn("whole", "Go deeper into the lesson", false, `data-cid="${esc(sec.cid)}" data-key="${esc(sec.key)}"`) : ""}${x?.ideas[0].startsWith("L|") ? dailyBtn("lesson", "The lesson behind that situation", false, `data-id="${esc(x.ideas[0])}"`) : ""}${more ? dailyBtn("again", d.quick ? "Do the rest" : "Another five minutes") : ""}</div></section>`;
 }
 function dailyPanel() {
   const d = daily(); if (d?.finished) return dailySummary(d);
   if (!d) {
     const parts = dailyParts(); if (!parts.length || parts.every(p => p.from === "question" || p.from === "write")) return "";
-    return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">About five minutes</span><h2>Today's session</h2><ul class="daily-list">${parts.map(p => `<li><b>${DAILY_NAMES[p.kind]}</b><span>${dailyLine(p)}</span></li>`).join("")}</ul>${dailyBtn("start", "Start", true)}</section>`;
+    return `<section class="learning stack" id="dailyPanel"><span class="eyebrow">About five minutes</span><h2>Today's session</h2><ul class="daily-list">${parts.map(p => `<li><b>${DAILY_NAMES[p.kind]}</b><span>${dailyLine(p)}</span></li>`).join("")}</ul>${dailyBtn("start", "Start", true)}${quickPart(parts) ? `<div class="row">${dailyBtn("quick", "Just one · about a minute")}</div>` : ""}</section>`;
   }
   const p = d.parts[d.step];
   return `<section class="learning stack" id="dailyPanel"><div class="spread"><ol class="ask-steps" aria-label="Where you are">${d.parts.map((x, i) => `<li class="${i < d.step ? "on" : ""}"${i === d.step ? ` aria-current="step"` : ""}>${DAILY_NAMES[x.kind]}</li>`).join("")}</ol></div>
@@ -189,6 +191,7 @@ actions["learn-instead"] = () => learnTopic($("topic").value);
 actions.daily = (el, e) => {
   const op = el.dataset.op, d = daily(), p = d?.parts?.[d.step], x = p?.kind === "use" && p.id && cases().find(y => y.id === p.id);
   if (op === "start") return dailyStart(dailyParts());
+  if (op === "quick") { const one = quickPart(dailyParts()); return dailyStart(one ? [one] : dailyParts(), { quick:!!one }); }
   if (op === "again") return dailyStart(dailyParts(d?.done), { done:d?.done });
   if (op === "resume") { delete d.closed; dailySave(d); return dailyEnter(); }
   if (op === "one") return dailyStart([{ kind:"use", id:"", now:true }]);

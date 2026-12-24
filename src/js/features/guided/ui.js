@@ -44,7 +44,7 @@ function courseSetup(){
  ${courseLibrary()}`;
 }
 function courseOutline(c){
- return `<details class="item" ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>All ${c.lessons.length} lessons</summary><div class="stack">${esc(c.capability||"")}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
+ return `<details class="item" ${c.lessons[c.at]&&!c.lessons[c.at].body?"open":""}><summary>All ${c.lessons.length} lessons</summary><div class="stack">${esc(c.capability||"")}${c.lessons.length>1?`<div>${removeControl(c,undefined,true)}</div>`:""}${c.lessons.map((x,i)=>`<div class="item"><b>${x.done?"✓ ":i+1+". "}${esc(x.name)}</b><p class="small muted">${esc(x.goal)}</p>${x.use?`<p class="small">${esc(x.use)}</p>`:""}${usedOn(x).length?`<p class="small">Used on: ${usedOn(x).map(y=>esc(y.where)).join(" · ")}</p>`:""}${x.concepts?`<p class="small">${x.concepts.map(esc).join(" · ")}</p>`:""}${x.requires?.length?`<p>Builds on ${prerequisites(c,x).map(s=>esc(s.name)).join(", ")||"removed lessons"}</p>`:""}${skillList(x)}${x.body?`<p class="small">${lessonProgress(x)}</p>`:""}${x.body&&i!==c.at?courseButton("revisit","Revisit",false,i):""} ${removeControl(c,i)}</div>`).join("")}</div></details>`;
 }
 /* Everything that isn't the lesson itself, in one list under it, so reading starts at the top of the page. */
 function lessonTools(c,u){
@@ -71,8 +71,8 @@ function guidedRender(){
  if(courseWorking){box.innerHTML=`<p role="status">${esc(courseWorking)}</p>`;return;}
  box.innerHTML=(courseScreen==="new"||!c?courseSetup():`<div class="spread course-head"><span class="eyebrow">${esc(c.title)}</span><button class="link" data-act="guided" data-step="new" data-index="">New topic</button></div>${courseMeter(c)}
  <article class="stack learning">${u?.body?.edition===35&&!u.phase?"":u?`<h2>${esc(u.name)}</h2><p class="muted">${esc(u.goal)}</p>`:""}${u?courseLesson(c,u):courseEnd(c)}</article>${u?.body?`<div id="guidedExtras">${furtherStudy(c,u)}</div>`:""}<h3 class="menu-title">This course</h3><div class="menu">${courseOutline(c)}${curriculumMap(c)}${u?coveragePanel(c,u):""}${authorPanel(c)}
- <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}</div>`:""}`)+studyTools();
- resumeStream(c,u);if(c&&courseScreen!=="new")aheadStart(c,u);
+ <details class="item"><summary>Change how it teaches</summary><div class="stack">${c.pace?`<p class="small muted">Now: ${esc(c.level)} · ${esc(tempoSummary(c.pace))}</p>`:""}<div class="menu">${tempoLink()}</div><div class="row">${courseButton("replan","Generate a new course on this topic")}</div><p class="small muted">This course and your progress stay in Library.</p></div></details></div>${u?.body?`<div class="row">${removeControl(c,c.at)}${c.lessons.length>1?removeControl(c,undefined,true):""}</div>`:""}`)+studyTools();
+ biteBar();if(c&&courseScreen!=="new")aheadStart(c,u);
  if(u?.body?.edition===35&&!u.body.blocked&&!u.phase&&S.tab==="guided"&&courseScreen!=="new")seeStart(lessonSee(c,u));
 }
 function reviewMiss(c,u,t,skills=mappedSkills(u,t)){
@@ -128,7 +128,7 @@ async function guidedAction(el){
  if(step==="recover"){
   c.at=+index;u=c.lessons[c.at];u.viewMode="review";
  }
- if(step==="mode")u.viewMode=index;
+ if(step==="mode"){u.viewMode=index;if(index!=="review")save("prism_reader",index);} // The next lesson opens the way you like to read.
  if(step==="quiz")await upgradeQuiz(u,c);
  if(step==="write"||step==="entry-skip")await teachCourse(c,u,el);
  if(step==="acknowledge"&&u.body?.blocked){

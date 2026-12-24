@@ -1,6 +1,7 @@
-function removeControl(c,index){
+/* all names it as clearing every lesson, for use beside controls that remove one. */
+function removeControl(c,index,all=false){
  const unit=c.lessons[index];
- const label=unit?(unit.body?"Delete lecture":"Remove lesson"):c.lessons.length===1?"Delete lecture":"Delete course";
+ const label=all&&!unit&&c.lessons.length>1?`Remove all ${c.lessons.length} lessons`:unit?(unit.body?"Delete lecture":"Remove lesson"):c.lessons.length===1?"Delete lecture":"Delete course";
  return `<button type="button" class="link" data-act="remove-guided" data-course="${esc(c.id)}" data-rev="${c.rev||0}" data-unit="${index??""}" aria-label="${label} · ${esc(unit?.name||c.title)}">${label}</button>`;
 }
 actions["remove-guided"]=async el=>{

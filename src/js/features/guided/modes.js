@@ -9,7 +9,7 @@ function lectureCardsFor(b){
 function readerModes(c,u){
  const b=u.body;
  if(b.blocked)return readingPage(c,u);
- const mode=u.viewMode||"lecture",f=parseFigure(b.diagram,b,true);
+ const mode=u.viewMode||(load("prism_reader","")==="scroll"?"scroll":"lecture"),f=parseFigure(b.diagram,b,true);
  const nav=`<div class="seg three" role="group" aria-label="Reading mode">${[["lecture","Read"],["scroll","Cards"],["review","Quiz"]].map(([k,x])=>`<button data-act="guided" data-step="mode" data-index="${k}" aria-pressed="${mode===k}">${x}</button>`).join("")}</div>`;
  const tools=mode==="lecture"?"":`<p class="small muted"><span id="lessonCheckProgress">${lessonProgress(u)}</span></p>${editorialNotes(b)}`;
  if(mode==="lecture")return nav+tools+readingPage(c,u);
@@ -21,10 +21,4 @@ function readerModes(c,u){
     (f?figureHtml(f):"")+jumpTab("queue","Continue spaced review");
  }
  return header+shortLessonCards(c,u,f);
-}
-function resumeStream(c,u){
- const el=$("cardStream");if(!el||!u)return;
- const key="prism_position_"+c.id+"_"+(u.skills?.[0]?.id||u.name);
- try{el.scrollTop=Number(localStorage.getItem(key))||0;}catch{}
- el.addEventListener("scroll",()=>{try{localStorage.setItem(key,String(el.scrollTop));}catch{}},{passive:true});
 }

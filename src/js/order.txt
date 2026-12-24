@@ -21,6 +21,7 @@ core/values.js
 core/practice.js
 core/use-it.js
 core/see-it.js
+core/watch.js
 core/again.js
 core/deep.js
 core/course-merge.js
@@ -121,6 +122,7 @@ features/guided/progression.js
 features/guided/map.js
 features/guided/studio.js
 features/guided/cards.js
+features/guided/bites.js
 features/guided/labs.js
 features/guided/suite.js
 features/guided/delivery.js
@@ -161,6 +163,7 @@ features/guided/examples.js
 features/guided/disciplineGuide.js
 features/guided/quality.js
 features/guided/resources.js
+features/guided/watch.js
 features/guided/removal.js
 features/guided/teach.js
 features/guided/make.js
