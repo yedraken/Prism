@@ -78,3 +78,15 @@ Report scores by subject, including failed generations. Flag any incorrect solut
 ## Building
 
 Run `node build.js` to assemble both HTML files from src. The preview branch uploads a PRISM-apk artifact under Actions. Only main or master can publish the latest release. The runner uses preinstalled Android command line tools and installs missing API 35 components.
+
+## How a new course is made
+
+1. The first request settles the whole course: its order, every title and goal, and lesson one in full.
+2. Lesson one is researched and written straight away. At the same time, a second request works out the skills, uses and prerequisites of the other lessons. Both requests carry the same guidance.
+3. The plan is saved once both parts are in. If the second part fails twice, lesson one is kept and the remaining lessons are taught from their titles and goals.
+
+The plan is asked for in one piece when you choose the three starting questions, a single lesson, the fast mode on DeepSeek, or a model on your own computer.
+
+## How the lessons connect
+
+`core/course-map.js` places the lessons in rows, at most two across, with every arrow pointing down to a lesson that builds on the one above. An arrow that only repeats a longer way round is left out of the drawing, and the full list shows when you tap a lesson.

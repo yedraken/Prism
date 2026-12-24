@@ -52,6 +52,32 @@ function aiLog(entry) {
   kv.set(key, entry).then(async () => { const all = await kv.all("log:"); for (const [k] of all.slice(0, Math.max(0, all.length - 60))) await kv.del(k); });
 }
 const aborted = () => Object.assign(new DOMException("Cancelled.", "AbortError"), { quiet:true });
+/* The screen stays on while you wait for a reply, because a phone that sleeps cuts the connection. It's let go a little after the
+   last reply, since most jobs make several calls in a row. Work done ahead in the background doesn't hold it. */
+let awaited = 0, letGo = 0;
+function holdScreen(on) {
+  awaited += on ? 1 : -1; clearTimeout(letGo);
+  if (on) keepAwake(true, "ai"); else if (!awaited) letGo = setTimeout(() => keepAwake(false, "ai"), 5000);
+}
+/* A request whose line dropped is sent again, up to this many times. */
+const LINE = { tries:2, pause:900, offline:60000 };
+/* Notices whether PRISM left the screen or the phone went offline while a request was out. */
+function watchLine() {
+  const off = () => document.hidden || navigator.onLine === false, w = { away:off() }, see = () => { if (off()) w.away = true; };
+  document.addEventListener("visibilitychange", see); addEventListener("offline", see);
+  w.stop = () => { document.removeEventListener("visibilitychange", see); removeEventListener("offline", see); }; return w;
+}
+/* Waits until PRISM is on screen and the phone is online, then a moment more, because the signal shows before it works.
+   A request sent while the phone is asleep or in another app would only be cut off again. */
+function lineBack(signal, tried = 0) {
+  return new Promise((ok, no) => {
+    let timer = 0; const events = [[document, "visibilitychange"], [window, "online"], [window, "offline"]];
+    const end = go => { clearTimeout(timer); events.forEach(([t, k]) => t.removeEventListener(k, look)); signal?.removeEventListener("abort", stop); go(); };
+    const stop = () => end(() => no(aborted())), look = () => { clearTimeout(timer); if (!document.hidden) timer = setTimeout(() => end(ok), navigator.onLine === false ? LINE.offline : LINE.pause * (tried + 1)); };
+    if (signal?.aborted) return no(aborted());
+    events.forEach(([t, k]) => t.addEventListener(k, look)); signal?.addEventListener("abort", stop, { once:true }); look();
+  });
+}
 /* opt.strong uses the stronger model if one is set. opt.cfg names an exact model, as the comparison does. */
 let activeRequests=0;
 async function ai(prompt, opt = {}) {
@@ -71,14 +97,27 @@ async function ai(prompt, opt = {}) {
     save("prism_usage",granted);
   }
   opt.onStage?.("connect", c);
-  const t0 = performance.now(), meta = opt.meta = {}, shape = shapeOf(prompt), job = opt.job || (opt.strong ? "strong" : "main"), effort = c.id === "deepseek" ? effortFor(opt) : c.id === "gemini" ? geminiLevel(c, opt) : ""; let first = 0, text;
+  let t0 = performance.now(); const meta = opt.meta = {}, shape = shapeOf(prompt), job = opt.job || (opt.strong ? "strong" : "main"), effort = c.id === "deepseek" ? effortFor(opt) : c.id === "gemini" ? geminiLevel(c, opt) : ""; let first = 0, text;
   const record = extra => aiLog({ at:Date.now(), job, shape:shape?.[0] || "", provider:c.id, model:c.model, effort, retry:!!opt._retried, ms:Math.round(performance.now() - t0), first:first ? Math.round(first - t0) : null, prompt, reply:text || "", thinking:(meta.reasoning || "").slice(0, 20000), ...extra });
-  activeRequests++;
+  const told = e => ({ ok:false, error:[e.message || e, e.detail].filter(Boolean).join(" · ") });
+  activeRequests++; if (!opt.background) holdScreen(true);
   try {
-    text = opt.onText ? await streamCall(c, prompt, t => { if (!first) first = performance.now(); opt.onText(t); }, opt) : await rawCall(c, prompt, opt);
-    if (opt.signal?.aborted) throw aborted();
-  } catch (e) { if (e.name !== "AbortError") { record({ ok:false, error:String(e.message || e) }); noteError(`AI call (${job})`, e); } throw e; }
-  finally { activeRequests--; }
+    for (let tried = 0; ; tried++) {
+      const line = watchLine();
+      try {
+        text = opt.onText ? await streamCall(c, prompt, t => { if (!first) first = performance.now(); opt.onText(t); }, opt) : await rawCall(c, prompt, opt);
+        if (opt.signal?.aborted) throw aborted();
+        break;
+      } catch (e) {
+        // A line that went quiet counts as dropped only if you were away: otherwise the provider is slow, and asking again wouldn't help.
+        if (e.name === "AbortError" || opt.signal?.aborted || tried >= LINE.tries || !(e.lost || e.quietLine && line.away)) throw e;
+        record({ ...told(e), dropped:tried + 1 }); opt.onStage?.("dropped", c); await lineBack(opt.signal, tried);
+        if (!opt.background) toast("The connection dropped, so PRISM is asking again.");
+        Object.keys(meta).forEach(k => delete meta[k]); first = 0; t0 = performance.now();
+      } finally { line.stop(); }
+    }
+  } catch (e) { if (e.name !== "AbortError") { record(told(e)); noteError(`AI call (${job})`, told(e).error); } throw e; }
+  finally { activeRequests--; if (!opt.background) holdScreen(false); }
   opt.onStage?.("reply", c);
   const inTok = meta.inTok || estTokens(prompt), cachedTok = Math.min(inTok, meta.cachedTok || 0), outTok = outputTokens(meta, text);
   logCall({ at:Date.now(), job, model:c.model, effort, first:first ? Math.round(first - t0) : null, ms:Math.round(performance.now() - t0), inTok, cachedTok, outTok });
@@ -126,7 +165,7 @@ async function streamCall(c, prompt, onText, opt) {
   }
   let res;
   try { res = await aiFetch(url, 180000, { method:"POST", headers:headers(c), body:JSON.stringify(body), stream:true, signal:opt?.signal }); }
-  catch (e) { if (opt?.signal?.aborted) throw aborted(); return rawCall(c, prompt, opt); } // Some servers refuse streaming from a page. A normal request gives the real reason if it fails too.
+  catch (e) { if (opt?.signal?.aborted) throw aborted(); const why = noResponse(c, url, e); if (why.lost) throw why; return rawCall(c, prompt, opt); } // Some servers refuse streaming from a page. A normal request gives the real reason if it fails too.
   if (!res.ok || !res.body) {
     if (res.status === 400 || res.status === 422 || !res.body) return rawCall(c, prompt, opt);
     throw Object.assign(new AIError(friendly(c, res.status, errorText(await res.text()))), { status:res.status });

@@ -100,31 +100,6 @@ function changePlan(c,u,step){
   else if(u.joined)c.lessons.splice(i,1,...u.joined);
  }
 }
-function dependencyGraph(c,owner){
- const height=c.lessons.length*50+24;
- const nodes=c.lessons.map((u,i)=>{
-  const y=36+i*50,weak=u.skills.some(s=>s.gap&&!s.gap.resolved);
-  const color=weak?"#ad4a23":u.done?"#007967":i===c.at?"#2758bb":"#68768e";
-  const parents=[...new Set((u.requires||[]).map(id=>owner.get(id)).filter(n=>n&&n<=i))];
-  const links=parents.map(n=>{
-   const from=36+(n-1)*50,x=Math.max(5,103-(i-n+1)*11);
-   return `<path d="M118 ${from}H${x}V${y}H111" stroke="#8795af" fill="none" stroke-width="2"/><path d="M108 ${y-4}l9 4-9 4" fill="#8795af"/>`;
-  }).join("");
-  return links+`<circle cx="134" cy="${y}" r="16" fill="${color}"/><text x="134" y="${y+5}" fill="#fff" text-anchor="middle" font-size="15">${i+1}</text>
-   <text x="161" y="${y+5}" fill="#172b4d" font-size="16">${esc(u.name.length>31?u.name.slice(0,30)+"…":u.name)}</text>`;
- }).join("");
- return `<svg role="img" aria-label="Prerequisite links by lecture" viewBox="0 0 490 ${height}" style="background:#fff;width:100%;border-radius:12px">${nodes}</svg><small>Green · passed　Orange · review　Blue · current　Grey · planned</small>`;
-}
-function curriculumMap(c){
- const owner=new Map(c.lessons.flatMap((u,i)=>u.skills.map(s=>[s.id,i+1])));
- return `<details class="item"><summary>How the lessons connect</summary><div class="stack">${dependencyGraph(c,owner)}
- ${c.lessons.map((u,i)=>{
-  const parents=[...new Set((u.requires||[]).map(id=>owner.get(id)).filter(Boolean))];
-  return `<div style="border-left:3px solid var(--hue);padding-left:12px"><small>${parents.length?"From "+parents.join(", ")+" → ":""}Lecture ${i+1}${u.done?" ✓":""}</small>
-   <strong>${esc(u.name)}</strong>${u.skills.map(s=>`<div><meter min="0" max="5" value="${skillScore(s)||0}"></meter> ${esc(s.name)} · ${skillLabel(s)}${skillDetail(s)}</div>`).join("")}
-   ${u.body&&i!==c.at?courseButton("revisit","Open lecture",false,i):""}</div>`;
- }).join("")}</div></details>`;
-}
 function longTermPlan(){
  const now=Date.now(),rows=[];
  for(const c of courses())for(const [i,u] of c.lessons.entries()){

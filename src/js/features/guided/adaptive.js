@@ -3,6 +3,7 @@ function mapSkills(c){
  for(const u of c.lessons){
   if(!u.skills?.length)u.skills=(u.concepts?.length?u.concepts:[u.goal]).map((name,i)=>({id:u.name+'#'+i,name,criterion:u.goal}));
  }
+ mendFirstLesson(c.lessons);
  return c;
 }
 function curriculum(r){

@@ -10,8 +10,6 @@ function buildDraw() {
     <div class="bar"><i style="width:${Math.round(b.pct)}%"></i></div>
     <div class="spread"><p class="small muted">${esc(b.detail)}</p>${b.fail ? `<button class="link" data-act="build-hide">Dismiss</button>` : b.end ? "" : b.stage === "check" ? `<button class="link" data-act="build-hide">Hide</button>` : `<button class="link" data-act="build-cancel">Cancel</button>`}</div>`;
 }
-/* A failure that's worth one more try: the connection dropped, not a refusal from the provider. */
-const netDrop = e => /failed to fetch|network|socket|connection (?:abort|reset|closed)|software caused|timed? ?out|ECONN|EOF|load failed|stream ended/i.test(String(e?.message || e));
 const STAGE_NAMES = { read:"Preparing", connect:"Waiting for the AI", think:"Thinking", write:"Writing", improve:"Fixing", check:"Checking disagreements" };
 function buildStage(stage, detail) {
   const b = S.build; if (!b || b.fail) return;
@@ -49,6 +47,7 @@ function buildEvent(kind, c) {
   const b = S.build; if (!b) return; if (c) b.cfg = c;
   if (kind === "saved") { b.saved = true; return buildStage("write", "Using the lecture you already built"); }
   if (kind === "connect") return buildStage("connect", `Waiting for ${buildName()} to reply`);
+  if (kind === "dropped") return buildStage("connect", "The connection dropped, so asking again");
   b.linked = true;
   if (kind === "linked") return buildStage("connect", `${buildName()} has picked up your request`);
   if (kind === "think" && b.stage === "connect") return buildStage("think", `${buildName()} is working out the lecture`);

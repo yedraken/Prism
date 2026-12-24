@@ -34,14 +34,10 @@ async function buildLecture(topic, el, fresh = false, fix = null) {
   S.liveOn = true; let r, fixable = [];
   const ctl = S.buildCtl = new AbortController(), fail = e => { S.liveOn = false; S.lecKey = null; renderLecture(); $("priorBox").hidden = true; if (e.name === "AbortError") S.build.cancelled = true; buildFinish(e.name === "AbortError" ? "Your provider may still count the call." : e.message); };
   const fullPrompt = fix?.length ? `${prompt}\n\nYour previous attempt failed these checks. Write a new lecture that passes them:\n- ${fix.join("\n- ")}` : prompt;
+  // A dropped connection is asked again inside ai(). The sources part of the prompt is cached by then, so it's quicker and cheaper.
   const call = () => ai(fullPrompt, { fresh:fresh || !!fix, onText, onStage:buildEvent, strong:aiOnly, job:aiOnly ? "strong" : "lecture", signal:ctl.signal }); // With no sources, the model's accuracy is the only safeguard.
-  try {
-    try { r = await call(); }
-    catch (e) { // A dropped connection gets one more try. The sources part of the prompt is cached by then, so it's quicker and cheaper.
-      if (e.name === "AbortError" || ctl.signal.aborted || !netDrop(e)) throw e;
-      buildStage("connect", "The connection dropped, so trying once more"); r = await call();
-    }
-  } catch (e) { fail(e); throw e; }
+  try { r = await call(); }
+  catch (e) { fail(e); throw e; }
   finally { S.liveOn = false; }
   spellOut(r, topic); let bad = checkLecture(r, ids, topic); // Abbreviations the key terms can explain are spelled out for free first.
   note("lecture", !bad.length);

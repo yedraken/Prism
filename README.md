@@ -47,4 +47,6 @@ In a browser, PRISM calls each provider directly: Gemini through its native stre
 
 In the app, every AI request goes through Android instead (`aiRequest` and `aiAbort` in `MainActivity.java`), so browser rules such as CORS never apply. The page gets the status and content type first, then the reply text as it arrives, then a done or error event. Plain http is allowed, so Ollama or LM Studio on your home network works. On the phone, use your computer's network address, not localhost.
 
+Android cuts connections when the phone sleeps, saves power or changes network. PRISM keeps the screen on while you wait for a reply. If the line still drops, it waits until you're back in the app and online, then sends the same request again, up to twice (`ai` in `src/js/services/ai/call.js`).
+
 The app needs Android 8.0 or newer.

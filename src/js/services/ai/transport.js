@@ -1,5 +1,14 @@
 /* A copy of PRISM opened inside the claude.ai artifact viewer can't reach outside sites at all. */
 const inArtifactViewer = () => { try { const where = `${location.hostname} ${[...(location.ancestorOrigins || [])].join(" ")}`; return /(?:^|[\s.])claude\.ai\b|claudeusercontent\.com|claudemcpcontent\.com/.test(where); } catch { return false; } };
+/* A line that broke, rather than a refusal from the provider, so the same request can be sent again (services/ai/call.js does).
+   Android cuts connections when the phone sleeps, saves power or changes between Wi-Fi and mobile data. */
+const LINE_BROKE = /socket|connection (?:abort|reset|closed)|software caused|broken pipe|unexpected end of stream|\bEOF|unable to resolve host|unreachable|failed to connect|timed? ?out/i;
+const TOO_SLOW = /read timed out|: timeout$/i; // Connected, but nothing came.
+function lineLost(c, e) {
+  const name = c?.def.name || "The AI", detail = String(e?.message || e || "").slice(0, 200);
+  if (TOO_SLOW.test(detail)) return Object.assign(new AIError(`${name} took too long to answer. Try again or use a faster model.`), { quietLine:true, detail });
+  return Object.assign(new AIError(`The connection to ${c ? name : "the AI"} dropped. Check your signal, then try again.`), { lost:true, detail });
+}
 /* Said only when no reply reached the page at all. */
 function noResponse(c, url, e) {
   const n = c.def.name; let u = null; try { u = new URL(url); } catch {}
@@ -9,7 +18,7 @@ function noResponse(c, url, e) {
   if (u && u.protocol === "http:" && location.protocol === "https:" && !local) return new AIError(`${n} is set to ${u.origin}, a plain http address, and this page was opened over https, so the browser blocks it. Use an https address, or open PRISM from a file or the Android app.`);
   if (local || c.def.noKey) return new AIError(`Couldn't reach ${n} at ${c.base}. Check that it's running and allows browser requests: start Ollama with OLLAMA_ORIGINS set to *, or turn on CORS in LM Studio's server settings.${NATIVE ? " On the phone, localhost means the phone itself, so use your computer's network address instead." : ""}`);
   const why = NATIVE ? `The phone couldn't connect (${String(e?.message || "network error").slice(0, 120)}).` : "This is a network or CORS problem: the request got no readable reply.";
-  return new AIError(`No reply reached PRISM from ${n}. ${why} Check your connection.${NATIVE ? "" : ` If your connection is fine, ${n} may be refusing requests from web pages, or sending an error without the headers browsers need, which often means a wrong model name ("${c.model}") or key.`}`);
+  return Object.assign(new AIError(`No reply reached PRISM from ${n}. ${why} Check your connection.${NATIVE ? "" : ` If your connection is fine, ${n} may be refusing requests from web pages, or sending an error without the headers browsers need, which often means a wrong model name ("${c.model}") or key.`}`), NATIVE && LINE_BROKE.test(String(e?.message || "")) ? { lost:!TOO_SLOW.test(e.message), quietLine:TOO_SLOW.test(e.message) } : {});
 }
 /* In the Android app, Android sends AI requests itself, so browser rules such as CORS never apply.
    Events come back in order: "status" as "code|content-type", then "data" text, then "done", or "error". */
@@ -41,7 +50,7 @@ async function send(c, url, opts, timeout = 120000) {
   try { res = await aiFetch(url, timeout, opts); }
   catch (e) {
     if (opts.signal?.aborted) throw aborted();
-    if (e.name === "AbortError") throw new AIError(`${c.def.name} took too long to answer. Try again or use a faster model.`);
+    if (e.name === "AbortError") throw Object.assign(new AIError(`${c.def.name} took too long to answer. Try again or use a faster model.`), { quietLine:true });
     throw noResponse(c, url, e);
   }
   const text = res.body?.getReader ? await readSSE(res, () => {}, opts.signal, () => STALL.start, c) : await res.text(); let data = null;
@@ -91,9 +100,9 @@ async function readSSE(res, onData, signal, quiet = () => STALL.start, c = null)
   const line = l => { if (!l.startsWith("data:")) return; const d = l.slice(5).trim(); if (!d || d === "[DONE]") return; let j; try { j = JSON.parse(d); } catch { return; } onData(j); };
   for (;;) {
     if (signal?.aborted) { try { reader.cancel(); } catch {} throw aborted(); }
-    let timer; const next = reader.read(), stalled = new Promise((_, no) => { timer = setTimeout(() => no(new AIError(`${c?.def.name || "The AI"} stopped sending part way through. Try again.`)), quiet()); });
+    let timer; const next = reader.read(), stalled = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new AIError(`${c?.def.name || "The AI"} stopped sending part way through. Try again.`), { quietLine:true })), quiet()); });
     let step; try { step = await Promise.race([next, stalled]); }
-    catch (e) { next.catch(() => {}); try { reader.cancel().catch(() => {}); } catch {} throw signal?.aborted ? aborted() : e; }
+    catch (e) { next.catch(() => {}); try { reader.cancel().catch(() => {}); } catch {} throw signal?.aborted ? aborted() : e instanceof AIError ? e : lineLost(c, e); } // The reply had begun, so this can only be the line.
     finally { clearTimeout(timer); }
     const { done, value } = step; if (done) break;
     const piece = dec.decode(value, { stream:true }); buf += piece; if (raw.length < 4000000) raw += piece;
@@ -108,7 +117,7 @@ async function geminiCall(c, prompt, onText, opt = {}) {
   const { url, body } = geminiRequest(c, prompt, opt);
   let res;
   try { res = await aiFetch(url, 180000, { method:"POST", headers:headers(c), body:JSON.stringify(body), signal:opt.signal }); }
-  catch (e) { if (opt.signal?.aborted) throw aborted(); if (e.name === "AbortError") throw new AIError(`${c.def.name} took too long to answer. Try again or lower the thinking level.`); throw noResponse(c, url, e); }
+  catch (e) { if (opt.signal?.aborted) throw aborted(); if (e.name === "AbortError") throw Object.assign(new AIError(`${c.def.name} took too long to answer. Try again or lower the thinking level.`), { quietLine:true }); throw noResponse(c, url, e); }
   if (!res.ok) throw Object.assign(new AIError(friendly(c, res.status, errorText(await res.text()))), { status:res.status });
   opt.onStage?.("linked", c);
   let text = "", finish = "", blocked = "", err = null;

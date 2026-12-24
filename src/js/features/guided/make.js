@@ -51,7 +51,10 @@ function returnTo(place) {
 }
 async function makeCourse(title, discipline, single, options = {}) {
   const ctrl = new AbortController(), id = uid(), quick = !options.checkFirst; let early = null;
-  if (quick) await reserveCalls(6, "A plan and its first lesson");
+  // The plan comes in two parts, so the first lesson isn't kept waiting for the details of the others. A plan written without thinking is
+  // too quick to be worth splitting, and a model on your own computer answers one request at a time.
+  const mode = options.mode || "balanced", staged = quick && !single && !(mode === "fast" && S.ai.active === "deepseek") && !provCfg(S.ai.active).def.noKey;
+  if (quick) await reserveCalls(staged ? 7 : 6, "A plan and its first lesson");
   making = { title, single, names:[], note:"Planning your lessons…", draft:"", whole:false, planned:false, ctrl }; makeDraw(true);
   // Reading and writing for one lesson. c may still be only its first lesson.
   const write = (c, u, live = () => true) => teachCourse(c, u, reporter(x => { if (!ctrl.signal.aborted && live()) makeSet(x); }, ctrl.signal));
@@ -62,12 +65,12 @@ async function makeCourse(title, discipline, single, options = {}) {
     const me = early; if (quick) me.job = write(c, u, () => early === me).then(() => null, e => e); else readingCache(c, u).catch(() => {});
   };
   try {
-    const c = await designCourse(title, discipline, single, options.level || null, { ...options, id, signal:ctrl.signal, onFirst:start, onNames:names => { if (names.length > making?.names.length) makeSet({ names }); } });
+    const c = await designCourse(title, discipline, single, options.level || null, { ...options, id, staged, signal:ctrl.signal, onFirst:start, onNames:names => { if (names.length > making?.names.length) makeSet({ names }); } });
     if (ctrl.signal.aborted) throw aborted();
     c.manualSubject = !!options.manual;
     if (early && early.raw !== c.firstRaw) { early = null; makeSet({ draft:"", whole:false }); } // The plan was revised, so that lesson no longer belongs to it.
     delete c.firstRaw;
-    if (early) c.lessons[0] = early.u; else if (quick) c.lessons[0].basis = "Check skipped · " + (c.basis || "course settings");
+    if (early) { relinkSkills(c.lessons, c.lessons[0].skills.map(s => s.id), early.u.skills.map(s => s.id)); c.lessons[0] = early.u; } else if (quick) c.lessons[0].basis = "Check skipped · " + (c.basis || "course settings");
     makeSet({ planned:true, names:c.lessons.map(u => u.name), note:"Finding readings…" });
     const plan = JSON.parse(JSON.stringify(c)); delete plan.lessons[0].body; rememberCourse(plan); planBegun(title); const before = JSON.parse(JSON.stringify(plan)); courseScreen = "resume";
     if (!quick) return null;

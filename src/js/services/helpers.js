@@ -54,7 +54,7 @@ const storeReady = (async () => {
     navigator.storage?.persist?.().catch(() => {}); // Asks the browser not to clear it under storage pressure.
   } catch (e) { storeOk = false; noteError("storage", `IndexedDB unavailable, using localStorage: ${e?.message || e}`); }
 })();
-const APP_VERSION = "4.8.0";
+const APP_VERSION = "4.8.1";
 /* A short record of things that went wrong quietly, for the diagnostics file. Never includes keys. */
 function noteError(where, e) {
   try { const list = JSON.parse(localStorage.getItem("prism_errors") || "[]"); list.unshift({ at:Date.now(), where, msg:String(e?.message || e).slice(0, 500) }); localStorage.setItem("prism_errors", JSON.stringify(list.slice(0, 50))); } catch {}
@@ -127,10 +127,12 @@ const download = (name, text, type) => {
 /* ---------- Android app bridge. Absent on the website. ---------- */
 const NATIVE = window.PrismNative || null;
 /* Keeps the screen on while a long AI call runs: a phone that sleeps mid-request drops the connection. */
-function keepAwake(on) {
+const awakeFor = new Set(); // Who needs it on. It goes off when nobody does.
+function keepAwake(on, who = "build") {
+  if (on) awakeFor.add(who); else awakeFor.delete(who); on = awakeFor.size > 0;
   try {
-    if (NATIVE?.keepAwake) return NATIVE.keepAwake(!!on);
-    if (on && navigator.wakeLock && !S.wake) navigator.wakeLock.request("screen").then(l => { S.wake = l; }).catch(() => {});
+    if (NATIVE?.keepAwake) return NATIVE.keepAwake(on);
+    if (on && navigator.wakeLock && !S.wake) navigator.wakeLock.request("screen").then(l => { if (!awakeFor.size) return l.release(); S.wake = l; l.addEventListener("release", () => { if (S.wake === l) S.wake = null; }); }).catch(() => {});
     if (!on && S.wake) { S.wake.release().catch(() => {}); S.wake = null; }
   } catch {}
 }

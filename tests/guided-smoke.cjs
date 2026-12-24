@@ -303,7 +303,7 @@ async function smoke(){
  ok(demonstrated(target)===4&&target.gap.resolved&&canCombine(multi,current),"transfer and recovery");
  changePlan(multi,current,"combine");ok(multi.lessons.length===6&&multi.lessons[2].skills.length===2,"combine");
  changePlan(multi,multi.lessons[2],"undo-plan");ok(multi.lessons[2].name==="Lesson 3"&&multi.lessons.length===7,"restore combined units");
- ok(curriculumMap(multi).includes("From 2"),"dependency map");
+ ok(/data-i="2"[^>]*aria-label="Lesson 3\.[^"]*Builds on 2\."/.test(curriculumMap(multi)),"dependency map");
  for(const [i,row] of labCatalogue.entries()){
   for(const offset of [4,5,7]){
    const v=labDrawing(i,row[offset],row[offset+5]);
