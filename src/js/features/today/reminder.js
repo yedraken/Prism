@@ -1,6 +1,6 @@
 /* ---------- One question a day (Android app) ----------
    An optional reminder at a time you choose, and a home screen widget. Both show one line, written here while PRISM is open,
-   because the app can't work anything out while it's closed. No streaks. If you've done today's session it stays quiet,
+   because the app can't work anything out while it's closed. Tomorrow's line can mention your streak. If you've done today's session it stays quiet,
    and if you stop opening PRISM the lines run out after two weeks, so it stops too. */
 const DAILY_DAYS = 14;
 function dailyLines(now = Date.now()) {
@@ -8,11 +8,11 @@ function dailyLines(now = Date.now()) {
   const follow = questions().flatMap(q => (q.steps.at(-1)?.reply?.next || []).map(n => n.question)).filter(t => !asked.has(norm(t))).map(t => ({ t, q:1 }));
   const fresh = STARTERS.filter(x => !asked.has(norm(x[0]))).map(x => ({ t:x[0], q:1 })), kept = questions().filter(q => q.keep).map(q => ({ t:`Can you still explain it? ${q.title}` }));
   const left = u?.body && !u.body.blocked ? sectionsLeft(u).map(i => ({ t:`Next in ${c.title}: ${u.body.sections[i].title}` })) : u ? [{ t:`Next in ${c.title}: ${u.name}` }] : [];
-  const wide = [left, follow.length ? follow : fresh, kept, fresh], used = new Set(), out = [];
+  const wide = [left, follow.length ? follow : fresh, kept, fresh], used = new Set(), out = [], run = rewardsOn() ? rewardState().streak.n : 0;
   for (let d = 0; d < DAILY_DAYS; d++) {
     const at = now + d * DAY, due = ideas.some(i => againState(i, list).due <= at) && d % 3 !== 2; let line = due && d % 3 === 0 ? { t:"A real situation is waiting. It needs something you've learned, but it won't say what." } : null;
     for (let k = 0; !line && k < wide.length; k++) line = wide[(d + k) % wide.length].find(x => !used.has(x.t));
-    line ||= { t:"What are you curious about today?" }; if (!/^A real situation/.test(line.t)) used.add(line.t); out.push({ d:localDay(new Date(at)), ...line });
+    line ||= { t:"What are you curious about today?" }; if (!/^A real situation/.test(line.t)) used.add(line.t); if (d === 1 && !line.q && run >= 2) line = { ...line, t:`${line.t} · Day ${run + 1} of your streak` }; out.push({ d:localDay(new Date(at)), ...line });
   }
   return out;
 }
@@ -33,7 +33,7 @@ window.__prismDaily = (text = "") => {
 };
 function reminderHtml() {
   const p = dailyPrefs(), state = NATIVE.dailyState?.() || "";
-  return `<h3>One question a day</h3><label class="check"><input id="dailyOn" type="checkbox"${p.on ? " checked" : ""}><span>Remind me once a day, with one question. No streaks, and nothing if you've already done today's session.</span></label>
+  return `<h3>One question a day</h3><label class="check"><input id="dailyOn" type="checkbox"${p.on ? " checked" : ""}><span>Remind me once a day, with one question, and nothing if you've already done today's session.</span></label>
     <label class="field">At<input id="dailyAt" type="time" value="${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}"></label>
     ${p.on && state === "blocked" ? `<p class="small sample-tag">Android is blocking PRISM's notifications. Allow them in your phone's settings, under Apps, PRISM, Notifications.</p>` : ""}
     <p class="small muted">Android may show it a little later than this to save battery. If you don't open PRISM for two weeks, it stops.</p>

@@ -19,6 +19,7 @@ function renderCardLibrary(){
  <div class="row"><label class="field" style="flex:1;min-width:0">Topic<select id="cardTopic"><option value="">All topics</option>${topics.map(t=>`<option value="${esc(t)}" ${cardFilters.topic===t?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
  <label class="field" style="flex:1;min-width:0">Review status<select id="cardWhen">${[["","All cards"],["due","Due now"],["later","Upcoming"],["flagged","Flagged"]].map(([key,label])=>`<option value="${key}" ${cardFilters.when===key?"selected":""}>${label}</option>`).join("")}</select></label></div>
  <div class="spread"><small id="cardRange" role="status"></small><button class="link" data-act="browse-cards">Clear filters</button></div>
+ ${freshButton(plainCards().length)?`<div class="stack">${freshButton(plainCards().length)}<small class="muted">Asks the same things through real cases, slips to spot and gaps to fill. Each new version is checked, and you can go back.</small></div>`:""}
  <div class="stack" id="cardResults"></div></div>`;
  renderCardRows();
 }
@@ -41,7 +42,7 @@ function renderCardRows(){
  box.innerHTML=results.slice(start,start+limit).map(({c,pair,state})=>`<article class="item stack" style="overflow-wrap:anywhere;min-width:0">
  <div class="spread"><span class="eyebrow">${esc(c.topic||"Flashcard")}</span><small>${state==="flagged"?"Flagged":state==="due"?"Due now":"Due "+esc(new Date(c.dueAt).toLocaleDateString())}</small></div>
  ${c.lectureTitle&&c.lectureTitle!==c.topic?`<small class="muted">${esc(c.lectureTitle)}</small>`:""}
- <strong>${typeset(pair.front)}</strong><div class="analysis">${typeset(pair.back)}</div>
+ ${pair.kind?flashKind(pair):""}<strong>${typeset(pair.front)}</strong><div class="analysis">${typeset(pair.back)}${pair.why?`<p class="flash-why">${typeset(pair.why)}</p>`:""}</div>
  ${recallDetails(c)}</article>`).join("")||`<p class="empty">${needle||topic||when?"No matching cards. Try clearing the filters.":"Save a lecture card to spaced repetition to see it here."}</p>`;
  if(n>limit)box.insertAdjacentHTML("beforeend",`<div class="spread"><button class="btn" data-act="card-page" data-dir="-1" ${!start?"disabled":""}>Previous</button><button class="btn" data-act="card-page" data-dir="1" ${start+limit>=n?"disabled":""}>Next</button></div>`);
 }
@@ -84,7 +85,7 @@ actions["edit-saved"]=el=>{
   if(!f||!b)return fail("Fill in both sides.");
   if(f===pair.front&&b===pair.back)return dialog.close();
   if(f!==pair.front&&list.some(x=>x.id!==c.id&&x.topic===c.topic&&isFact(x)&&recallKey(recallPair(x).front)===recallKey(f)))return fail("This question already exists in the topic.");
-  target.scenario=f;target.expertKey=b;target.customFlash=true;delete target.flash;
+  target.scenario=f;target.expertKey=b;target.customFlash=true;delete target.flash;delete target.fresh;
   target.rev=(target.rev||0)+1;
   if(!save("prism_spaced_queue",list))return fail("Unable to save this card.");
   dialog.close();syncSoon();renderQueue();toast("Card updated. Review schedule kept.");

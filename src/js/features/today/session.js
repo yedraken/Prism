@@ -84,7 +84,7 @@ function dailyEnter() { showTab("today"); window.scrollTo(0, 0); const d = daily
 function dailyNext(how = "done") {
   const d = daily(); if (!d || d.finished) return; const p = d.parts[d.step]; if (p) p.end = how;
   d.step++; if (d.step >= d.parts.length) { d.finished = Date.now(); d.done = [...(d.done || []), ...d.parts.flatMap(x => [x.card, x.row, x.text, x.from === "section" ? `${x.key}|${x.i}` : "", x.from === "write" ? "write" : ""].filter(Boolean))]; }
-  dailySave(d); if (d.finished) dailyTell(); dailyEnter();
+  dailySave(d); if (d.finished) { dailyTell(); if (!d.quick && !d.paid) { d.paid = true; dailySave(d); reward(POINTS.session, { session:1 }); } } dailyEnter();
 }
 function markSeen(cid, key, list) { const { u } = findUnit(cid, key); if (!u || list.every(i => u.seen?.includes(i))) return; changeLesson(cid, key, x => { x.seen = [...new Set([...(x.seen || []), ...list])].sort((a, b) => a - b); }); }
 /* The first unaided go is what shows you can do it. A hint or a second try counts as helped, and a doubtful situation counts for nothing. */
@@ -109,8 +109,8 @@ function dailyRecallHtml(p) {
   const card = p.card && queue().find(c => c.id === p.card), row = !p.card && focusPool().find(r => r.key === p.row);
   if (!card && !row) return `<p>This one has changed or isn't due any more.</p><div>${dailyBtn("next", "Carry on", true)}</div>`;
   const q = card ? recallPair(card) : { front:row.q.question, back:row.q.answer }, detail = q.detail || (row ? row.q.reason : "");
-  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card && !card.figure ? cardShows(card, !p.shown) : ""}<h3 data-focus tabindex="-1">${typeset(q.front)}</h3>${card?.figure ? cardShows(card, !p.shown) : ""}
-    ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span>${answerHtml(p.reply)}</div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
+  return `<span class="small muted">${esc(card ? card.topic : `${row.c.title} · ${row.u.name}`)}</span>${card && !card.figure ? cardShows(card, !p.shown) : ""}${q.kind ? flashKind(q) : ""}<h3 data-focus tabindex="-1">${q.kind === "gap" ? flashQuestion(q, p.shown) : typeset(q.front)}</h3>${card?.figure ? cardShows(card, !p.shown) : ""}
+    ${p.shown ? `${p.reply ? `<div><span class="eyebrow">You said</span>${answerHtml(p.reply)}</div>` : ""}<div class="ask-key"><span class="eyebrow">Compare</span>${lessonText(q.back)}${q.why?`<p class="flash-why">${typeset(q.why)}</p>`:""}</div>${row?.section ? seeSlot(lessonSee(row.c, row.u), row.u.body.see, row.i + 1) : ""}${detail ? `<details class="small"><summary>More on this</summary>${lessonText(detail)}</details>` : ""}
       <div class="row">${dailyBtn("missed", "Not yet")}${dailyBtn("had", "I had it", true)}</div>`
     : `<textarea id="dailyReply"${card?.figure ? " hidden" : ""} rows="3" maxlength="2000" aria-label="Your answer" placeholder="Say it in your own words, or just think it">${esc(p.reply || "")}</textarea><div class="stack">${dailyBtn("show", "Compare", true)}</div>`}`;
 }
@@ -183,7 +183,7 @@ async function checkCase(x) {
   try {
     const r = readAgainReply(await ai(againReplyPrompt(x, x.ideas.map(id => ideasNow().find(i => i.id === id))), { strong:true, job:"check", fresh:true, signal:work.ctrl.signal }), x);
     if (!r) throw new AIError("The reply came back incomplete. Try again."); if (work.ctrl.signal.aborted) return;
-    const y = changeCase(x.id, z => { z.reply = r; z.tries = (z.tries || 0) + 1; if (r.sound) { z.doneAt = Date.now(); delete z.draft; } }); if (y?.doneAt) caseEvidence(y);
+    const y = changeCase(x.id, z => { z.reply = r; z.tries = (z.tries || 0) + 1; if (r.sound) { z.doneAt = Date.now(); delete z.draft; } }); if (y?.doneAt) { caseEvidence(y); reward(POINTS.case, { case:1 }); }
   } catch (e) { if (e.name !== "AbortError" && !e.quiet) toast(e.message, true); }
   finally { caseWork = null; dailyDraw(true); }
 }

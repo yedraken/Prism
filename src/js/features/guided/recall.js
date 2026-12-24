@@ -4,12 +4,8 @@ function recallKey(t){
  const raw=String(t||"").trim().normalize("NFC").replace(/\s+/g," ");
  return /[=+*/^_<>\\$−×÷∫∑√∀∃¬→≤≥]|[\w)]\s*-\s*[\w(]/u.test(raw)?raw:norm(raw);
 }
-const recallBrief='Include flash:{front,back} for each item. Test ONE transferable idea in a standalone question of at most 16 words. Answer directly in at most 30 words. Keep necessary assumptions and units. No references to a passage, marking, the student or the exercise. Use LaTeX between $ delimiters for formulas. Escape backslashes in JSON.';
-function acceptFlash(x){
- if(!hasText(x?.front)||!hasText(x.back)||x.front.trim().split(/\s+/).length>22||x.back.trim().split(/\s+/).length>40||norm(x.front)===norm(x.back))return null;
- if(/\b(?:the passage|passage \d|the student|award marks|accept any|any defensible|full credit|marking scheme|the excerpt|this section)\b/i.test(x.front+" "+x.back))return null;
- return {front:x.front.trim(),back:x.back.trim()};
-}
+const recallBrief=FLASH_BRIEF;
+const acceptFlash=readFlash; // core/flash.js
 function cleanRecall(t){
  return String(t||"").replace(/(?:^|(?<=[.!?])\s+)(?:accept (?:any |a |all )?(?:defensible|equivalent|valid|alternative|reasonable|correct)|award (?:full |partial )?(?:credit|marks)|acceptable answers?\b|deduct (?:points|marks)|the (?:student|learner) must\b)[^]*$/i,"").trim();
 }
@@ -19,13 +15,15 @@ function recallParts(card){
  const prefix=card.topic+" · ";
  const source=String(card.scenario||""),question=source.startsWith(prefix)?source.slice(prefix.length):source;
  const original=String(card.expertKey||"");
- if(card.customFlash)return {front:question,back:original};
+ const fresh=card.fresh&&readFlash(card.fresh);
+ if(fresh)return {...dressFlash(fresh),detail:original.trim()===fresh.back?"":cleanRecall(original)||original};
+ if(card.customFlash){const own=card.flash&&readFlash(card.flash);return own&&flashText(own)===question&&own.back===original?dressFlash(own):{front:question,back:original};}
  const guided=!!card.courseId||source.startsWith(prefix);
  const body=guided?original.replace(/\s+—\s+(?:Passage \d+|Section \d+|This (?:question|task|item)|The (?:passage|task|question) )[^]*$/i,""):original;
  const full=cleanRecall(body)||body;
  if(!guided||!isFact(card))return {front:question,back:full};
  const compact=acceptFlash(card.flash);
- if(compact)return {...compact,detail:compact.back===full?"":full};
+ if(compact)return {...dressFlash(compact),detail:compact.back===full?"":full};
  const front=question.replace(/\b(?:using|based on) (?:the |this )?(?:passage|section|excerpt)(?:['’]s [^,]{1,90})?,\s*/i,"").replace(/\b(?:evaluate|assess) (?:the student['’]s|this) reasoning\.$/i,"Is the reasoning sound?");
  const sentences=full.split(/(?<=[.!?])\s+(?=[A-Z])/);
  let back=sentences[0];
@@ -36,10 +34,10 @@ function recallParts(card){
 function recallDetails(c){
  const pair=recallPair(c);
  return `${pair.detail?`<details class="small"><summary>Worked explanation</summary>${lessonText(pair.detail)}</details>`:""}
- ${cardTools(c)}`;
+ ${c.fresh?`<button type="button" class="link" data-act="flash-old" data-id="${esc(c.id)}">Go back to the old wording</button>`:""}${cardTools(c)}`;
 }
 function sectionFlash(s,q){
- const direct=acceptFlash(q.flash);if(direct)return direct;
+ const direct=acceptFlash(q.flash);if(direct)return dressFlash(direct);
  if(q.fallback)return {front:"What is the key idea behind “"+s.title+"”?",back:s.micro?.idea||proseOf(s.text)};
  return recallPair({scenario:q.question,expertKey:q.answer,courseId:true,kind:"fact"});
 }

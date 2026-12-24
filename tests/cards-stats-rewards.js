@@ -1,0 +1,69 @@
+// Livelier flashcards, the stats page, and points for coming back.
+const APP=require('./_app');const {chromium,devices}=require('playwright');
+const ok=(name,pass,info='')=>console.log(`${pass?'ok  ':'FAIL'} ${name}${info?'  '+info:''}`);
+(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['Pixel 7'],colorScheme:'dark'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));await c.route(/^https?:/,r=>r.abort());
+const shot=async(sel,n)=>{if(process.env.SHOTS)await (sel?p.locator(sel):p).screenshot({path:process.env.SHOTS+'/'+n+'.png'})};
+await p.goto(APP);await p.waitForFunction(()=>window.prismReady===true);await p.waitForSelector('#rewardStrip');
+ok('opening PRISM earns something the first time each day, and only once',await p.evaluate(()=>{const a=rewardState();rewardOpen();return a.day.open===1&&a.xp===10&&rewardState().xp===10&&a.streak.n===1}));
+const seed=()=>p.evaluate(()=>{const D=864e5,now=Date.now();S.ai.p.deepseek={key:'K',model:'deepseek-flash'};S.ai.active='deepseek';S.ai.visuals=false;S.ai.ahead=false;S.ai.dailyCap=0;persistAI();setDiscipline('philosophy');
+ const F=(id,x,o={})=>({id,kind:'fact',topic:'Propositional logic',scenario:'Q '+id,expertKey:'A '+id,dueAt:now-D,...x,...o}),seen=(st,ago)=>({st,d:5,last:now-ago*D});
+ save('prism_spaced_queue',[
+  F('pick',{courseId:'lo',scenario:'Propositional logic · long',flash:{kind:'pick',front:'The sign says “If it rains, the pitch is closed.” Sam sees it closed and says it rained.',back:'Converse error',options:['Converse error','Contrapositive','Valid step'],why:'A closed pitch can have other causes.'}}),
+  F('gap',{courseId:'lo',scenario:'Propositional logic · gap',flash:{kind:'gap',front:'“If P then Q” is broken only when P is true and Q is ____.',back:'false',why:'Every other mix keeps the promise.'}}),
+  F('slip',{courseId:'lo',scenario:'Propositional logic · slip',flash:{kind:'slip',front:'A shop says “refund only if unopened”. Ana says hers is unopened, so she must get one. What went wrong?',back:'“Only if” sets a condition. It doesn’t promise a refund.'}}),
+  ...Array.from({length:9},(_,i)=>F('p'+i,{customFlash:true,scenario:`Plain question ${i}?`,expertKey:`Plain answer ${i}.`,...seen([30,20,12,8,40,5,60,3,15][i],[4,9,20,12,3,14,10,9,2][i])},{dueAt:now+(i-1)*D}))]);
+ save('prism_revlog',Array.from({length:60},(_,i)=>({id:'r'+i,c:'p'+i%9,g:i%7===0?1:3,k:i%3?0:95,e:i<9?-1:1+i%9*4,p:i<9?-1:i%5?.92:.55,m:8000,at:now-(i%26)*D-i*6e4,t:'Logic'})));
+ save('prism_activity',Array.from({length:40},(_,i)=>i%6===4?null:{id:'d'+i,at:now-i*D,ms:(4+i*7%23)*6e4,rev:1}).filter(Boolean));
+ const h=(ago,pass,level=4,kind='transfer')=>({at:now-ago*D,kind,pass,independent:true,level,note:''}),sk=(id,name,history,gap)=>({id,name,criterion:'c',history,...(gap?{gap}:{})}),body=t=>({edition:35,generation:'g'+t,title:t,overview:'o',sections:[1,2,3].map(i=>({title:'Part '+i,text:'Text. '.repeat(20),evidence:[],check:{question:'Q'+i,answer:'A',criteria:['a','b'],covers:[1],flash:{kind:'pick',front:'Which fits case '+i+'?',back:'Right '+i,options:['Right '+i,'Other '+i],why:'Because of '+i+'.'}}})),why:'w',tasks:[],keyTerms:[{term:'Validity',meaning:'An argument whose premises cannot be true while its conclusion is false'}],debates:[],gaps:[],unlocks:[],issues:[],reviewed:true});
+ const les=(n,skills,x={})=>({name:n,goal:'g',mode:'formal',concepts:['x'],requires:[],skills,reading:[],videos:[],...x});
+ rememberCourse({id:'lo',title:'Propositional logic',discipline:'philosophy',level:'intermediate',at:1,pace:tempoDefaults(),lessons:[les('Truth and parts',[sk('s1','Spot a truth-functional connective',[h(3,true),h(2,true),h(1,true)]),sk('s2','Tell inclusive from exclusive “or”',[h(2,false,3)],{code:'concept',note:'n',count:1,at:now})],{body:body('Truth and parts'),done:true,completedAt:now-2*D}),les('Symbols',[sk('s3','Build a truth table',[h(1,false,3)])],{body:body('Symbols')}),les('Consequence',[sk('s4','Find a countermodel',[])])]});
+ save('prism_rewards',[rewardStart()]);drop('prism_goals');drop('prism_daily');rewardOpen();showTab('today')});
+await seed();
+let r=await p.evaluate(()=>{const t=rewardState();return {xp:t.xp,lvl:t.level.n,n:t.streak.n,rests:t.streak.rests,goals:rewardGoals().map(g=>g.text)}});ok('what you did before counts, and a rest day keeps the streak',r.xp>300&&r.lvl>=3&&r.n>=8&&r.rests>=1,JSON.stringify(r));
+await p.waitForTimeout(200);await shot('#rewardStrip','r1');
+await p.click('[data-act=reward-gift]');ok('the daily surprise opens once',await p.evaluate(()=>rewardState().day.gift===1&&!document.querySelector('[data-act=reward-gift]')&&!!document.querySelector('.reward-party')));await p.waitForTimeout(450);await shot('','r2');
+ok('nothing it shows gets in the way of a tap',await p.evaluate(()=>getComputedStyle($('rewardLayer')).pointerEvents==='none'));
+
+// Cards.
+await p.evaluate(()=>{showTab('queue');S.revMode='flash';S.deck=['pick','gap','slip'];S.deckDone=0;S.deckLog=[];S.flip=false;renderQueue()});await p.waitForTimeout(2700);await shot('#queueList','c1');
+ok('a choice shows its options and no answer',await p.locator('button.flash-option').count()===3&&/Which is it/.test(await p.textContent('.flash'))&&await p.locator('[data-act=flash-show]').count()===0);
+const x0=await p.evaluate(()=>rewardState().xp);await p.locator('button.flash-option',{hasText:'Contrapositive'}).click();await shot('#queueList','c2');
+ok('a wrong pick marks both, says why, and suggests Again',await p.locator('.flash-option.right').textContent().then(t=>/Converse error.*This one/.test(t))&&/Contrapositive.*Your choice/.test(await p.locator('.flash-option.wrong').textContent())&&/other causes/.test(await p.textContent('.flash-why'))&&await p.locator('.flash-g.missed').count()===1);
+await p.waitForTimeout(700);await p.click('[data-act=flash-grade][data-g="1"]');ok('trying still earns a little',await p.evaluate(()=>rewardState().xp)-x0===2);
+ok('a gap is a gap until you look',await p.locator('.flash-gap').count()===1&&!/false/.test(await p.textContent('.flash-q')));await p.click('[data-act=flash-show]');ok('then it fills in',await p.textContent('.flash-gap.filled')==='false');await shot('#queueList','c3');await p.waitForTimeout(700);await p.click('[data-act=flash-grade][data-g="3"]');
+await p.click('[data-act=flash-show]');ok('a slip asks what went wrong',/Spot the slip/.test(await p.textContent('.flash')));await p.waitForTimeout(700);await p.click('[data-act=flash-grade][data-g="3"]');
+await p.locator('button.flash-option',{hasText:'Converse error'}).click();await p.waitForTimeout(700);await p.click('[data-act=flash-grade][data-g="3"]');ok('the round adds up by first tries, and names what to expect again',/2 of 3 first time/.test(await p.textContent('.deck-end'))&&/Sam sees it closed/.test(await p.textContent('.deck-end')));await shot('#queueList','c4');
+ok('words-only places still get the whole question',await p.evaluate(()=>{const q=queue().find(c=>c.id==='pick'),t=ankiText([q]);return /Converse error/.test(recallPair(q).front)&&/ \/ /.test(t)}));
+
+// Rewriting.
+await p.evaluate(()=>{window.sent=[];ai=async t=>{sent.push(t);const rows=JSON.parse(t.slice(t.lastIndexOf('\n[')+1));if(t.startsWith('Rewrite each'))return {cards:rows.map(x=>({n:x.n,kind:'case',front:`A shop puts up sign ${x.n}. What follows?`,back:x.old?.back||x.back,why:'The sign says so.'}))};return {checks:rows.map(x=>({n:x.n,mine:'m',ok:x.n!==2,problem:x.n===2?'differs':''}))}};S.revMode='library';renderQueue()});
+const due=await p.evaluate(()=>queue().find(c=>c.id==='p0').dueAt);await p.click('[data-act=flash-freshen]');await p.waitForFunction(()=>queue().some(c=>c.fresh));
+r=await p.evaluate(()=>({n:queue().filter(c=>c.fresh).length,calls:sent.length,due:queue().find(c=>c.id==='p0').dueAt,left:plainCards().length}));ok('plain cards are rewritten in two calls, on the same schedule, and one that fails the check keeps its words',r.n===8&&r.calls===2&&r.due===due&&r.left===1,JSON.stringify(r));
+await p.evaluate(()=>{const id=queue().find(c=>c.fresh).id;window.was=id;actions['flash-old']({dataset:{id}})});ok('you can go back to the old wording',await p.evaluate(()=>{const q=queue().find(c=>c.id===was);return !q.fresh&&recallPair(q).front===q.scenario}));
+await p.evaluate(()=>{const q=queue(),x=q.find(c=>c.fresh);x.freshAt=0;save('prism_spaced_queue',q);save('prism_revlog',[...load('prism_revlog',[]),...[1,2,3].map(i=>({id:'m'+i,c:x.id,g:1,e:1,p:.9,at:Date.now(),k:0}))]);S.revMode='flash';S.deck=[x.id];S.flip=true;renderQueue()});ok('a card you keep missing offers another way in',/It may be the card, not you/.test(await p.textContent('.flash')));
+
+// In a lesson.
+await p.evaluate(()=>{showTab('guided')});await p.click('[data-step=mode][data-index=scroll]');await p.evaluate(()=>biteShow([...document.querySelectorAll('.bite-card')].findIndex(x=>x.dataset.check==='0')));const i0=await p.evaluate(()=>rewardState().xp);
+await p.locator('.bite-card:visible button.flash-option',{hasText:'Other 1'}).click();ok('the quick check in a lesson works the same way',await p.locator('.bite-card:visible .flash-option.wrong').count()===1&&/Because of 1/.test(await p.locator('.bite-card:visible').textContent())&&await p.locator('.bite-card:visible [data-op=miss].primary').count()===1);
+await p.locator('.bite-card:visible [data-op=pass]').click();ok('and earns points',await p.evaluate(()=>rewardState().xp)-i0>=5&&await p.evaluate(()=>rewardState().day.idea===1));
+ok('a term is saved as a question about its meaning, reason and kind kept',await p.evaluate(()=>{const [c,u]=currentUnit(),d=deckDrafts(c,u);return d[0].kind==='name'&&d[0].back==='Validity'&&d.some(x=>x.kind==='pick'&&x.why)}));
+await p.evaluate(()=>{const box=document.querySelector('[data-deck-id]');box.open=true;box.closest('details')?.setAttribute('open','')});await p.locator('[data-act=deck-add]').evaluate(e=>e.click());ok('saving a draft keeps its kind',await p.evaluate(()=>queue().filter(c=>c.customFlash&&readFlash(c.flash)?.kind).length>=3&&recallPair(queue().at(-1)).options?.length===2));
+
+// Stats.
+await p.evaluate(()=>{showTab('today');actions['study-stats']()});await p.waitForTimeout(2700);const T=()=>p.textContent('#studyStats');let t=await T();
+ok('stats open with one plain sentence and one thing to do',/^\s*How you're doing/.test(t)&&/\d+ of \d+cards you'd remember right now/.test(t)&&/Review \d+ cards? now/.test(t),t.slice(0,160));
+ok('they say how it fades, your best memory, and how good “certain” is',/if you reviewed nothing/.test(t)&&/Your longest memory/.test(t)&&/When you said you were certain/.test(t));
+ok('they show skills with a way back to each, what’s coming, and badges',/Worth another go/.test(t)&&await p.locator('#studyStats [data-act=study-gap]').count()>=1&&/Coming up/.test(t)&&await p.locator('.badge.got').count()>=2);
+await shot('#studyStats','s1');if(process.env.SHOTS){await p.evaluate(()=>{const d=$('studyStats');d.style.maxHeight='none';d.style.overflow='visible'});await p.setViewportSize({width:412,height:3600});await p.waitForTimeout(100);await shot('#studyStats','s2');await p.setViewportSize({width:412,height:839});await p.evaluate(()=>{$('studyStats').style.cssText=''})}
+await p.locator('[data-act=stats-day]').nth(6).click();ok('a day says what you did',/min|card|day off/.test(await p.textContent('[data-day-say]')));
+const S0=await p.locator('.st-fade svg').boundingBox();await p.locator('.st-fade svg').scrollIntoViewIfNeeded();const S1=await p.locator('.st-fade svg').boundingBox();await p.mouse.move(S1.x+S1.width/2,S1.y+30);ok('the fading line can be read on any day',/In 1[45] days/.test(await p.textContent('[data-fade-say]')),await p.textContent('[data-fade-say]'));
+for(const n of [30,90]){await p.click(`[data-act=stats-range][data-days="${n}"]`);ok(`${n} days shows a calendar that fits`,await p.locator('.st-cal button').count()===n&&await p.evaluate(()=>{const d=$('studyStats');return d.scrollWidth<=d.clientWidth+1}));await shot('.st-cal','s'+n);}
+await p.locator('#studyStats [data-act=stats-review]').click();await p.waitForFunction(()=>!document.querySelector('#studyStats'));ok('the button takes you there and gets out of the way',await p.evaluate(()=>S.tab==='queue'&&!document.querySelector('#studyStats')));
+
+// Goals, two devices, off.
+await p.evaluate(()=>{save('prism_goals',{day:localDay(),list:[{k:'xp',need:1,text:'x'}]});const r=load('prism_rewards',[]);r.forEach(x=>{if(x.n)delete x.n.goals});save('prism_rewards',r)});const g0=await p.evaluate(()=>{const a=rewardState().xp;reward(5,{});return rewardState().xp-a});ok('finishing your goals pays a bonus',g0===35);ok('once',await p.evaluate(()=>{const a=rewardState().xp;reward(5,{});return rewardState().xp-a===5}));
+ok('points from two devices join up when you sync',await p.evaluate(()=>{const here={prism_rewards:load('prism_rewards',[])},there={prism_rewards:[here.prism_rewards.find(r=>r.id==='start'),{id:'laptop|'+localDay(),day:localDay(),at:1,xp:40,n:{card:8},rev:3}]};const m=mergeData(here,there).prism_rewards;return rewardTotals(m,localDay()).xp===rewardTotals(here.prism_rewards,localDay()).xp+40}));
+ok('tomorrow’s reminder can mention the streak',await p.evaluate(()=>{const l=dailyLines();return l[1].q?true:/Day \d+ of your streak/.test(l[1].t)}));
+ok('it can all be switched off',await p.evaluate(()=>{S.ai.rewards=false;const a=JSON.stringify(load('prism_rewards',[]));reward(50,{});showTab('today');const off=!$('rewardStrip')&&JSON.stringify(load('prism_rewards',[]))===a;actions['study-stats']();const quiet=!/Badges/.test($('studyStats').textContent);actions['stats-close']();S.ai.rewards=true;return off&&quiet}));
+ok('it fits a phone',await p.evaluate(()=>{showTab('today');return document.documentElement.scrollWidth<=innerWidth+1}));
+console.log('errs',errs);await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,800));process.exit(1)});

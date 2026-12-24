@@ -30,8 +30,8 @@ function biteCheck(c,u,i){
  if(q.options)return `<h3>${typeset(s.title)}</h3>${retrieval(s,u,i,c)}`;
  const flash=sectionFlash(s,q),left=u.body.sections.filter((_,n)=>n!==i&&typeof u.responses?.[n]?.pass!=="boolean").length;
  const btn=(op,label,main=false)=>`<button type="button" class="btn${main?" primary":""}" data-act="bite-rate" data-section="${i}" data-op="${op}">${label}</button>`;
- return `<h3>${typeset(flash.front)}</h3>${done?`<div class="ask-key">${lessonText(flash.back)}</div><p role="status"><strong class="${r.pass?"use-good":"use-again"}">${r.pass?"You had it.":"This one will come back in your reviews."}</strong> ${left?`${left} idea${left===1?"":"s"} to go. This is a good place to stop, too.`:"That was the last idea."}</p>${r.pass?"":`<div>${btn("back","See the idea again")}</div>`}`
-  :`<div data-bite-front><p class="muted">Say it to yourself first.</p>${btn("show","Show the answer",true)}</div><div data-bite-back hidden class="stack"><div class="ask-key">${lessonText(flash.back)}</div><div class="row">${btn("miss","Not yet")}${btn("pass","I had it",true)}</div></div>`}${written}`;
+ return `${flashKind(flash)}${done?`<h3>${flashQuestion(flash,true)}</h3>${flashOptions(flash,"","",-1,true)}${flashAnswer(flash)}<p role="status"><strong class="${r.pass?"use-good":"use-again"}">${r.pass?"You had it.":"This one will come back in your reviews."}</strong> ${left?`${left} idea${left===1?"":"s"} to go. This is a good place to stop, too.`:"That was the last idea."}</p>${r.pass?"":`<div>${btn("back","See the idea again")}</div>`}`
+  :`<div data-bite-front class="stack"><h3>${flashQuestion(flash)}</h3>${flash.options?flashOptions(flash,"bite-rate",`data-op="pick" data-section="${i}"`):`<p class="muted">Say it to yourself first.</p><div>${btn("show","Show the answer",true)}</div>`}</div><div data-bite-back hidden class="stack"><h3>${flashQuestion(flash,true)}</h3><div data-marked>${flashOptions(flash,"","",-1,true)}</div>${flashAnswer(flash)}<div class="row">${btn("miss","Not yet")}${btn("pass","I had it",true)}</div></div>`}${written}`;
 }
 function biteEnd(c,u){
  const b=u.body,all=b.sections.map((_,i)=>u.responses?.[i]?.pass),had=all.filter(x=>x===true).length,miss=all.filter(x=>x===false).length,open=all.length-had-miss;
@@ -76,11 +76,13 @@ Object.assign(actions,{
  "bite-go":el=>biteShow([...$("cardStream").querySelectorAll(".bite-card")].findIndex(x=>x.dataset.bite===el.dataset.bite)),
  "bite-rate":(el,e)=>{
   const i=+el.dataset.section,op=el.dataset.op,card=el.closest(".bite-card"),[c,u]=currentUnit(),s=u?.body?.sections?.[i];if(!s||!card||courseWorking||u.body.blocked||u.phase)return;
-  if(op==="show"){card.querySelector("[data-bite-front]").hidden=true;const back=card.querySelector("[data-bite-back]");back.hidden=false;back.querySelector("[data-op=pass]").focus({preventScroll:true});return;}
+  if(op==="show"||op==="pick"){
+   if(op==="pick"){const x=sectionFlash(s,sectionCheck(s,u,c)),n=+el.dataset.n,right=x.options?.[n]===x.back;card.querySelector("[data-marked]").innerHTML=flashOptions(x,"","",n,true);if(!right)card.querySelectorAll("[data-op=miss],[data-op=pass]").forEach(b=>b.classList.toggle("primary",b.dataset.op==="miss"));}
+   card.querySelector("[data-bite-front]").hidden=true;const back=card.querySelector("[data-bite-back]");back.hidden=false;back.querySelector("[data-op].primary").focus({preventScroll:true});return;}
   if(op==="back")return biteShow([...$("cardStream").querySelectorAll(".bite-card")].findIndex(x=>+x.dataset.bite===i&&x.querySelector(".eyebrow").textContent==="Idea"));
   if(e?.detail>1||typeof u.responses?.[i]?.pass==="boolean")return;
   const q=sectionCheck(s,u,c),r=u.responses?.[i]||{},pass=op==="pass";
-  if(!r.rated)evidence(mappedSkills(u,q),"self",pass,pass?"":q.question);
+  if(!r.rated){evidence(mappedSkills(u,q),"self",pass,pass?"":q.question);reward(pass?POINTS.idea:POINTS.almost,{idea:1});}
   if(!pass)reviewMiss(c,u,{...q,reason:q.reason||s.title});
   u.recall={...u.recall,[i]:pass};u.responses={...u.responses,[i]:{...r,shown:true,pass,rated:true}};
   rememberCourse(c);biteChecked(c,u,i);

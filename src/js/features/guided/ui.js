@@ -13,7 +13,7 @@ function guidedHome(){
  <p>${u?esc(u.use||u.goal):c?"You've read every lesson. Now take on a real problem that needs several of them.":"Choose a topic and Prism will build a course around it."}</p>
  ${c?courseMeter(c):""}<div class="row">${courseButton(c?"resume":"new",c?"Continue":"Choose a topic",main)}${c?courseButton("new","New course"):""}</div></div>`;
  $("todayView").innerHTML=`<div class="spread"><h2>Today</h2><div class="row"><button class="btn" data-act="study-stats">Stats</button>${jumpTab("guided","New topic")}</div></div>
- ${waiting}${focusing?focusView():""}${session}
+ ${rewardStrip()}${waiting}${focusing?focusView():""}${session}
  ${c?course+askCard(main):askCard(main)+course}
  ${due?`<div class="item spread"><strong>${due} due for review</strong>${jumpTab("queue","Review now")}</div>`:""}
  <details><summary>More study tools</summary><div class="stack">${focusing?"":focusView()}${recommendedStudy(c)}${longTermPlan()}${studyTools()}<div id="moreToday" class="stack"></div></div></details>`;
@@ -154,7 +154,7 @@ async function guidedAction(el){
  if(step==="next"&&u.passed){
    delete u.repair;u.mark=null;u.feedback="";u.passed=false;u.draft="";u.misses=0;
    if(u.phase<practiceCount(c,u))u.phase++;
-   else{u.phase=0;u.completedAt||=Date.now();u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
+   else{u.phase=0;if(!u.completedAt)reward(POINTS.lesson,{lesson:1});u.completedAt||=Date.now();u.done=true;c.at=c.lessons.findIndex(x=>!x.done);if(c.at<0)c.at=c.lessons.length;}
  }
  if(step==="revisit"){c.at=+index;if(c.lessons[c.at].done){c.lessons[c.at].phase=0;c.lessons[c.at].passed=false;}}
  if(step==="back"){const next=c.lessons.findIndex(x=>!x.done);c.at=next<0?c.lessons.length:next;}

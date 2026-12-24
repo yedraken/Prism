@@ -34,3 +34,6 @@ const stemsOf = terms => [...new Set(terms.flatMap(topicWords).map(stem2))].filt
 /* A step is anchored when it holds a figure, a quotation or a proper name that doesn't just start a sentence. */
 const anchored = t => /\d/.test(t) || /["“‘][^"”’]{6,}["”’]/.test(t) || /(?<![.!?:]\s|^|\n)\b[A-Z][a-z]{2,}/.test(String(t).trim());
 const contentWords = t => [...new Set(norm(t).split(" ").filter(w => w.length > 4 && !STOP.has(w) && !GENERIC.has(w)))];
+const hashText = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length; };
+/* The same text always gives the same number, and texts a letter apart give numbers nowhere near each other. For shuffles that hold still. */
+const mixText = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };

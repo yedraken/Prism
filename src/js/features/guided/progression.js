@@ -26,6 +26,7 @@ function traceSkill(skills,kind,pass,note,level,error){
    s.gap={code,note:asText(note).slice(0,220),count:prior?.code===code?prior.count+1:1,at:event.at};
   }else if(s.gap&&event.level>=3&&event.independent)s.gap.resolved=event.at;
  }
+ if(skills.length)reward(pass?POINTS.skill:POINTS.tried,pass?{skill:1}:{});
 }
 function skillDetail(s){
  const best=demonstrated(s),gap=s.gap;

@@ -35,7 +35,7 @@ function reviewCard(it, g, conf, belief = "", now = Date.now()) {
       scenario:said ? `You were certain that “${said}”, and it was wrong. Why doesn't that hold for: ${it.scenario}` : `You were certain about this and got it wrong: ${it.scenario} What did you believe, and why doesn't it hold here?`,
       expertKey:`${it.expertKey}\n\nName the belief you had, then the reason the answer above replaces it.` }]) > 0;
   }
-  return { n, capped, refuted, rewrap };
+  rewardCard(g, pred); return { n, capped, refuted, rewrap };
 }
 /* How well FSRS's predictions have matched your recall so far. */
 function revlogStats() {
@@ -71,7 +71,7 @@ const gradeButtons = (i, now, act = "grade-q") => [[1, "Again"], [2, "Hard"], [3
 function startDeck() {
   const now = Date.now(), f = S.revTopic || "";
   S.deck = queue().filter(c => !c.flagged && isFact(c) && (c.dueAt || 0) <= now && (!f || c.topic === f)).sort(() => Math.random() - .5).map(c => c.id);
-  S.deckDone = 0; S.flip = false;
+  S.deckDone = 0; S.deckLog = []; S.flip = false; S.picked = -1;
 }
 /* A transfer card seen twice is just remembered, so long-lasting ones get a new surface story each time they're due. */
 async function refreshTransfers(due) {
@@ -93,15 +93,23 @@ function renderFlash(box) {
   const c = q.find(x => x.id === S.deck[0]);
   if (!c) {
     const next = facts.filter(x => !S.revTopic || x.topic === S.revTopic).sort((a, b) => a.dueAt - b.dueAt)[0];
-    box.innerHTML = `${pickTopic}<div class="empty">${!facts.length ? "No flashcards yet. Open a lecture and tap Choose review cards." : `${S.deckDone ? `Done: ${S.deckDone} card${S.deckDone === 1 ? "" : "s"}. ` : ""}Nothing else is due${next ? `. Next on ${esc(new Date(next.dueAt).toLocaleDateString())}` : ""}.`}</div>`;
+    box.innerHTML = `${pickTopic}<div class="empty">${!facts.length ? "No flashcards yet. Open a lesson and save some from Flashcards, or tap Choose review cards in a lecture." : `${S.deckDone ? `Done: ${S.deckDone} card${S.deckDone === 1 ? "" : "s"}. ` : ""}${next?.dueAt <= now ? "Another round is ready." : `Nothing else is due${next ? `. Next on ${esc(new Date(next.dueAt).toLocaleDateString())}` : ""}.`}`}</div>${next?.dueAt <= now ? `<button class="btn primary big" data-act="rev-mode" data-m="flash">Keep going</button>` : ""}${deckSummary()}`;
     return;
   }
+  const x = recallPair(c), shown = !!S.flip, total = S.deck.length + (S.deckDone || 0), missed = shown && x.options && x.options[S.picked] !== x.back && S.picked >= 0;
   box.innerHTML = `${pickTopic}<div class="spread"><p class="small muted">${S.deck.length} left</p><button class="link" data-act="flash-voice">${speech.cards ? "Stop hands-free" : "Hands-free"}</button></div>
-    <div class="flash">
-      <p class="eyebrow">${esc(c.topic)}</p>
-      ${cardShows(c, !S.flip)}<p class="flash-q">${typeset(recallPair(c).front)}</p>
-      ${S.flip ? `<p class="flash-a">${typeset(recallPair(c).back)}</p>${recallDetails(c)}${cardLinks(c)}<div class="row flash-g">${gradeButtons(c, now, "flash-grade")}</div>` : `${confPills(c.id, S.revConf?.[c.id])}<button class="btn primary big" data-act="flash-show">Show answer</button>`}
+    <progress class="deck-bar" max="${total}" value="${S.deckDone || 0}" aria-label="Cards done"></progress>
+    <div class="flash${shown ? " shown" : ""}">
+      <div class="spread">${flashKind(x)}<span class="small muted">${esc(c.topic)}</span></div>
+      ${cardShows(c, !shown)}<p class="flash-q">${flashQuestion(x, shown)}</p>${flashOptions(x, "flash-pick", "", S.picked ?? -1, shown)}
+      ${shown ? `${flashAnswer(x)}<div class="row flash-g${missed ? " missed" : ""}">${gradeButtons(c, now, "flash-grade")}</div>${slipLine(c)}<details class="small"><summary>More about this card</summary><div class="stack">${recallDetails(c)}${cardLinks(c)}</div></details>` : `${confPills(c.id, S.revConf?.[c.id])}${x.options ? "" : `<button class="btn primary big" data-act="flash-show">Show answer</button>`}`}
     </div>`;
+}
+/* What the round amounted to, by first tries, and which cards to expect again. */
+function deckSummary() {
+  const log = S.deckLog || []; if (!log.length) return "";
+  const first = [...new Map([...log].reverse().map(x => [x.id, x])).values()].reverse(), right = first.filter(x => x.g >= 3).length, all = queue(), hard = first.filter(x => x.g < 3).map(x => all.find(c => c.id === x.id)).filter(Boolean), far = first.map(x => all.find(c => c.id === x.id)).filter(Boolean).sort((a, b) => (b.dueAt || 0) - (a.dueAt || 0))[0], days = far ? Math.round((far.dueAt - Date.now()) / DAY) : 0;
+  return `<section class="item stack deck-end"><span class="eyebrow">This round</span><h3>${right} of ${first.length} first time</h3><p class="small">${hard.length ? "These gave you trouble, so they come back sooner:" : "Nothing slipped."}${days >= 7 ? `${hard.length ? "" : " "}` : ""}</p>${hard.length ? `<ul>${hard.slice(0, 4).map(c => `<li>${typeset(recallPair(c).stem || recallPair(c).front)}</li>`).join("")}</ul>` : ""}${days >= 7 ? `<p class="small muted">The one you know best won't be back for ${days} days.</p>` : ""}${freshButton(plainCards().length)}</section>`;
 }
 function renderQueue() {
   const now = Date.now(), everything = queue(), flagged = everything.filter(c => c.flagged), all = everything.filter(c => !c.flagged), facts = all.filter(isFact), long = all.filter(c => !isFact(c)).sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0));

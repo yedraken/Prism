@@ -1,6 +1,5 @@
 /* ---------- Spending controls ---------- */
 const CACHE_KEY = "prism_cache", CACHE_MAX = 60;
-const hashText = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length; };
 const estTokens = t => Math.ceil(String(t).length / 4);
 /* The day is your local day, so the count resets at your midnight, not at midnight in London. */
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

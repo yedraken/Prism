@@ -37,7 +37,7 @@ Object.assign(actions, {
   },
   "rev-conf": el => { (S.revConf ||= {})[el.dataset.id] = +el.dataset.v; el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); },
   "rev-mode": el => { S.revMode = el.dataset.m; if (S.revMode === "flash") S.deck = null; renderQueue(); },
-  "flash-show": () => { S.flip = true; S.flipAt = Date.now(); renderQueue(); },
+  "flash-show": () => { S.flip = true; S.picked = -1; S.flipAt = Date.now(); renderQueue(); },
   "flash-grade": (el, e) => {
     if (e?.detail > 1 && Date.now() - (S.flipAt || 0) < 600) return; // The second tap of a double tap on Show answer lands here before you've read the answer.
     const q = queue(), it = q.find(i => String(i.id) === el.dataset.id), g = +el.dataset.g; if (!it) return;
@@ -45,7 +45,7 @@ Object.assign(actions, {
     const r = reviewCard(it, g, conf);
     const fresh = queue(), mine = fresh.findIndex(x => String(x.id) === String(it.id)); if (mine >= 0) fresh[mine] = it; save("prism_spaced_queue", fresh); delete S.revConf?.[it.id]; counts();
     if (r.capped || r.refuted) reviewToast(r, g);
-    S.deck.shift(); S.deckDone++; S.flip = false;
+    (S.deckLog ||= []).push({ id:it.id, g }); S.deck.shift(); S.deckDone++; S.flip = false; S.picked = -1;
     if (g === 1 || (g === 2 && first)) S.deck.push(it.id); // Comes back in this session until you get it.
     renderQueue();
   },

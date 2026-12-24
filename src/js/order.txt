@@ -13,6 +13,9 @@ core/tables.js
 core/diagrams.js
 core/stats.js
 core/fsrs.js
+core/flash.js
+core/memory.js
+core/rewards.js
 core/truth-tables.js
 core/sources.js
 core/fact-checks.js
@@ -43,6 +46,7 @@ prompts/accuracy.js
 prompts/disputes.js
 prompts/sources.js
 prompts/review.js
+prompts/flash.js
 prompts/teaching.js
 prompts/red-team-and-plan.js
 prompts/series.js
@@ -89,6 +93,7 @@ features/lecture/levels-and-gaps.js
 features/lecture/render.js
 features/library/library.js
 features/review/review.js
+features/review/flash.js
 features/today/progress-and-today.js
 features/library/reports-transcripts-anki.js
 features/today/calibration.js
@@ -148,6 +153,7 @@ features/guided/recall.js
 features/guided/author.js
 features/guided/cardLibrary.js
 features/guided/stats.js
+features/today/rewards.js
 features/guided/drive.js
 features/guided/content.js
 features/guided/course.js

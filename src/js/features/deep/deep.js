@@ -74,7 +74,7 @@ function deepEnd(id) {
   return deepCall({ id, label:"Putting together what you understand now…" }, async work => {
     const x = deeps().find(y => y.id === id), ideas = await deepIdeas(x), r = readDeepEnd(await ai(deepEndPrompt(x, ideas), { strong:true, job:"check", fresh:true, signal:work.ctrl.signal }), ideas, x); if (work.ctrl.signal.aborted) throw aborted();
     if (!r) throw new AIError("The summary came back incomplete. What you wrote is saved, so try again.");
-    const y = changeDeep(id, z => { const t = deepNow(z); if (t?.said) t.doneAt = Date.now(); else z.turns = z.turns.filter(q => q !== t); z.end = r; z.doneAt = Date.now(); }); deepEvidence(y);
+    const y = changeDeep(id, z => { const t = deepNow(z); if (t?.said) t.doneAt = Date.now(); else z.turns = z.turns.filter(q => q !== t); z.end = r; z.doneAt = Date.now(); }); deepEvidence(y); reward(POINTS.deep, { deep:1 });
   });
 }
 /* Solid and shaky skills count towards the course, like any other use of them. An older lecture has no skills, so what's shaky goes to Review. */
