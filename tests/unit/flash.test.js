@@ -1,6 +1,6 @@
 // Flashcards of a kind, memory estimates and rewards.
 const { loadCore, test, eq, ok } = require('../unit.js');
-const { readFlash, flashText, dressFlash, nameFlash, flashPlain, flashSlips, memoryNow, memoryFade, dueAhead, memoryBest, sureness, statsStory, levelOf, streakOf, bestStreak, rewardTotals, goalsFor, goalNow, giftOf, badgeState, openPoints } = loadCore();
+const { readFlash, flashText, dressFlash, nameFlash, flashPlain, flashSlips, memoryNow, memoryFade, dueAhead, memoryBest, sureness, statsStory, levelOf, streakOf, bestStreak, quoteHome, rewardTotals, goalsFor, goalNow, giftOf, badgeState, openPoints } = loadCore();
 const D = 864e5, now = +new Date(2026, 11, 24, 12);
 test('a yes or no card has to give its reason', () => {
   eq(readFlash({ front:'Does $P \\to Q$ entail $Q \\to P$?', back:'No. One row separates them.' }).front, 'Does $P \\to Q$ entail $Q \\to P$? Why?');
@@ -17,7 +17,7 @@ test('a gap needs exactly one gap and a short filling', () => {
   eq(readFlash({ front:'A conditional is false only when the first part is true and the second is ____.', back:'false' }).kind, 'gap'); eq(readFlash({ kind:'gap', front:'No gap here at all', back:'false' }).kind, undefined);
   eq(readFlash({ kind:'gap', front:'It is ____.', back:'one two three four five six seven eight nine ten eleven twelve thirteen' }), null);
 });
-test('leaked marking notes and endless cards are refused', () => { eq(readFlash({ front:'Based on the passage, what changed?', back:'Price.' }), null); eq(readFlash({ kind:'case', front:'word '.repeat(60), back:'x' }), null); eq(readFlash(null), null); eq(readFlash({ front:'x', back:'x' }), null); });
+test('leaked marking notes and endless cards are refused', () => { eq(readFlash({ front:'Based on the passage, what changed?', back:'Price.' }), null); eq(readFlash({ front:'Why is it warm?', back:'The student should mention insulation.' }), null); ok(readFlash({ kind:'slip', front:'If a student misses class, the student writes an essay. Ruth sees Sam writing one and says he missed class. What went wrong?', back:'She reversed the rule.' })); eq(readFlash({ kind:'case', front:'word '.repeat(60), back:'x' }), null); eq(readFlash(null), null); eq(readFlash({ front:'x', back:'x' }), null); });
 test('a term is asked for by its meaning, unless that gives it away', () => {
   eq(nameFlash('Validity', 'An argument whose premises cannot be true while its conclusion is false').back, 'Validity'); eq(nameFlash('Truth table', 'A table of every truth value a formula can take'), null); eq(nameFlash('Set', 'A group'), null);
 });
@@ -50,3 +50,12 @@ test('goals ask only for what’s possible, and always end with points', () => {
 });
 test('the surprise is the same all day, and usually small', () => { const all = Array.from({ length:400 }, (_, i) => giftOf(days(i)[0])); eq(giftOf(T), giftOf(T)); ok(all.every(x => [10, 20, 40, 100].includes(x))); ok(all.filter(x => x === 100).length < 50 && all.filter(x => x <= 20).length > 250); eq([1, 2, 40].map(openPoints), [10, 12, 30]); });
 test('badges show how close you are', () => { const b = badgeState(rewardTotals([{ id:'a', day:T, xp:5, n:{ card:12, lesson:1 } }], T)); eq(b.find(x => x.id === 'cards25').have, 12); ok(b.find(x => x.id === 'lesson1').got); ok(!b.find(x => x.id === 'days7').got); });
+test('a card can’t contain its own answer, but a choice can', () => {
+  eq(readFlash({ kind:'gap', front:'The acid releases hydrogen ions, so pH falls as ____ build up.', back:'hydrogen ions' }), null); eq(readFlash({ kind:'case', front:'The gate is locked for other reasons. Why is it locked?', back:'The gate is locked for other reasons' }), null);
+  ok(readFlash({ kind:'gap', front:'The first is true and the second is ____.', back:'false' })); ok(readFlash(PICK));
+});
+test('a quote is found by its words, whatever is written round it', () => {
+  const t = ['An enzyme turns substrate\ninto product.', 'Km is the half-way point of the curve.'];
+  eq(quoteHome('Section 2: Km is the half-way point', t, 1), 1); eq(quoteHome('“Km is the half-way point”', t, 5), 1, 'the wrong section number'); eq(quoteHome('enzyme turns substrate into product', t, 0), 0);
+  eq(quoteHome('Km is where it is fastest', t, 1), -1); eq(quoteHome('Section 2:', t, 1), -1); eq(quoteHome('Km is', t, 1), -1); eq(quoteHome(null, t), -1);
+});

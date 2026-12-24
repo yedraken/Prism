@@ -94,3 +94,10 @@ function lectureText(l) {
    highest-priority open disputes, and settled ones are pruned, so calls go where they change the answer.
    Results are kept between rounds, so no level is searched twice. */
 const FAST_MOVING = new Set(["lifesci", "psychology", "wellbeing", "physsci"]);
+/* A model sometimes writes where a quote is from inside the quote ("Section 2: …"), or puts quotation marks round it. The words themselves are what has to match. */
+const bareQuote = q => typeof q === "string" ? q.trim().replace(/^(?:section|passage|part)\s*\d+\s*[:.,–—-]+\s*/i, "").replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").replace(/\s+/g, " ").trim() : "";
+/* Which text a quote comes from, trying the one it was said to be from first. -1 if none has it. */
+function quoteHome(q, texts, said = -1) {
+  const find = bareQuote(q), has = t => bareQuote(find) && String(t || "").replace(/\s+/g, " ").includes(find); if (find.length < 12) return -1;
+  return has(texts[said]) ? said : texts.findIndex(has);
+}

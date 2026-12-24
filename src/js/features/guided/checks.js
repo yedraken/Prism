@@ -34,6 +34,7 @@ async function reviewAndQuiz(b,refs,u,p,early=null){
 /* A model often numbers a question by its own count, not by the passage it came from. The phrase it quotes says which passage that is, so the
    question goes there if there's room, or stays where it was put. One that quotes nothing in the lesson is left for attachQuiz to drop. */
 function placeQuiz(b,items){
+ items=items.map(q=>hasText(q?.quote)?{...q,quote:bareQuote(q.quote)}:q);
  const flat=t=>String(t||"").replace(/\s+/g," "),texts=b.sections.map(s=>flat(s.text)),quote=q=>hasText(q?.quote)?flat(q.quote.trim()):"",home=q=>texts[q.number-1]?.includes(quote(q)),used=new Set();
  const fits=items.filter(q=>quote(q)&&home(q)&&!used.has(q.number)&&used.add(q.number));
  return items.map(q=>{

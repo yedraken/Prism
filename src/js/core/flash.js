@@ -12,14 +12,16 @@ function flashAsksWhy(front, back) {
 function readFlash(x) {
   const text = v => typeof v === "string" ? v.trim() : "", back = text(x?.back); let front = text(x?.stem) || text(x?.front), kind = Object.hasOwn(FLASH_KINDS, x?.kind) ? x.kind : "";
   if (!front || !back || norm(front) === norm(back) && front === back || !norm(front + back)) return null;
-  if (/\b(?:the passage|passage \d|the student|award marks|accept any|any defensible|full credit|marking scheme|the excerpt|this section)\b/i.test(front + " " + back)) return null;
+  if (/\b(?:the passage|passage \d|(?:the|a) (?:student|answer|response) (?:should|must|needs? to|ha[sd] to|explains?|states?|identif\w+|recogni[sz]es?|demonstrates?)|award marks|accept any|any defensible|full credit|marking scheme|the excerpt|this section)\b/i.test(front + " " + back)) return null;
   const gaps = front.split(FLASH_GAP).length - 1; if (kind === "gap" && gaps !== 1) kind = ""; else if (!kind && gaps === 1) kind = "gap";
   if (kind === "gap" && flashWords(back) > 12) return null;
   if (flashWords(front) > (kind ? 48 : 24) || flashWords(back) > 40) return null;
+  // The answer sitting in its own question. A choice shows it on purpose.
+  if (kind !== "pick" && flashWords(back) > (kind === "gap" ? 1 : 3) && norm(front).includes(norm(back))) return null;
   const out = { front, back }; if (!kind) { out.front = flashAsksWhy(front, back); } else out.kind = kind;
   if (kind === "pick") {
     const options = [...new Set((Array.isArray(x.options) ? x.options : []).map(text).filter(Boolean))], at = options.findIndex(o => o === back || norm(o) && norm(o) === norm(back));
-    if (options.length < 2 || options.length > 4 || at < 0 || options.some(o => flashWords(o) > 14)) return null;
+    if (options.length < 2 || options.length > 4 || at < 0 || options.some(o => flashWords(o) > 20)) return null;
     out.back = options[at]; const place = o => mixText(front + "|" + o); out.options = options.sort((a, b) => place(a) - place(b) || (a < b ? -1 : 1)); // So the right one isn't always where the AI put it.
   }
   const why = text(x.why); if (why && flashWords(why) <= 40 && norm(why) !== norm(back)) out.why = why;

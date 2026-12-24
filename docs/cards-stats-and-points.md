@@ -8,6 +8,10 @@ Answering a choice is a tap. PRISM marks it, says why, and suggests Again if you
 
 **Make plain cards livelier** rewrites older cards, up to a batch at a time, in two AI calls. The second answers each new card without seeing its answer, and any that disagree keep their old wording. The schedule never changes, and each card can go back to its old wording. A card missed three times offers a rewrite by itself.
 
+The instructions in `prompts/flash.js` were tuned in 4.10.1 by blind trials, with a smaller model standing in for DeepSeek: one set of agents wrote cards from the real prompts, others answered them without the keys, and others compared old and new cards without knowing which was which. A version that told the writer to aim at the tempting wrong answer, with a yes or no example, did no better and made cards whose answer was always no. If you change the wording, compare blind before keeping it.
+
+A quote that supports a card is found by its words (`quoteHome`), even if the AI wrote "Section 2:" in front of it or gave the wrong section number.
+
 ## Stats
 
 The page opens with one sentence and one thing to do. Below that: your study days (tap a day), how your cards would fade without reviews (drag along the line), what stuck, your longest memory, how often you're right when you say you're certain, skills to work on, cards due this week, courses and badges. "Remember right now" and the fading line are estimates from the same memory model that schedules your cards. They leave out cards you haven't reviewed yet.
